@@ -1,0 +1,10 @@
+id              C_1
+author          zhu181
+body            The first line of the comment.
+createdAt       2026-02-02T12:00:00Z
+updatedAt       2026-02-02T12:00:00Z
+isSystem        no
+isInternal      no
+inReplyToId     -
+url             https://github.com/zhu181/git-remote-bridge/issues/7#issuecomment-1
+uid             C_1

@@ -1,0 +1,14 @@
+exit 2
+{
+  "error": {
+    "code": "invalid_input",
+    "class": "ValidationError",
+    "message": "a repository reference is required",
+    "retryable": false,
+    "details": {
+      "fields": {
+        "repo": "a repository reference is required"
+      }
+    }
+  }
+}

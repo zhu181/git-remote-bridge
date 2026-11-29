@@ -1,0 +1,13 @@
+{
+  "error": {
+    "code": "upstream_error",
+    "class": "UpstreamError",
+    "message": "the host returned an error it does not document",
+    "retryable": false,
+    "host": "github",
+    "remote": "gh-main",
+    "operation": "repos.list",
+    "status": 500,
+    "details": {}
+  }
+}

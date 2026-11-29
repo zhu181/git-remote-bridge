@@ -1,0 +1,12 @@
+{
+  "remote": {
+    "name": "gh-main",
+    "host": "github",
+    "account": "zhu181",
+    "credentialSource": "env:GITHUB_TOKEN",
+    "tokenKind": "pat",
+    "apiBaseUrl": "https://api.github.com",
+    "apiVersion": null,
+    "default": true
+  }
+}

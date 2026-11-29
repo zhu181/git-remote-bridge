@@ -1,0 +1,17 @@
+{
+  "remotes": [
+    {
+      "name": "gh-main",
+      "host": "github",
+      "account": "zhu181",
+      "credentialSource": "env:GITHUB_TOKEN"
+    },
+    {
+      "name": "gl-main",
+      "host": "gitlab",
+      "account": "zhu181",
+      "credentialSource": "env:GITLAB_TOKEN"
+    }
+  ],
+  "defaultRemote": "gh-main"
+}

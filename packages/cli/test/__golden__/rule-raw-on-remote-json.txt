@@ -1,0 +1,14 @@
+exit 2
+{
+  "error": {
+    "code": "invalid_input",
+    "class": "ValidationError",
+    "message": "--raw does not apply to remote commands",
+    "retryable": false,
+    "details": {
+      "fields": {
+        "raw": "--raw does not apply to remote commands"
+      }
+    }
+  }
+}

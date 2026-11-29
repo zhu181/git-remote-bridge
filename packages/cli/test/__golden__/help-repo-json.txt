@@ -1,0 +1,55 @@
+repo — repositories
+
+Usage:
+  grb repo <command> [args] [flags]
+
+Commands:
+  list            list the repositories of the account
+        --scope <scope>            the scope of the listing: all, owned or member
+        --account <account>        the account whose repositories are listed
+        --query <text>             a search query
+        --order <field:dir>        the order of the listing: created, updated or pushed
+  view            show one repository
+  create          create a repository
+        --name <slug>              the name of the repository
+        --owner <account>          the owning account
+        --description <text>       the description of the repository
+        --visibility <visibility>  the visibility: public, private or internal
+        --template                 create the repository as a template
+        --readme                   initialize the repository with a README
+  update          update the metadata of a repository
+        --description <text>       the new description
+        --visibility <visibility>  the new visibility: public, private or internal
+        --default-branch <branch>  the new default branch
+        --homepage <url>           the new homepage
+        --topic <topic>            a topic of the repository; replaces the whole set
+        --clear-description        remove the description
+        --clear-homepage           remove the homepage
+  archive         archive a repository
+  unarchive       unarchive a repository
+  delete          delete a repository (destructive)
+        --yes                      confirm the destructive operation
+
+Global flags:
+-r, --remote <name>          the remote to use (env GRB_REMOTE)
+    --host <host>            the host to use: github or gitlab (env GRB_HOST)
+    --account <account>      the account the remote belongs to (env GRB_ACCOUNT)
+    --config <path>          the config file to use (env GRB_CONFIG)
+    --token <token>          the credential to use (env GRB_TOKEN)
+    --token-env <name>       the environment variable that holds the credential
+    --token-kind <kind>      the kind of credential: pat, fine-grained, oauth, job, installation
+    --api-base-url <url>     the API base URL (env GRB_API_BASE_URL)
+    --api-version <version>  the API version (env GRB_API_VERSION)
+    --output <format>        the output format: table or json
+    --json                   print canonical JSON (the same as --output json)
+    --raw                    include the raw host payload in the output
+    --limit <n>              how many items to fetch (env GRB_LIMIT, default 30)
+    --cursor <token>         the page to continue from (env GRB_CURSOR)
+    --all                    fetch every page
+    --timeout <ms>           the per-request timeout in milliseconds (env GRB_TIMEOUT_MS, default 30000)
+-q, --quiet                  suppress warnings and diagnostics
+-v, --verbose                print diagnostics; repeat for more
+    --no-color               never colour the output
+    --color <mode>           when to colour the output: auto, always, never
+-h, --help                   print the help of the command and exit
+-V, --version                print the version and exit

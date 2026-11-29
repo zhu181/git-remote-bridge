@@ -1,0 +1,6 @@
+grb: remote_not_found: no remote named 'nope'
+  remote: nope
+  retryable: no
+  configured: gh-main
+  configured: gl-main
+  hint: run "grb remote list"

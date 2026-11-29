@@ -1,0 +1,7 @@
+grb: unsupported_capability: gitlab does not support issues.transfer
+  host: gitlab
+  remote: gl-main
+  operation: issues.transfer
+  retryable: no
+  capability: issues.transfer
+  hint: see "grb capabilities" for what this host supports

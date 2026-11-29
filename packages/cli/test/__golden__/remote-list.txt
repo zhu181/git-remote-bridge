@@ -1,0 +1,3 @@
+NAME      HOST    ACCOUNT  CREDENTIAL
+gh-main*  github  zhu181   env:GITHUB_TOKEN
+gl-main   gitlab  zhu181   env:GITLAB_TOKEN

@@ -1,0 +1,15 @@
+exit 2
+{
+  "error": {
+    "code": "invalid_input",
+    "class": "ValidationError",
+    "message": "--cursor and --all cannot be used together",
+    "retryable": false,
+    "details": {
+      "fields": {
+        "cursor": "--cursor cannot be combined with --all",
+        "all": "--all cannot be combined with --cursor"
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+grb: config_invalid: the config file is not valid JSON
+  retryable: no

@@ -1,0 +1,10 @@
+{
+  "host": "github",
+  "limit": 5000,
+  "remaining": 4999,
+  "used": 1,
+  "resource": "core",
+  "resetAt": 1770076800000,
+  "exhausted": false,
+  "observedAt": 1769990400000
+}

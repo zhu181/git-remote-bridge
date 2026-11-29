@@ -1,0 +1,2 @@
+NUMBER  STATE  TITLE                             AUTHOR  ASSIGNEES  LABELS  UPDATED
+7       open   The CLI does not print the token  zhu181  zhu181     bug     2026-02-02

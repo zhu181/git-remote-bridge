@@ -1,0 +1,8 @@
+name            gh-main
+host            github
+account         zhu181
+credential      env:GITHUB_TOKEN
+tokenKind       pat
+apiBaseUrl      https://api.github.com
+apiVersion      -
+default         yes

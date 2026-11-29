@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "config_invalid",
+    "class": "ConfigInvalidError",
+    "message": "the config file is not valid JSON",
+    "retryable": false,
+    "details": {
+      "path": "/home/u/.config/git-remote-bridge/config.json",
+      "reason": "invalid JSON"
+    }
+  }
+}

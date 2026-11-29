@@ -1,0 +1,3 @@
+exit 69
+grb: config_invalid: the config file is not valid JSON: <config>
+  retryable: no

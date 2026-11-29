@@ -1,0 +1,15 @@
+exit 2
+{
+  "error": {
+    "code": "invalid_input",
+    "class": "ValidationError",
+    "message": "--remote and --host cannot be used together",
+    "retryable": false,
+    "details": {
+      "fields": {
+        "remote": "--remote cannot be combined with --host",
+        "host": "--host cannot be combined with --remote"
+      }
+    }
+  }
+}

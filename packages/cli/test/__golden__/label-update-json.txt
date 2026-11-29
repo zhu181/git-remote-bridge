@@ -1,0 +1,8 @@
+{
+  "id": "L_1",
+  "uid": "L_1",
+  "name": "bug",
+  "color": "d73a4a",
+  "description": "A new text",
+  "default": false
+}

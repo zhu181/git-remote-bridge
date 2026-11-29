@@ -1,0 +1,14 @@
+exit 2
+{
+  "error": {
+    "code": "invalid_input",
+    "class": "ValidationError",
+    "message": "name is required",
+    "retryable": false,
+    "details": {
+      "fields": {
+        "name": "name is required for label create"
+      }
+    }
+  }
+}

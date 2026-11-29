@@ -1,0 +1,25 @@
+merged pull request #12 (squash, merge commit 0a1b2c3)
+
+number          12
+title           Add the CLI
+state           merged
+draft           no
+author          zhu181
+assignees       zhu181
+reviewers
+labels          bug
+milestone       -
+sourceRef       feature/cli
+targetRef       main
+sourceSha       a1b2c3d
+targetSha       e4f5a6b
+createdAt       2026-02-01T10:00:00Z
+updatedAt       2026-02-02T11:00:00Z
+closedAt        -
+mergedAt        2026-02-03T00:00:00Z
+mergedBy        zhu181
+mergeCommitSha  0a1b2c3
+commentsCount   2
+locked          no
+url             https://github.com/zhu181/git-remote-bridge/pull/12
+uid             PR_1

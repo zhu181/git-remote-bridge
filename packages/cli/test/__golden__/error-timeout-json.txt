@@ -1,0 +1,14 @@
+{
+  "error": {
+    "code": "timeout",
+    "class": "TimeoutError",
+    "message": "the request timed out after 30000 ms",
+    "retryable": false,
+    "host": "github",
+    "remote": "gh-main",
+    "operation": "repos.get",
+    "details": {
+      "timeoutMs": 30000
+    }
+  }
+}

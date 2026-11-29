@@ -1,0 +1,5 @@
+exit 2
+
+grb: invalid_input: --limit applies to list commands only
+  retryable: no
+  limit: --limit applies to list commands only

@@ -1,0 +1,1 @@
+/home/u/.config/git-remote-bridge/config.json

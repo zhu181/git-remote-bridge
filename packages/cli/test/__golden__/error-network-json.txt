@@ -1,0 +1,14 @@
+{
+  "error": {
+    "code": "network_error",
+    "class": "NetworkError",
+    "message": "the connection was reset",
+    "retryable": true,
+    "host": "github",
+    "remote": "gh-main",
+    "operation": "repos.get",
+    "details": {
+      "code": "ECONNRESET"
+    }
+  }
+}

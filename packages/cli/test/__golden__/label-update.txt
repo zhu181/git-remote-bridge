@@ -1,0 +1,5 @@
+updated label 'bug' on zhu181/git-remote-bridge
+
+name            bug
+color           d73a4a
+description     A new text

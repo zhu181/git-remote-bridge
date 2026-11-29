@@ -1,0 +1,6 @@
+name            gh-main
+host            github
+config          ok
+credential      ok (env:GITHUB_TOKEN)
+host match      ok
+api base url    ok

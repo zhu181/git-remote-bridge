@@ -1,0 +1,16 @@
+{
+  "error": {
+    "code": "remote_not_found",
+    "class": "RemoteNotFoundError",
+    "message": "no remote named 'nope'",
+    "retryable": false,
+    "remote": "nope",
+    "details": {
+      "requested": "nope",
+      "configured": [
+        "gh-main",
+        "gl-main"
+      ]
+    }
+  }
+}

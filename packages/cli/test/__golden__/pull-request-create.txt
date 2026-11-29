@@ -1,0 +1,25 @@
+created pull request #12 zhu181/git-remote-bridge!12
+
+number          12
+title           Add the CLI
+state           open
+draft           no
+author          zhu181
+assignees
+reviewers
+labels
+milestone       -
+sourceRef       feature/cli
+targetRef       main
+sourceSha       a1b2c3d
+targetSha       e4f5a6b
+createdAt       2026-02-04T09:00:00Z
+updatedAt       2026-02-02T11:00:00Z
+closedAt        -
+mergedAt        -
+mergedBy        -
+mergeCommitSha  -
+commentsCount   2
+locked          no
+url             https://github.com/zhu181/git-remote-bridge/pull/12
+uid             PR_1
