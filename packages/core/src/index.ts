@@ -26,3 +26,24 @@ export type {
 } from './model/index.js';
 
 export * from './errors/index.js';
+
+export {
+  CONFIG_VERSION,
+  HOST_DEFAULTS,
+  HOST_IDS,
+  MAX_CONFIG_BYTES,
+  REMOTE_NAME_PATTERN,
+  TOKEN_KINDS,
+  loadConfig,
+  resolveRemote,
+  resolveRepoRef,
+  validateConfig,
+  type BridgeConfig,
+  type Credential,
+  type LoadConfigOptions,
+  type RemoteEntry,
+  type RemoteSelector,
+  type ResolvedRemote,
+  type ResolvedRepoRef,
+  type TokenKind,
+} from './config/index.js';
