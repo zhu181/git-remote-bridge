@@ -50,6 +50,7 @@ import type {
 } from '../../provider/provider.js';
 import type {
   ActorSelector,
+  CommentListOptions,
   CreateCommentInput,
   CreateIssueInput,
   CreateLabelInput,
@@ -57,6 +58,7 @@ import type {
   CreateRepoInput,
   IssueListOptions,
   ItemRef,
+  LabelListOptions,
   LabelSelector,
   MergePullRequestInput,
   MilestoneSelector,
@@ -354,6 +356,7 @@ export class GitHubAdapter implements Provider {
       body,
       ...(rawText === undefined ? {} : { rawText }),
       ...(retryAfterMs(response) === undefined ? {} : { retryAfterMs: retryAfterMs(response) }),
+      requestId: response.requestId,
       rateLimit: this.transport.rateLimit(),
       operation,
       remote: this.remote,
@@ -1244,7 +1247,11 @@ class GitHubComments implements CommentProvider {
   constructor(private readonly adapter: GitHubAdapter) {}
 
   /** GET /repos/{owner}/{repo}/issues/{number}/comments (`comments.list`). */
-  async list(repo: string, parent: ItemRef): Promise<Page<Comment>> {
+  async list(
+    repo: string,
+    parent: ItemRef,
+    options: CommentListOptions = {},
+  ): Promise<Page<Comment>> {
     const ref = this.adapter.ref(repo);
     const page = await this.adapter.listPage<GithubCommentDto>(
       (query) => ({
@@ -1252,7 +1259,7 @@ class GitHubComments implements CommentProvider {
         path: `/repos/${ref.owner}/${ref.name}/issues/${parent.number}/comments`,
         query,
       }),
-      {},
+      options,
       'comments.list',
     );
     const items = page.items.map((dto) =>
@@ -1347,11 +1354,11 @@ class GitHubLabels implements LabelProvider {
   constructor(private readonly adapter: GitHubAdapter) {}
 
   /** GET /repos/{owner}/{repo}/labels (`labels.list`). */
-  async list(repo: string): Promise<Page<Label>> {
+  async list(repo: string, options: LabelListOptions = {}): Promise<Page<Label>> {
     const ref = this.adapter.ref(repo);
     const page = await this.adapter.listPage<GithubLabelDto>(
       (query) => ({ method: 'GET', path: `/repos/${ref.owner}/${ref.name}/labels`, query }),
-      {},
+      options,
       'labels.list',
     );
     return {

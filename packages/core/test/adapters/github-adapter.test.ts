@@ -12,6 +12,9 @@ import {
   RateLimitError,
   RecordedTransport,
   ValidationError,
+  encodeCursor,
+  type HttpRequest,
+  type HttpResponse,
   decodeCursor,
   type GithubIssueDto,
   type GithubRepositoryDto,
@@ -78,6 +81,19 @@ function adapterFor(
     }),
     transport,
   };
+}
+
+/**
+ * A {@link RecordedTransport} that also stamps the host's request id the way the real
+ * transport chain does, by reading `x-github-request-id` — spec chapter 08 §8.1.
+ */
+class RequestIdRecordedTransport extends RecordedTransport {
+  override async request(req: HttpRequest): Promise<HttpResponse> {
+    const response = await super.request(req);
+    const requestId = response.headers['x-github-request-id'];
+    if (requestId !== undefined) response.requestId = requestId;
+    return response;
+  }
 }
 
 const repoExchange = {
@@ -653,6 +669,126 @@ describe('GitHubAdapter — labels and comments', () => {
     assert.equal(comment.uid, 'zhu181/git-remote-bridge#4/comments/9002');
   });
 
+  it('lists comments with the default page when options are omitted (chapter 04 §4.4)', async () => {
+    const commentDto = {
+      id: 9003,
+      body: 'listed',
+      user: { login: 'zhu181', id: 42, type: 'User' as const },
+      created_at: '2026-06-03T12:00:00Z',
+      updated_at: '2026-06-03T12:00:00Z',
+      html_url: 'https://github.com/zhu181/git-remote-bridge/issues/4#issuecomment-9003',
+      issue_url: 'https://api.github.com/repos/zhu181/git-remote-bridge/issues/4',
+    };
+    const { adapter, transport } = adapterFor([
+      {
+        method: 'GET',
+        path: '/repos/zhu181/git-remote-bridge/issues/4/comments',
+        status: 200,
+        body: JSON.stringify([commentDto]),
+      },
+    ]);
+    const page = await adapter.comments.list('zhu181/git-remote-bridge', {
+      kind: 'issue',
+      number: 4,
+    });
+    assert.equal(page.items.length, 1);
+    assert.equal(page.cursor, undefined);
+    assert.equal(transport.calls.length, 1);
+    // Omitting `options` keeps the request exactly as it was before pagination: GitHub's
+    // default page size of 30 on page 1.
+    assert.equal(transport.calls[0]?.query?.['per_page'], '30');
+    assert.equal(transport.calls[0]?.query?.['page'], '1');
+  });
+
+  it('lists comments with limit as per_page and a round-tripable cursor (chapter 04 §4.4)', async () => {
+    const commentDto = {
+      id: 9003,
+      body: 'listed',
+      user: { login: 'zhu181', id: 42, type: 'User' as const },
+      created_at: '2026-06-03T12:00:00Z',
+      updated_at: '2026-06-03T12:00:00Z',
+      html_url: 'https://github.com/zhu181/git-remote-bridge/issues/4#issuecomment-9003',
+      issue_url: 'https://api.github.com/repos/zhu181/git-remote-bridge/issues/4',
+    };
+    const page2 = {
+      method: 'GET',
+      path: '/repos/zhu181/git-remote-bridge/issues/4/comments',
+      status: 200,
+      body: JSON.stringify([commentDto]),
+      headers: { link: '<https://api.github.com/repos/o/r/issues/4/comments?page=3>; rel="next"' },
+    };
+    const { adapter, transport } = adapterFor([
+      { ...page2, body: JSON.stringify([commentDto]) },
+      page2,
+    ]);
+    const first = await adapter.comments.list(
+      'zhu181/git-remote-bridge',
+      { kind: 'issue', number: 4 },
+      { limit: 2 },
+    );
+    assert.equal(transport.calls[0]?.query?.['per_page'], '2');
+    assert.equal(transport.calls[0]?.query?.['page'], '1');
+    assert.deepEqual(decodeCursor(first.cursor ?? ''), { page: 2, perPage: 2 });
+    const second = await adapter.comments.list(
+      'zhu181/git-remote-bridge',
+      { kind: 'issue', number: 4 },
+      { limit: 2, ...(first.cursor === undefined ? {} : { cursor: first.cursor }) },
+    );
+    assert.equal(transport.calls[1]?.query?.['page'], '2');
+    assert.equal(transport.calls[1]?.query?.['per_page'], '2');
+    assert.deepEqual(decodeCursor(second.cursor ?? ''), { page: 3, perPage: 2 });
+  });
+
+  it('lists labels with limit as per_page (chapter 04 §4.5)', async () => {
+    const labelDto = {
+      id: 7,
+      name: 'bug',
+      color: 'FF0000',
+      description: 'Something is broken',
+      default: true,
+    };
+    const { adapter, transport } = adapterFor([
+      {
+        method: 'GET',
+        path: '/repos/zhu181/git-remote-bridge/labels',
+        status: 200,
+        body: JSON.stringify([labelDto]),
+      },
+    ]);
+    const page = await adapter.labels.list('zhu181/git-remote-bridge', { limit: 50 });
+    assert.equal(transport.calls[0]?.query?.['per_page'], '50');
+    assert.equal(page.items[0]?.uid, 'zhu181/git-remote-bridge#labels/bug');
+  });
+
+  it('lists labels with a cursor decoded into page and per_page (chapter 04 §4.5)', async () => {
+    const labelDto = {
+      id: 7,
+      name: 'bug',
+      color: 'FF0000',
+      description: 'Something is broken',
+      default: true,
+    };
+    const labelPage = {
+      method: 'GET',
+      path: '/repos/zhu181/git-remote-bridge/labels',
+      status: 200,
+      body: JSON.stringify([labelDto]),
+      headers: { link: '<https://api.github.com/repos/o/r/labels?page=2>; rel="next"' },
+    };
+    const { adapter, transport } = adapterFor([labelPage, { ...labelPage }]);
+    const cursor = encodeCursor(2, 20);
+    const page = await adapter.labels.list('zhu181/git-remote-bridge', {
+      cursor,
+      limit: 20,
+    });
+    assert.equal(transport.calls[0]?.query?.['page'], '2');
+    assert.equal(transport.calls[0]?.query?.['per_page'], '20');
+    assert.deepEqual(decodeCursor(page.cursor ?? ''), { page: 3, perPage: 20 });
+
+    const defaulted = await adapter.labels.list('zhu181/git-remote-bridge', { cursor });
+    assert.equal(defaulted.items.length, 1);
+  });
+
   it('gates comment deletion behind allowDestructive', async () => {
     const { adapter } = adapterFor(
       withRepo({ method: 'DELETE', path: '/x', status: 204, body: '' }),
@@ -669,6 +805,24 @@ describe('GitHubAdapter — labels and comments', () => {
 });
 
 describe('GitHubAdapter — error translation (chapter 05 §8)', () => {
+  it('records the host request id in the error details (chapter 08 §8.1)', async () => {
+    const transport = new RequestIdRecordedTransport([
+      {
+        method: 'GET',
+        path: '/repos/zhu181/missing',
+        status: 404,
+        headers: { 'x-github-request-id': 'REQ-1' },
+        body: JSON.stringify({ message: 'Not Found' }),
+      },
+    ]);
+    const adapter = new GitHubAdapter({ remote, transport });
+    await assert.rejects(adapter.repos.get('zhu181/missing'), (err: unknown) => {
+      assert.ok(err instanceof NotFoundError);
+      assert.equal(err.details?.hostRequestId, 'REQ-1');
+      return true;
+    });
+  });
+
   it('maps 404 to NotFoundError', async () => {
     const { adapter } = adapterFor([
       {
