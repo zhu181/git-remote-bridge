@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "host": "github",
+  "scenario": "labels",
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo/demo/labels",
+      "status": 200,
+      "body": [
+        {
+          "id": 5,
+          "name": "bug",
+          "color": "d73a4a",
+          "description": "Something is not working",
+          "default": true
+        },
+        {
+          "id": 6,
+          "name": "enhancement",
+          "color": "a2eeef",
+          "description": "A new feature",
+          "default": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/repos/octo/demo/labels/bug",
+      "status": 200,
+      "body": {
+        "id": 5,
+        "name": "bug",
+        "color": "d73a4a",
+        "description": "Something is not working",
+        "default": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/repos/octo/demo/labels",
+      "status": 201,
+      "body": {
+        "id": 7,
+        "name": "docs",
+        "color": "0075ca",
+        "description": "Documentation only",
+        "default": false
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/repos/octo/demo/labels/bug",
+      "status": 200,
+      "body": {
+        "id": 5,
+        "name": "bug",
+        "color": "d73a4a",
+        "description": "A changed description",
+        "default": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/repos/octo/demo/labels/bug",
+      "status": 200,
+      "body": {
+        "id": 5,
+        "name": "bug",
+        "color": "d73a4a",
+        "description": "A changed description",
+        "default": true
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/repos/octo/demo/labels/bug",
+      "status": 204
+    }
+  ]
+}

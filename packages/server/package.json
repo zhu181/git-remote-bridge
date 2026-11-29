@@ -25,6 +25,7 @@
   },
   "scripts": {
     "build": "tsc -b tsconfig.json",
+    "start": "node dist/index.js",
     "test": "node --import tsx --test \"test/**/*.test.ts\""
   },
   "dependencies": {
