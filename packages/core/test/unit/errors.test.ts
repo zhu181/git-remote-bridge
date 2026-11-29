@@ -67,7 +67,9 @@ test('the catalogue has the twenty classes of spec chapter 09 §3', () => {
 
 test('every class carries its code, retryable flag, exit code and HTTP status', () => {
   for (const [name, code, retryable, exitCode, httpStatus] of CATALOGUE) {
-    const ctor = (ERROR_CLASSES as Record<string, new (message: string) => BridgeError>)[name];
+    const ctor = (ERROR_CLASSES as unknown as Record<string, new (message: string) => BridgeError>)[
+      name
+    ];
     assert.ok(ctor, `${name} is not a class`);
     const err =
       name === 'CapabilityUnsupportedError'

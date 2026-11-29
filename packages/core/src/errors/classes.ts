@@ -18,8 +18,9 @@ import {
   type ErrorCode,
   type ErrorContext,
   type ErrorPayload,
-  type HostId,
 } from './base.js';
+
+import type { HostId } from '../model/index.js';
 
 /* -------------------------------------------------------------------------- */
 /* details shapes                                                              */

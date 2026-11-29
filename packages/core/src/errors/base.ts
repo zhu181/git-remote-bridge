@@ -6,13 +6,15 @@
  * never reinterpret it (spec chapter 09 §1, invariants I1–I7).
  */
 
+import type { HostId } from '../model/index.js';
+
 /**
  * Host identifiers.
  *
- * The canonical declaration lives in the model slice (spec chapter 02 §2.1). It is mirrored here
- * so that this slice compiles standalone; the two declarations are structurally identical.
+ * The canonical declaration lives in the model slice (spec chapter 02 §2.1) and is imported here —
+ * never re-declared, so that the two can never drift apart.
  */
-export type HostId = 'github' | 'gitlab';
+export type { HostId };
 
 /**
  * Capability identifier.
@@ -26,7 +28,10 @@ export type CapabilityId = string;
 /**
  * Rate-limit state as reported by the host — spec chapter 05 §6.1.
  *
- * Only the fields the taxonomy needs are mirrored; the transport owns the full type.
+ * This declaration is the single canonical one for the whole package: the transport slice imports
+ * it from here instead of re-declaring it, so the two can never drift apart. (Chapter 05 §6 names
+ * the transport module as the owner; the dependency direction of the slices — transport depends on
+ * errors — forbids the reverse edge, and a second declaration would be a drift hazard.)
  */
 export interface RateLimitState {
   host?: HostId | undefined;

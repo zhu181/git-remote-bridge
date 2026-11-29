@@ -18,7 +18,8 @@ import {
   UpstreamError,
   ValidationError,
 } from './classes.js';
-import { type BridgeError, type ErrorContext, type HostId, type RateLimitState } from './base.js';
+import { type BridgeError, type ErrorContext, type RateLimitState } from './base.js';
+import type { HostId } from '../model/index.js';
 import {
   authMessage,
   conflictMessage,
