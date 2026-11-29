@@ -246,7 +246,7 @@ sending.
 - `details`: `{ fields?: Record<string, string> }` — field path → human message, e.g.
   `{ "title": "must not be empty", "base": "must be a branch of this repository" }`.
 - `hostCode`: GitHub `'422 Validation Failed'` / GitLab `'invalid_request'`.
-- Message: `invalid input for pullRequest.create: title must not be empty`.
+- Message: `invalid input for pullRequests.create: title must not be empty`.
 - Local validation (bridge-side, e.g. a malformed `--account` value, an empty body) also uses this
   class with `status` absent — it is the same client mistake either way.
 
@@ -356,7 +356,7 @@ A bug in the bridge: an unexpected exception, an invariant violation, an unhandl
 - `status`: absent. `host`/`remote`/`operation`: present when known.
 - `details`: `{ cause?: string }` — the message of the underlying exception, never its stack.
 - `retryable`: false.
-- Message: `internal error in pullRequest.list`.
+- Message: `internal error in pullRequests.list`.
 - The stack is logged (at `error` level) but never rendered to the user or sent over HTTP.
 
 ### 3.13 `ConfigNotFoundError`
@@ -557,8 +557,8 @@ interface CapabilityCheck { supported: boolean; reason?: string }
 
 If not supported → `CapabilityUnsupportedError` with `details.capability` = the capability id and
 `details.operation` = the operation id. No HTTP request is made. The capability ids are the
-operation ids of §6 plus their capability flags (e.g. `pullRequest.draft`,
-`label.create`, `pullRequest.merge`); the matrix itself is owned by issue #6.
+operation ids of §6 plus their capability flags (e.g. `pullRequests.draft`,
+`labels.create`, `pullRequests.merge`); the matrix itself is owned by issue #6.
 
 ---
 
@@ -778,7 +778,7 @@ Text form (default, no `--json`):
 grb: not_found: repository "zhu181/nope" not found on github
   host: github
   remote: gh-main
-  operation: repository.get
+  operation: repos.get
   status: 404
   retryable: no
 ```
@@ -923,25 +923,27 @@ Identical in value to §7.3's HTTP column. Rules:
 
 Error rendering is independent of the route. The routes the server exposes follow the canonical
 operations of §6 (issue #9 / the Provider section may adjust the exact paths; the error contract
-does not change). The v1 route shape assumed here:
+does not change). The route shape is owned by `08-http-api.md` §7, which serves every path under the `/v1`
+prefix of `08-http-api.md` §2. The list below is a **subset** kept here to make the point that
+error rendering does not depend on the route or the HTTP method:
 
 ```
-GET    /repos/{owner}/{repo}
-GET    /repos
-GET    /repos/{owner}/{repo}/pulls
-GET    /repos/{owner}/{repo}/pulls/{number}
-POST   /repos/{owner}/{repo}/pulls
-PUT    /repos/{owner}/{repo}/pulls/{number}/merge
-GET    /repos/{owner}/{repo}/issues
-GET    /repos/{owner}/{repo}/issues/{number}
-POST   /repos/{owner}/{repo}/issues
-PATCH  /repos/{owner}/{repo}/issues/{number}
-GET    /repos/{owner}/{repo}/issues/{number}/comments
-POST   /repos/{owner}/{repo}/issues/{number}/comments
-GET    /repos/{owner}/{repo}/labels
-POST   /repos/{owner}/{repo}/labels
-GET    /capabilities
-GET    /rate-limit
+GET    /v1/repos/{owner}/{repo}
+GET    /v1/repos
+GET    /v1/repos/{owner}/{repo}/pulls
+GET    /v1/repos/{owner}/{repo}/pulls/{number}
+POST   /v1/repos/{owner}/{repo}/pulls
+POST   /v1/repos/{owner}/{repo}/pulls/{number}/merge
+GET    /v1/repos/{owner}/{repo}/issues
+GET    /v1/repos/{owner}/{repo}/issues/{number}
+POST   /v1/repos/{owner}/{repo}/issues
+PATCH  /v1/repos/{owner}/{repo}/issues/{number}
+GET    /v1/repos/{owner}/{repo}/issues/{number}/comments
+POST   /v1/repos/{owner}/{repo}/issues/{number}/comments
+GET    /v1/repos/{owner}/{repo}/labels
+POST   /v1/repos/{owner}/{repo}/labels
+GET    /v1/capabilities
+GET    /v1/rate-limit
 ```
 
 Path parameters are canonical: `{number}` is the canonical `number` (GitHub shares the issue/PR
@@ -1001,7 +1003,7 @@ export interface ErrorEnvelope {
     "message": "repository \"zhu181/nope\" not found on github",
     "host": "github",
     "remote": "gh-main",
-    "operation": "repository.get",
+    "operation": "repos.get",
     "status": 404,
     "hostCode": "Not Found",
     "retryable": false,
@@ -1020,7 +1022,7 @@ A rate-limit error:
     "message": "rate limit exceeded on github (retry after 42s)",
     "host": "github",
     "remote": "gh-main",
-    "operation": "issue.list",
+    "operation": "issues.list",
     "status": 429,
     "hostCode": "API rate limit exceeded",
     "retryable": true,
@@ -1037,8 +1039,8 @@ A local validation error (no host request was made):
   "error": {
     "code": "invalid_input",
     "class": "ValidationError",
-    "message": "invalid input for pullRequest.create: title must not be empty",
-    "operation": "pullRequest.create",
+    "message": "invalid input for pullRequests.create: title must not be empty",
+    "operation": "pullRequests.create",
     "retryable": false,
     "details": { "fields": { "title": "must not be empty" } }
   }
@@ -1120,7 +1122,7 @@ Rows are tests an implementer writes.
 
 | # | Scenario | Expected |
 |---|---|---|
-| 1 | GitHub 404 on `repository.get` | `NotFoundError`, `code 'not_found'`, `status 404`, `hostCode 'Not Found'`, `retryable false` |
+| 1 | GitHub 404 on `repos.get` | `NotFoundError`, `code 'not_found'`, `status 404`, `hostCode 'Not Found'`, `retryable false` |
 | 2 | GitHub 401 | `AuthError`, exit 77, HTTP 401 |
 | 3 | GitHub 403 without rate-limit signals | `PermissionError`, exit 77, HTTP 403 |
 | 4 | GitHub 403 with body "secondary rate limit" | `RateLimitError`, `retryable true`, HTTP 429 |
@@ -1157,19 +1159,20 @@ Rows are tests an implementer writes.
    fixes the operation ids of §6.1 as the canonical names for `error.operation` and states the
    expected Provider signatures; if #6 adopts different names, §6.1 and the §6.2 matrix must be
    updated in the same change. The **classes** do not depend on the ids.
-2. **`05-transport.md` §8.3 is superseded.** Two rows change: `server` →
-   `HostUnavailableError` (was `UpstreamError`) and `network` → `NetworkError` (was
-   `UpstreamError`). The class names `AuthError`, `PermissionError`, `NotFoundError`,
-   `ValidationError`, `ConflictError`, `RateLimitError`, `TimeoutError`, `UpstreamError`, and all
-   exit codes / HTTP statuses for them are unchanged, so the transport's assumptions still hold.
-   `05-transport.md` §13 assumption 4 explicitly deferred this table to issue #10.
-3. **`03-remote-addressing.md` §5 footnote** ("exit code 2 for configuration errors, 3 for
-   authentication errors") is **not** adopted: 2 is reserved for invalid input and 77 for
-   authentication, so that the codes stay distinguishable by script. That section's §11 defers the
+2. **`05-transport.md` §8.3 agrees with this section.** `server` →
+   `HostUnavailableError` and `network` → `NetworkError`; the transport's own table was aligned
+   while assembling `docs/spec/v1.md` (issue #12). The class names `AuthError`,
+   `PermissionError`, `NotFoundError`, `ValidationError`, `ConflictError`, `RateLimitError`,
+   `TimeoutError`, `UpstreamError`, and all exit codes / HTTP statuses for them are unchanged,
+   so the transport's assumptions still hold. `05-transport.md` §13 assumption 4 defers this
    table to this section.
-4. **CLI name.** `grb` (`03-remote-addressing.md` A8). `05-transport.md` §6.1 mentions
-   `git-remote-bridge remotes show <remote>`; that is treated as the long-form spelling and does
-   not affect error rendering.
+3. **`03-remote-addressing.md` §5 footnote** now points at this section: 2 is reserved for
+   invalid input, 69 for configuration and credential errors, 64 for addressing errors, and 77
+   for authentication, so that the codes stay distinguishable by script. That section's §11
+   defers the table to this section.
+4. **CLI name.** `grb` (`03-remote-addressing.md` A8). The rate-limit state is printed by
+   `grb remote rate-limit <name>` (`07-cli.md` §3.1); `05-transport.md` §6.1 names the same
+   command, so no long-form spelling of the CLI exists.
 5. **`RateLimitError.retryable` is true** even though the transport has already exhausted its
    retry budget. The flag means "a later attempt may succeed".
 6. **Configuration errors map to HTTP 500** in the server, because they are the server's own

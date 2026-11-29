@@ -35,7 +35,7 @@ This section is normative for the HTTP surface only. Where it names a type, erro
 
 - Base URL: `http://127.0.0.1:8787` (default bind; host/port configurable at startup via `GRB_SERVER_HOST` / `GRB_SERVER_PORT`).
 - Prefix: `/v1`. Example: `GET /v1/repos/octocat/hello-world`.
-- Version negotiation: none. The client chooses the version by path. A request to `/v2/...` or to an unversioned path returns **404** with the server-level error body of `09-errors.md` §S4 (`code: "not_found"`), not an `ErrorCode` from the `ErrorCode` union.
+- Version negotiation: none. The client chooses the version by path. A request to `/v2/...` or to an unversioned path returns **404** with the server-level error body of `09-errors.md` §8.1 rule S4 (`code: "not_found"`), not an `ErrorCode` from the `ErrorCode` union.
 - The server reports its version in the response header `X-GitRemote-Api-Version: 1` on every response.
 - Versioning policy inside `v1`:
   - **Additive, non-breaking** changes allowed without a version bump: new routes, new optional query parameters, new optional response fields, new enum members that clients must tolerate as "unknown".
@@ -124,13 +124,13 @@ Request bodies use the **input** types of `04-provider-interface.md` (`CreateRep
 
 ### 4.1 Where the remote comes from
 
-The server process is started with a config file (same discovery order as `03-remote-addressing.md` §3: `--config` > `GRB_CONFIG` > `GRB_CONFIG_DIR`/`XDG_CONFIG_HOME` > `~/.config/git-remote-bridge/config.json` > `~/.git-remote-bridge.json`). The config file holds the remotes; it is never exposed through the API.
+The server process is started with a config file (same discovery order as `03-remote-addressing.md` §2.1: `--config` > `GRB_CONFIG` > `$XDG_CONFIG_HOME/git-remote-bridge/config.json` > `~/.config/git-remote-bridge/config.json` > `~/.git-remote-bridge.json`). The config file holds the remotes; it is never exposed through the API.
 
 A request selects exactly one **Remote** by name, resolved in this order (first hit wins):
 
 1. Query parameter `remote=<name>` (e.g. `GET /v1/repos?remote=gh-work`).
 2. Request header `X-GitRemote-Remote: <name>`.
-3. The server's configured default remote (`GRB_DEFAULT_REMOTE`, else `defaultRemote` in the config file).
+3. The server's configured default remote (`GRB_REMOTE`, else `defaultRemote` in the config file — `03-remote-addressing.md` §8.1).
 4. If exactly one remote is configured, that remote.
 
 If none of the above yields a remote:
@@ -177,12 +177,12 @@ If `GRB_SERVER_TOKENS` is unset **and** the server is bound to a loopback addres
 Authorization is coarse-grained and is decided by the server configuration, not per token in v1:
 
 - `GRB_SERVER_REMOTES` (comma-separated remote names) restricts which remotes a request may select. A request naming a remote outside the list → **403** `PermissionError` (`code: "permission_denied"`).
-- Destructive operations (repository delete, label delete, comment delete) additionally require the request header `X-GitRemote-Allow-Destructive: true`. Without it the server answers **501** `CapabilityError` (`code: "unsupported_capability"`, `details.reason = "disabled"`), exactly as the SDK does with `allowDestructive: false` (`04-provider-interface.md` W13).
+- Destructive operations (repository delete, label delete, comment delete) additionally require the request header `X-GitRemote-Allow-Destructive: true`. Without it the server answers **501** `CapabilityUnsupportedError` (`code: "unsupported_capability"`, `details.reason = "disabled"`), exactly as the SDK does with `allowDestructive: false` (`04-provider-interface.md` W13).
 - The host-level permission decisions (is this token allowed to write to this repo?) are **not** the bridge's decision: they are made by the host and surface as **403** `PermissionError` (`code: "permission_denied"`) with the host status and host code preserved (`status`, `hostCode`).
 
 ### 5.4 What the bridge never accepts
 
-- Host tokens (`GITHUB_TOKEN`, `GITLAB_TOKEN`, …) from callers — always read from the server's own config/environment by the remote's credential resolution order (`03-remote-addressing.md` §5).
+- Host tokens (`GITHUB_TOKEN`, `GITLAB_TOKEN`, …) from callers — always read from the server's own config/environment by the remote's credential resolution order (`03-remote-addressing.md` §6.2).
 - Raw config, config file paths, or credential values, in any response.
 - Credentials echoed inside `raw` payloads: the bridge strips `Authorization`, `PRIVATE-TOKEN`, `Job-Token`, and `Proxy-Authorization` headers, and any `token`/`password`/`secret` key from a host response, before placing a payload into `raw` (`05-transport.md` §9).
 
@@ -223,7 +223,7 @@ Authorization is coarse-grained and is decided by the server configuration, not 
 
 ### 6.3 Destructive operations
 
-A route marked *destructive* in the table below requires `X-GitRemote-Allow-Destructive: true`. Otherwise → **501** `CapabilityError` (`unsupported_capability`, `details.reason = "disabled"`). This is the HTTP expression of `ProviderOptions.allowDestructive` (`04-provider-interface.md` W13).
+A route marked *destructive* in the table below requires `X-GitRemote-Allow-Destructive: true`. Otherwise → **501** `CapabilityUnsupportedError` (`unsupported_capability`, `details.reason = "disabled"`). This is the HTTP expression of `ProviderOptions.allowDestructive` (`04-provider-interface.md` W13).
 
 ### 6.4 Remote allow-list
 
@@ -330,14 +330,14 @@ Every operation of `04-provider-interface.md` §2–§5 maps to exactly one rout
 
 | Provider operation | Route |
 |---|---|
-| `repositoryCapabilities` | `GET /v1/capabilities` (+ `repo`) |
-| `capabilities` | `GET /v1/capabilities` |
-| `rateLimit` | `GET /v1/rate-limit` |
-| `repo.get` / `repo.list` / `repo.create` / `repo.update` / `repo.archive` / `repo.unarchive` / `repo.delete` | §7.2 rows 1–7 |
-| `pullRequest.get` / `.list` / `.create` / `.update` / `.merge` / `.close` / `.reopen` / `.requestReviewers` / `.setLabels` / `.setAssignees` / `.setMilestone` | §7.3 rows 1–11 |
-| `issue.get` / `.list` / `.create` / `.update` / `.close` / `.reopen` / `.lock` / `.transfer` / `.setLabels` / `.setAssignees` / `.setMilestone` | §7.4 rows 1–11 |
-| `comment.list` / `.get` / `.create` / `.update` / `.delete` | §7.5 rows 1–5 |
-| `label.list` / `.get` / `.create` / `.update` / `.delete` | §7.6 rows 1–5 |
+| `provider.repositoryCapabilities` | `GET /v1/capabilities` (+ `repo`) |
+| `provider.capabilities` | `GET /v1/capabilities` |
+| `provider.rateLimit` | `GET /v1/rate-limit` |
+| `repos.get` / `repos.list` / `repos.create` / `repos.update` / `repos.archive` / `repos.unarchive` / `repos.delete` | §7.2 rows 1–7 |
+| `pullRequests.get` / `.list` / `.create` / `.update` / `.merge` / `.close` / `.reopen` / `.requestReviewers` / `.setLabels` / `.setAssignees` / `.setMilestone` | §7.3 rows 1–11 |
+| `issues.get` / `.list` / `.create` / `.update` / `.close` / `.reopen` / `.lock` / `.transfer` / `.setLabels` / `.setAssignees` / `.setMilestone` | §7.4 rows 1–11 |
+| `comments.list` / `.get` / `.create` / `.update` / `.delete` | §7.5 rows 1–5 |
+| `labels.list` / `.get` / `.create` / `.update` / `.delete` | §7.6 rows 1–5 |
 
 ---
 
@@ -355,7 +355,7 @@ Error bodies are the `ErrorEnvelope` of `09-errors.md` §3 — the same envelope
     "message": "Repository 'octocat/missing' not found on github",
     "host": "github",
     "remote": "gh-work",
-    "operation": "repository.get",
+    "operation": "repos.get",
     "status": 404,
     "hostCode": "404",
     "retryable": false
@@ -380,7 +380,7 @@ The HTTP status is a pure function of the error class, exactly as in `09-errors.
 | `permission_denied` | `PermissionError` | 403 | Also used for a remote outside the allow-list |
 | `rate_limited` | `RateLimitError` | 429 | `Retry-After` header set |
 | `invalid_input` | `ValidationError` | 400 | |
-| `unsupported_capability` | `CapabilityError` | 501 | Also used for destructive ops without `X-GitRemote-Allow-Destructive` |
+| `unsupported_capability` | `CapabilityUnsupportedError` | 501 | Also used for destructive ops without `X-GitRemote-Allow-Destructive` |
 | `host_unavailable` | `HostUnavailableError` | 502 | |
 | `network_error` | `NetworkError` | 502 | |
 | `timeout` | `TimeoutError` | 504 | |
@@ -398,7 +398,7 @@ The HTTP status is a pure function of the error class, exactly as in `09-errors.
 
 ### 8.3 Server-level errors (not from the Provider)
 
-These are produced by the HTTP layer itself and use a **minimal** body, exactly as `09-errors.md` §S4 prescribes. Their `code` values are **not** members of the `ErrorCode` union and must not be confused with it:
+These are produced by the HTTP layer itself and use a **minimal** body, exactly as `09-errors.md` §8.1 rule S4 prescribes. Their `code` values are **not** members of the `ErrorCode` union and must not be confused with it:
 
 | Situation | HTTP | Body |
 |---|---|---|
@@ -411,17 +411,17 @@ These are produced by the HTTP layer itself and use a **minimal** body, exactly 
 
 ### 8.4 Which error each operation raises
 
-`error.operation` is the operation id from `09-errors.md` §7. A Provider operation always raises the class that its adapter raises; the HTTP layer adds no translation beyond the status mapping.
+`error.operation` is the operation id from `09-errors.md` §6.1. A Provider operation always raises the class that its adapter raises; the HTTP layer adds no translation beyond the status mapping.
 
 | Route group | `operation` | Typical error classes |
 |---|---|---|
-| `GET /v1/repos*` | `repository.get`, `repository.list`, `repository.create`, `repository.update`, `repository.archive`, `repository.unarchive`, `repository.delete` | `NotFoundError`, `AuthError`, `PermissionError`, `RateLimitError`, `ValidationError`, `CapabilityError`, `HostUnavailableError`, `NetworkError`, `TimeoutError`, `ConflictError`, `UpstreamError`, `RepoHostMismatchError`, `RepoRefInvalidError` |
-| `GET/POST/PATCH /v1/repos/{o}/{r}/pulls*` | `pullRequest.get`, `pullRequest.list`, `pullRequest.create`, `pullRequest.update`, `pullRequest.merge`, `pullRequest.close`, `pullRequest.reopen`, `pullRequest.requestReviewers`, `pullRequest.setLabels`, `pullRequest.setAssignees`, `pullRequest.setMilestone` | same set as above, plus `ConflictError` (merge conflict / unmergeable) and `CapabilityError` (merge method unsupported by the host) |
-| `GET/POST/PATCH /v1/repos/{o}/{r}/issues*` | `issue.get`, `issue.list`, `issue.create`, `issue.update`, `issue.close`, `issue.reopen`, `issue.lock`, `issue.transfer`, `issue.setLabels`, `issue.setAssignees`, `issue.setMilestone` | same set; `issue.transfer` may raise `NotFoundError` for the target repository and `CapabilityError` when the host forbids transfers |
-| `/v1/repos/{o}/{r}/comments*` | `comment.list`, `comment.get`, `comment.create`, `comment.update`, `comment.delete` | same set; `comment.update`/`delete` raise `NotFoundError` for an unknown comment |
-| `/v1/repos/{o}/{r}/labels*` | `label.list`, `label.get`, `label.create`, `label.update`, `label.delete` | same set; `label.update`/`delete` raise `NotFoundError` for an unknown label, `ConflictError` when a label is still in use and the host refuses |
-| `GET /v1/capabilities` | `capabilities.get` | `RemoteNotFoundError`, `CapabilityError`, `NotFoundError` (unknown repo) |
-| `GET /v1/rate-limit` | `rateLimit.get` | `RemoteNotFoundError` |
+| `GET /v1/repos*` | `repos.get`, `repos.list`, `repos.create`, `repos.update`, `repos.archive`, `repos.unarchive`, `repos.delete` | `NotFoundError`, `AuthError`, `PermissionError`, `RateLimitError`, `ValidationError`, `CapabilityUnsupportedError`, `HostUnavailableError`, `NetworkError`, `TimeoutError`, `ConflictError`, `UpstreamError`, `RepoHostMismatchError`, `RepoRefInvalidError` |
+| `GET/POST/PATCH /v1/repos/{o}/{r}/pulls*` | `pullRequests.get`, `pullRequests.list`, `pullRequests.create`, `pullRequests.update`, `pullRequests.merge`, `pullRequests.close`, `pullRequests.reopen`, `pullRequests.requestReviewers`, `pullRequests.setLabels`, `pullRequests.setAssignees`, `pullRequests.setMilestone` | same set as above, plus `ConflictError` (merge conflict / unmergeable) and `CapabilityUnsupportedError` (merge method unsupported by the host) |
+| `GET/POST/PATCH /v1/repos/{o}/{r}/issues*` | `issues.get`, `issues.list`, `issues.create`, `issues.update`, `issues.close`, `issues.reopen`, `issues.lock`, `issues.transfer`, `issues.setLabels`, `issues.setAssignees`, `issues.setMilestone` | same set; `issues.transfer` may raise `NotFoundError` for the target repository and `CapabilityUnsupportedError` when the host forbids transfers |
+| `/v1/repos/{o}/{r}/comments*` | `comments.list`, `comments.get`, `comments.create`, `comments.update`, `comments.delete` | same set; `comments.update`/`delete` raise `NotFoundError` for an unknown comment |
+| `/v1/repos/{o}/{r}/labels*` | `labels.list`, `labels.get`, `labels.create`, `labels.update`, `labels.delete` | same set; `labels.update`/`delete` raise `NotFoundError` for an unknown label, `ConflictError` when a label is still in use and the host refuses |
+| `GET /v1/capabilities` | `provider.capabilities`, `provider.repositoryCapabilities` | `RemoteNotFoundError`, `CapabilityUnsupportedError`, `NotFoundError` (unknown repo) |
+| `GET /v1/rate-limit` | `provider.rateLimit` | `RemoteNotFoundError` |
 
 Remote-resolution failures (`remote_not_found`, `remote_ambiguous`) and caller-auth failures (`auth_failed` from `AuthError`) can be raised by **any** route and are reported before the Provider is invoked.
 
@@ -512,7 +512,7 @@ X-GitRemote-Request-Id: 6f2c1f0e-…
     "message": "GitHub API rate limit exceeded for github",
     "host": "github",
     "remote": "gh-work",
-    "operation": "repository.list",
+    "operation": "repos.list",
     "status": 403,
     "hostCode": "403",
     "retryable": true,
@@ -530,7 +530,7 @@ Note `status` = the **host's** status (403 for GitHub's secondary rate limit) wh
 GET /v1/repos/octocat/hello-world/pulls/7/labels
 ```
 
-→ **405** (a labels route exists only under `/v1/repos/{owner}/{repo}/labels`):
+→ **405** (the pull-request labels route exists — `PUT /v1/repos/{owner}/{repo}/pulls/{number}/labels` — but it accepts no `GET`):
 
 ```json
 { "error": { "code": "method_not_allowed", "message": "Method not allowed" } }
@@ -548,5 +548,5 @@ GET /v1/repos/octocat/hello-world/pulls/7/labels
 6. **Server caller auth.** Bearer tokens via `GRB_SERVER_TOKENS`, with loopback local-trust mode when unset. This is not a concept named in earlier sections; it is new in this section because no earlier section specifies caller-side authentication of the bridge.
 7. **Destructive-operation header.** `X-GitRemote-Allow-Destructive: true` is the HTTP expression of `ProviderOptions.allowDestructive`. Earlier sections name only the SDK/CLI-side flag; the header name is new here.
 8. **Health route.** `GET /v1/health` and its `HealthStatus` body are new here and are not canonical resources.
-9. **Error-class naming.** This section uses `CapabilityError` / `code: "unsupported_capability"` from `09-errors.md`. `04-provider-interface.md` §8 proposes the name `CapabilityUnsupportedError` for the same concept; the two names refer to one class. This section follows `09-errors.md`, which is the closed, authoritative error contract.
+9. **Error-class naming.** This section uses `CapabilityUnsupportedError` / `code: "unsupported_capability"` — the single class defined by `09-errors.md` §3.6 and `04-provider-interface.md` §9. There is no second spelling of the class anywhere in the spec.
 10. **No per-request host/account/token.** Per §4.1 only `remote` selects a target; the host token always comes from the server's config/environment (`03-remote-addressing.md` §5, §11).

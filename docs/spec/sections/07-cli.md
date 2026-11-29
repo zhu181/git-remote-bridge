@@ -76,7 +76,7 @@ subcommand** (`grb --json repo list` and `grb repo list --json` are identical).
 | `--api-version <ver>` | `GRB_API_VERSION` | string | `v4` | Override the API path prefix version. |
 | `--output <format>` | — | `table` \| `json` | `table` | Output format. `--json` is a shorthand for `--output json`. |
 | `--json` | — | flag | off | Shorthand for `--output json`. Last one wins if both are given. |
-| `--raw` | — | flag | off | Include the host-native payload in the `raw` escape hatch (`02` §I6). Sets `includeRaw: true` in `ProviderOptions` (`04` §4.6). |
+| `--raw` | — | flag | off | Include the host-native payload in the `raw` escape hatch (`02` §1 I6). Sets `includeRaw: true` in `ProviderOptions` (`04` §4.6). |
 | `--limit <n>` | `GRB_LIMIT` | integer ≥ 1 | `30` | Page size for list commands. The host clamps to its own maximum (GitHub 100, GitLab 20/100). |
 | `--cursor <token>` | `GRB_CURSOR` | string | none | Resume a list at this opaque Cursor. Mutually exclusive with `--all`. |
 | `--all` | — | flag | off | Fetch **every** page of a list and emit one combined result. Mutually exclusive with `--cursor`. |
@@ -290,10 +290,10 @@ default         yes
 `credentialSource` is one of `"env:<VAR>"`, `"file:<path>"`, `"inline"`, `"none"`. The token value
 is **never** a field of this object.
 
-> **Divergence recorded.** `05-transport.md` §6.1 refers to `git-remote-bridge remotes show
-> <remote>` as the command that prints the rate-limit state. This section keeps the name
-> `grb remote show` (from `03`) and adds `grb remote rate-limit <name>` for the rate-limit
-> state, so no competing `remotes` group is introduced.
+> **Resolved.** `05-transport.md` §6.1 now names `grb remote rate-limit <name>` as the
+> command that prints the rate-limit state. This section keeps the name `grb remote show`
+> (from `03`) for the remote's own settings and adds `grb remote rate-limit <name>` for the
+> rate-limit state, so no competing `remotes` group is introduced.
 
 #### `grb remote add --name <n> --host <h> [--account <a>] [--token-env <v>] [--token-file <p>] [--token <t>] [--token-kind <k>] [--api-base-url <u>] [--api-version <v>] [--default]`
 
@@ -828,7 +828,7 @@ fetches anything the JSON renderer would not, and vice versa.
   field names, types, and optionality of `02-canonical-model.md` §2. `Repo`, `PullRequest`,
   `Issue`, `Comment`, and `Label` are not renamed, re-nested, or flattened.
 - `undefined` fields are **omitted** from the JSON (JSON has no `undefined`). `null` fields are
-  emitted as `null`. This is the distinction fixed by `02` §I4.
+  emitted as `null`. This is the distinction fixed by `02` §1 I4.
 - `raw` is emitted **only** when `--raw` is given. It is the `RawEnvelope` object verbatim
   (`host`, `source`, `payload`, `fetchedAt`).
 - The CLI adds **no** wrapper object around a single resource: `grb repo view … --json` prints
@@ -919,7 +919,7 @@ one table in `packages/cli/src/exit-codes.ts`.
 | `70` | upstream failure | `HostUnavailableError`, `NetworkError`, `UpstreamError` |
 | `75` | rate limited | `RateLimitError` |
 | `77` | authentication / authorization failure | `AuthError`, `PermissionError` |
-| `78` | unsupported capability | `CapabilityError` (`04` calls the same class `CapabilityUnsupportedError`; see §10 A3) |
+| `78` | unsupported capability | `CapabilityUnsupportedError` (`09-errors.md` §3.6, exit code and HTTP status from `09-errors.md` §7.2 and §8.2) |
 | `124` | timeout | `TimeoutError` |
 
 Rules:
@@ -952,7 +952,7 @@ The error **content** — class names, codes, the payload shape, the hints — i
 grb: not_found: repository "zhu181/nope" not found on github
   host: github
   remote: gh-main
-  operation: repository.get
+  operation: repos.get
   status: 404
   retryable: no
 ```
@@ -977,7 +977,7 @@ written to **stderr**; stdout stays empty.
     "message": "repository \"zhu181/nope\" not found on github",
     "host": "github",
     "remote": "gh-main",
-    "operation": "repository.get",
+    "operation": "repos.get",
     "status": 404,
     "hostCode": "Not Found",
     "retryable": false,
@@ -1139,16 +1139,15 @@ NUMBER  STATE  TITLE                                  AUTHOR   ASSIGNEES  LABELS
     that printed rate-limit details at `-v`.
 13. **Destructive commands require `--yes`**, which is what sets `allowDestructive: true`
     (`04` W13, A9). The CLI never sets it implicitly.
-14. **`RepoRef` name collision.** `02-canonical-model.md` §2.4 defines the canonical `RepoRef`
-    embedded in resources; `03-remote-addressing.md` §4.3 defines a resolving `RepoRef`. `04`
-    A2 proposes renaming the latter to `ResolvedRepoRef` / `RepoAddress`. The CLI uses the
-    canonical `RepoRef` in its JSON output and the resolving one only as the input grammar
-    (passed to the Provider as the plain string `repo`); this section renames neither.
-15. **A3 of `04` (capability error exit code 5) is superseded** by `09-errors.md` §7.2, which
-    maps the capability class to exit `78` and HTTP `501`. The **class name** differs too:
-    `04` §9 calls it `CapabilityUnsupportedError`, `09` §2 calls it `CapabilityError` with the
-    code `unsupported_capability`. This section uses `CapabilityError` (the error section owns
-    the taxonomy) and flags the naming conflict for the coordinator.
+14. **`RepoRef` vs `ResolvedRepoRef`.** Resolved: `02-canonical-model.md` §2.4 keeps `RepoRef`
+    for the canonical handle embedded in resources, and `03-remote-addressing.md` §4.3 names
+    the resolved addressing type `ResolvedRepoRef`. The CLI emits the canonical `RepoRef` in
+    its JSON output and accepts the resolved form only as the input grammar (passed to the
+    Provider as the plain string `repo`).
+15. **The capability error class is `CapabilityUnsupportedError`** (code
+    `unsupported_capability`), as defined by `04-provider-interface.md` §9 and
+    `09-errors.md` §3.6. `09-errors.md` §7.2 maps it to exit code `78` and §8.2 to HTTP
+    `501`. There is no second spelling of the class.
 16. **No `grb config dump`** — the config contents are never printed (S7).
 17. **`comments.list` and `labels.list` take no `ListOptions` in `04` §4.4–§4.5**, so the CLI
     exposes no pagination flags for `grb comment list` and `grb label list`; those commands
@@ -1165,5 +1164,7 @@ NUMBER  STATE  TITLE                                  AUTHOR   ASSIGNEES  LABELS
 - Issue #6 (`04-provider-interface.md`): owns the Provider operations, the input types, and the
   capability ids. This section maps them to commands.
 - Issue #12: this section's command tree is the CLI slice of the implementation plan.
-- Coordinator: resolve the `CapabilityUnsupportedError` (`04`) vs `CapabilityError` (`09`) class
-  name, and the `RepoRef` (`02`/`03`) vs `ResolvedRepoRef` rename proposed by `04` A2.
+- Resolved while assembling `docs/spec/v1.md` (issue #12): the capability error class is
+  `CapabilityUnsupportedError` everywhere (`04` §9, `09` §3.6), and the resolved addressing
+  type is `ResolvedRepoRef` (`03` §4.3) while `RepoRef` stays the canonical embedded handle
+  (`02` §2.4).

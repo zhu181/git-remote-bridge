@@ -647,7 +647,7 @@ and no config, so their tests are plain table-driven assertions.
 
 ```ts
 // packages/core/src/mapping/github/map-repository.ts
-export function mapRepository(dto: GithubRepositoryDto): Repository;
+export function mapRepository(dto: GithubRepositoryDto): Repo;
 ```
 
 Test file: `packages/core/test/unit/mapping/github/map-repository.test.ts`.
@@ -667,33 +667,12 @@ Rules:
 - Host-specific quirks get their own test, e.g. GitLab `state: "locked"`, GitHub `state_reason`,
   GitLab `author` being `null` after user deletion.
 
-Contract-relevant field set (assumed canonical model, owned by issue #4 — see §14.1):
-
-```ts
-export interface Repository {
-  id: string; host: HostId; owner: string; name: string; fullName: string;
-  description: string | null; private: boolean; defaultBranch: string;
-  url: string; archived: boolean; createdAt: string; updatedAt: string; raw?: unknown;
-}
-export interface PullRequest {
-  id: string; number: number; title: string; body: string | null;
-  state: 'open' | 'closed' | 'merged'; author: string;
-  headRef: string; baseRef: string; url: string;
-  createdAt: string; updatedAt: string; labels: Label[]; raw?: unknown;
-}
-export interface Issue {
-  id: string; number: number; title: string; body: string | null;
-  state: 'open' | 'closed'; author: string; url: string;
-  commentsCount: number; labels: Label[]; createdAt: string; updatedAt: string; raw?: unknown;
-}
-export interface Comment {
-  id: string; author: string; body: string; url: string;
-  createdAt: string; updatedAt: string; raw?: unknown;
-}
-export interface Label {
-  id: string; name: string; color: string; description: string | null; raw?: unknown;
-}
-```
+Contract-relevant field set: the canonical model of `02-canonical-model.md` §2, which is
+authoritative. The types a mapping test asserts on are `Repo` (§2.7), `PullRequest` (§2.8),
+`Issue` (§2.9), `Comment` (§2.10), `Label` (§2.6), `Actor` (§2.3), `RepoRef` (§2.4) and
+`MilestoneRef` (§2.5), plus the `raw` escape hatch `RawEnvelope` (§2.2). This section does not
+restate those shapes: a field added to `02` must break a mapping test loudly, and a second copy
+of the model here would rot. The per-host field mapping is `02` §5.1–§5.6.
 
 ---
 
@@ -706,7 +685,7 @@ One test file per host per resource, e.g. `packages/core/test/adapters/github/pu
 ```ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GitHubAdapter } from '../../../src/adapters/github-adapter';
+import { GitHubAdapter } from '../../../src/adapters/github/github-adapter';
 import { RecordedTransport } from '../../../src/transport/recorded-transport';
 import { loadExchanges } from '../../support/fixture-loader';
 
@@ -714,13 +693,13 @@ test('github: pull-request.list.page1 maps to canonical PullRequest[]', () => {
   const transport = new RecordedTransport(loadExchanges('github', 'pull-request.list.page1'));
   const adapter = new GitHubAdapter({ transport, owner: 'octo-org', repo: 'demo-project' });
 
-  const page = await adapter.listPullRequests({ state: 'open', perPage: 2 });
+  const page = await adapter.pullRequests.list('octo-org/demo-project', { state: 'open', perPage: 2 });
 
   assert.equal(page.items.length, 2);
   assert.equal(page.items[0].number, 41);
   assert.equal(page.items[0].state, 'open');
   assert.equal(page.items[0].labels[0].name, 'enhancement');
-  assert.ok(page.nextCursor);
+  assert.ok(page.cursor);
   assert.equal(transport.calls.length, 1);
   assert.equal(transport.calls[0].path, '/repos/octo-org/demo-project/pulls');
 });
@@ -760,14 +739,14 @@ The suite covers, for **every** host, using the **same scenario ids**:
 
 | Scenario id | Contract assertion |
 |---|---|
-| `repository.get.ok` | `getRepository` returns a `Repository` with `owner`, `name`, `fullName`, `private`, `defaultBranch`, `url`; `id` is a non-empty string |
+| `repository.get.ok` | `repos.get(repo)` returns a `Repo` with `owner` (an `Actor`), `name`, `fullName`, `visibility`, `defaultBranch`, `url`; `id` and `uid` are non-empty strings |
 | `repository.get.not-found` | rejects with a normalized not-found error (see §10) |
 | `pull-request.list.page1` | returns `PullRequest[]`; `number` is an integer; `state ∈ {open,closed,merged}`; `labels` is an array of `Label` |
-| `pull-request.list.page2` | passing the `nextCursor` from page 1 returns the next page; no item appears on both pages; the cursor is **opaque** (assertion: it is not `null`, not `'2'`, and does not contain `page=`) |
-| `pull-request.get.ok` | `getPullRequest(n)` returns the same `number` as the list entry |
-| `issue.get.ok` | returns an `Issue` with `commentsCount` and `labels` |
-| `comment.list.page1` | returns `Comment[]` with `author` and `body` |
-| `label.list.ok` | returns `Label[]`; `color` is normalized to a 6-digit hex **without** the leading `#` on both hosts (GitLab returns `#a2eeef`, GitHub `a2eeef`) |
+| `pull-request.list.page2` | passing the `cursor` from page 1 returns the next page; no item appears on both pages; the cursor is **opaque** (assertion: it is not `null`, not `'2'`, and does not contain `page=`) |
+| `pull-request.get.ok` | `pullRequests.get(repo, n)` returns the same `number` as the list entry |
+| `issue.get.ok` | `issues.get(repo, n)` returns an `Issue` with `commentsCount` and `labels` |
+| `comment.list.page1` | `comments.list(repo, parent)` returns `Comment[]` with `author` (an `Actor`) and `body` |
+| `label.list.ok` | `labels.list(repo)` returns `Label[]`; `color` is normalized to a 6-digit hex **without** the leading `#` on both hosts (GitLab returns `#a2eeef`, GitHub `a2eeef`) |
 | `errors.404` | normalized not-found error |
 | `errors.401` | normalized auth error, and the adapter does **not** retry |
 | `errors.500` | normalized server error after the transport's retry budget is exhausted (the fixture's exchange is reusable so all attempts match) |
@@ -787,9 +766,14 @@ The canonical pagination contract is host-neutral:
 ```ts
 export interface Page<T> {
   items: T[];
-  nextCursor: string | null;
+  /** Opaque cursor for the next page; absent when this is the last page (`04` §3). */
+  cursor?: Cursor;
 }
 ```
+
+This is the **same** `Page<T>` as `04-provider-interface.md` §3 — `items` plus an optional
+`cursor`. There is no `nextCursor`, no `null` cursor, and no page number anywhere in the
+contract; the cursor is absent on the last page.
 
 Cursor format (both hosts): `grb_<base64url-json>` where the JSON payload holds the host-specific
 continuation state (GitHub: `{ "page": 2, "per_page": 2 }`; GitLab: `{ "page": 2, "per_page": 2 }`).
@@ -966,9 +950,9 @@ token out of any write path and keeps fixture changes reviewable.
 
 ## 14. Assumptions
 
-1. **Canonical model** is owned by issue #4; this document assumes the field sets in §8. The
-   contract test file must be updated when §4 lands — the *shape* of the contract (one suite, two
-   hosts, identical scenario ids) does not change.
+1. **Canonical model** is owned by `02-canonical-model.md` (issue #4 delivered it); this document
+   uses those types verbatim (§8 refers to them instead of restating them). The *shape* of the
+   contract (one suite, two hosts, identical scenario ids) does not change when the model grows.
 2. **Fixture schema version** is `1`. The loader rejects any other value; a future schema is a new
    `version` with a migration in `loadFixtureFile()`.
 3. **Fixture corpus is committed** to the repository (not an npm package). It is small: the target

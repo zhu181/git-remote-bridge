@@ -204,10 +204,10 @@ export interface RepoProvider {
   /** PATCH /repos/{owner}/{repo} · PUT /projects/{id} */
   update(repo: string, input: UpdateRepoInput): Promise<Repo>;
 
-  /** PATCH /repos/{owner}/{repo} {archived:true} · PUT /projects/{id} {archived:true} */
+  /** PATCH /repos/{owner}/{repo} {archived:true} · POST /projects/{id}/archive */
   archive(repo: string): Promise<Repo>;
 
-  /** PATCH /repos/{owner}/{repo} {archived:false} · PUT /projects/{id} {archived:false} */
+  /** PATCH /repos/{owner}/{repo} {archived:false} · POST /projects/{id}/unarchive */
   unarchive(repo: string): Promise<Repo>;
 
   /** DELETE /repos/{owner}/{repo} · DELETE /projects/{id}. Destructive: needs allowDestructive. */
@@ -374,10 +374,10 @@ export interface IssueProvider {
   /** PATCH ... {state:'open'} · PUT ... {state_event:'reopen'} */
   reopen(repo: string, number: number): Promise<Issue>;
 
-  /** PATCH ... {locked:true|false} — GitHub only. */
+  /** PUT /repos/{owner}/{repo}/issues/{number}/lock (lock_reason) · DELETE to unlock — GitHub only. */
   lock(repo: string, number: number, locked: boolean): Promise<Issue>;
 
-  /** POST /repos/{owner}/{repo}/issues/{number}/transfer · POST /projects/{id}/issues/{iid}/move */
+  /** POST /repos/{owner}/{repo}/issues/{number}/transfer — GitHub only. */
   transfer(repo: string, number: number, toRepo: string): Promise<Issue>;
 
   setLabels(repo: string, number: number, labels: LabelSelector[]): Promise<Issue>;
@@ -434,16 +434,16 @@ export interface CommentProvider {
   /** GET /repos/{owner}/{repo}/issues/{number}/comments · GET /projects/{id}/issues|merge_requests/{iid}/notes */
   list(repo: string, parent: ItemRef): Promise<Page<Comment>>;
 
-  /** GET /repos/{owner}/{repo}/issues/comments/{id} · GET /projects/{id}/notes/{id} */
+  /** GET /repos/{owner}/{repo}/issues/comments/{id} · GET /projects/{id}/issues|merge_requests/{iid}/notes/{id} */
   get(repo: string, commentId: string): Promise<Comment>;
 
   /** POST /repos/{owner}/{repo}/issues/{number}/comments · POST /projects/{id}/issues|merge_requests/{iid}/notes */
   create(repo: string, parent: ItemRef, input: CreateCommentInput): Promise<Comment>;
 
-  /** PATCH /repos/{owner}/{repo}/issues/comments/{id} · PUT /projects/{id}/notes/{id} */
+  /** PATCH /repos/{owner}/{repo}/issues/comments/{id} · PUT /projects/{id}/issues|merge_requests/{iid}/notes/{id} */
   update(repo: string, commentId: string, input: UpdateCommentInput): Promise<Comment>;
 
-  /** DELETE /repos/{owner}/{repo}/issues/comments/{id} · DELETE /projects/{id}/notes/{id}. Destructive. */
+  /** DELETE /repos/{owner}/{repo}/issues/comments/{id} · DELETE /projects/{id}/issues|merge_requests/{iid}/notes/{id}. Destructive. */
   delete(repo: string, commentId: string): Promise<void>;
 }
 
@@ -471,7 +471,7 @@ export interface LabelProvider {
   /** GET /repos/{owner}/{repo}/labels · GET /projects/{id}/labels */
   list(repo: string): Promise<Page<Label>>;
 
-  /** GET /repos/{owner}/{repo}/labels/{name} · GET /projects/{id}/labels/{name-or-id} */
+  /** GET /repos/{owner}/{repo}/labels/{name} · GET /projects/{id}/labels/{id} (GitLab addresses a label by numeric id) */
   get(repo: string, label: LabelSelector): Promise<Label>;
 
   /** POST /repos/{owner}/{repo}/labels · POST /projects/{id}/labels */
@@ -505,7 +505,7 @@ export interface UpdateLabelInput {
 
 ```ts
 export interface ProviderOptions {
-  /** Attach the host payload to every returned resource (`02` §I6). Default false. */
+  /** Attach the host payload to every returned resource (`02` §1 I6). Default false. */
   includeRaw?: boolean;
   /** Enable destructive operations (`repos.delete`, `labels.delete`, `comments.delete`). Default false. */
   allowDestructive?: boolean;
@@ -573,7 +573,7 @@ export interface ProviderCapabilities {
 export type CapabilityId =
   // repositories
   | 'repos.list' | 'repos.get' | 'repos.create' | 'repos.update'
-  | 'repos.archive' | 'repos.unarchive' | 'repos.delete' | 'repos.transfer'
+  | 'repos.archive' | 'repos.unarchive' | 'repos.delete'
   | 'repos.internalVisibility'
   // pull requests
   | 'pullRequests.list' | 'pullRequests.get' | 'pullRequests.create' | 'pullRequests.update'
@@ -653,9 +653,9 @@ Every row names the client behaviour. There is no cell that says only "N/A".
 | `repos.get` | supported | supported | — |
 | `repos.create` | supported | supported | — |
 | `repos.update` | supported | supported | — |
-| `repos.archive` / `repos.unarchive` | supported | supported | — |
+| `repos.archive` / `repos.unarchive` | supported (`PATCH /repos/{o}/{r}` with `archived`) | supported (`POST /projects/:id/archive` / `POST /projects/:id/unarchive`; `POST /projects/:id/restore` undeletes a removed project) | — |
 | `repos.delete` | supported | partial — GitLab deletes the project and its repo content; must be performed by a Maintainer | **degrade**: adapter archives the project first, then deletes it; if the delete is refused, the project stays archived and the call fails with `PermissionError`. Requires `allowDestructive` |
-| `repos.transfer` | supported (`PATCH /repos/{o}/{r}` with `new_owner`) | partial — group-to-group only (`POST /groups/{id}/projects/{id}/transfer`); user→group and group→user are not exposed | **degrade** on GitLab: transfer within the same top-level namespace only; a cross-namespace transfer raises `CapabilityUnsupportedError`. **error** on GitHub when the token lacks admin rights |
+| `repos.transfer` | **not a v1 capability** — GitHub `POST /repos/{o}/{r}/transfer` (`new_owner`, optional `new_name`) exists | **not a v1 capability** — GitLab `PUT /projects/:id/transfer` (`namespace` = group id or path) exists, but transfers only between groups, never to a user | out of scope: no canonical operation addresses repository transfer in v1 (`09-errors.md` §6.1 has no `repos.transfer`), so no client may call it |
 | `repos.internalVisibility` | partial — only GitHub Enterprise Cloud with org internal-visibility enabled | supported (`visibility: 'internal'`) | **degrade** on GitHub: `internal` falls back to `private` and the adapter logs a warn; **error** only if the caller demanded internal visibility explicitly via the CLI's `--visibility internal` strict flag (not in v1) |
 | `pullRequests.list` / `.get` / `.create` / `.update` | supported | supported | — |
 | `pullRequests.merge` | supported | supported | — |
@@ -669,23 +669,24 @@ Every row names the client behaviour. There is no cell that says only "N/A".
 | `issues.list` / `.get` / `.create` / `.update` | supported | supported | — |
 | `issues.close` / `.reopen` | supported | supported | — |
 | `issues.closeReason` | supported (`state_reason`: `completed` \| `not_planned` \| `reopened`) | unsupported | **degrade**: the reason is dropped from the request; the issue is still closed. `Issue.stateReason` is `undefined` on GitLab (`02` §2.9) |
-| `issues.lock` | supported (`PATCH … {locked}`) | unsupported — GitLab exposes `discussion_locked` read-only and has no public set API | **error** |
-| `issues.transfer` | supported (`POST /repos/{o}/{r}/issues/{n}/transfer`) | supported (`POST /projects/{id}/issues/{iid}/move`) | — |
+| `issues.lock` | supported (`PUT /repos/{o}/{r}/issues/{n}/lock` with `lock_reason` ∈ `off-topic`\|`too heated`\|`resolved`\|`spam`; `DELETE …/lock` unlocks) | unsupported — GitLab exposes `discussion_locked` read-only and has no lock endpoint | **error** |
+| `issues.transfer` | supported (`POST /repos/{o}/{r}/issues/{n}/transfer`) | unsupported in v1 — the v4 issue-move endpoint is not covered by the parity brief (`docs/spec/v1.md` assumption A4) | **error** on GitLab |
 | `issues.dueDate` | supported (`due_on`) | supported (`due_date`) | — |
 | `issues.internal` (confidential) | unsupported | supported (`confidential: true`) | **error** on GitHub when `isInternal: true` is requested |
-| `issues.types` | partial — org issue types on GitHub Enterprise; not in the v1 canonical model | partial — `issue_type`, premium tier | **degrade**: the type is not sent; the issue is created/updated as a plain issue. `raw` carries the host's type on read |
+| `issues.types` | partial — org-level `IssueType` objects (`GET/POST /orgs/{org}/issue-types`); not in the v1 canonical model | partial — flat `issue_type` enum plus a separate `severity` field, premium tier | **degrade**: the type is not sent; the issue is created/updated as a plain issue. `raw` carries the host's type on read |
 | `issues.priority` | unsupported | partial — premium tier, host-specific | **error** |
 | `issues.weight` | unsupported | partial — premium tier | **error** |
 | `comments.list` / `.get` / `.create` / `.update` / `.delete` | supported | supported | — |
 | `comments.replies` | supported for issue comments (`in_reply_to_id`) | unsupported — GitLab notes are flat | **degrade**: on GitLab the comment is created as a top-level note, `inReplyToId` is `null`, and the body is sent **unchanged** (the adapter does not synthesize a quote) |
 | `comments.internal` (confidential) | unsupported | supported (`confidential: true`) | **error** on GitHub |
 | `comments.review` (diff-anchored review comments) | unsupported as a canonical resource — host-specific, reachable only via `raw` | unsupported as a canonical resource — host-specific, reachable only via `raw` | **error** on both hosts; use `raw` |
-| `labels.list` / `.get` / `.create` / `.update` / `.delete` | supported | supported | — |
+| `labels.list` / `.get` / `.create` / `.update` / `.delete` | supported — repo-scoped (`/repos/{o}/{r}/labels`); labels are addressed by **name** | supported — project-scoped (`/projects/:id/labels`), group-scoped (`/groups/:id/labels`) and global (`/labels`); labels are addressed by numeric **id** | — |
 | `labels.description` | supported | supported (GitLab ≥ 14.0; older instances: **partial**) | **degrade** on old GitLab: the description is dropped from the write; `Label.description` is `null` |
 | `labels.default` | supported (`default` flag) | unsupported — GitLab has no default-label concept | **degrade**: `Label.default` is always `false` on GitLab (`02` §2.6, `02` §5.5) |
 | `labels.setOnItem` | supported | supported | — |
 | `assignees.set` | supported | supported | — |
-| `milestones.set` | supported | supported | — |
+| `milestones.set` | supported (`GET/POST /repos/{o}/{r}/milestones`) | supported (`GET/POST /projects/:id/milestones`, group-scoped `/groups/:id/milestones`; v4 has no instance-wide milestone path) | — |
+| `issues.list` host-specific filters | unsupported — GitHub has no host-specific list filter beyond the canonical options | unsupported in the canonical model — GitLab additionally offers `not[...]` negation, `labels=Any|None`, `milestone_id=Upcoming|Started`, `iids[]`, `non_archived`, `my_reaction_emoji` and a rich `order_by` | **not exposed in v1**: the canonical `IssueListOptions` carry only the cross-host filters; the GitLab extras are reachable only by a host-specific client, never through the Provider |
 | `hostSideSearch` | supported (`GET /search/issues`) | partial — `GET /projects/{id}/issues?search=` matches title only, and only inside one project | **degrade** on GitLab: the adapter filters the fetched page client-side by title/body substring; the result may be smaller than the requested page |
 
 ### 6.1 Field-level unrepresentable fields (the `unrepresentableFields` lists)
@@ -772,6 +773,18 @@ This section fixes what happens to a canonical field a Host cannot represent.
   splits one canonical operation into several host calls except the two documented cases:
   label resolution on GitLab (`02` §5.6) and actor resolution on both hosts (W2). Both are
   read-only lookups and cannot mutate anything.
+- **W15 — Pull-request labels and assignees go through the issue endpoints on GitHub.**
+  `PATCH /repos/{o}/{r}/pulls/{n}` cannot set `labels`, `assignees` or `reviewers`. For a pull
+  request the GitHub adapter therefore writes
+  `PUT /repos/{o}/{r}/issues/{n}/labels` (atomic replace-all) and
+  `POST /repos/{o}/{r}/issues/{n}/assignees` (add) / `DELETE …/assignees` (remove), diffing
+  against the current state so that the result matches the canonical input exactly (W6).
+  Reviewer requests use `POST /repos/{o}/{r}/pulls/{n}/requested_reviewers` on GitHub and
+  `reviewer_ids` on the GitLab write. GitLab sets `labels` / `add_labels` / `remove_labels` and
+  `assignee_ids` directly on `PUT /projects/:id/merge_requests/:iid`.
+- **W16 — GitLab label writes are names, GitHub label writes are names too.** `LabelSelector`
+  is a label **name** on both hosts (W2). On GitLab the adapter resolves the name to the
+  project's numeric label id with the cached project-label list (`02` §5.6) before writing.
 
 ### 7.2 Canonical field → host body (write direction)
 
@@ -974,19 +987,18 @@ No HTTP request is sent.
    `Provider.rateLimit()` as a **host-scoped, parameterless** method — a Provider that spanned
    remotes could not report a single rate-limit state. The Remote remains visible as
    `provider.remote` and `provider.host`.
-2. **A2 — `RepoRef` is defined twice in the spec, with different shapes.** `02-canonical-model.md`
-   §2.4 defines `RepoRef` as the **embedded** canonical reference (`host`, `id`, `uid`,
-   `fullName`, `url`) that appears inside `PullRequest`, `Issue` and `Comment`;
-   `03-remote-addressing.md` §4.3 defines `RepoRef` as the **resolved addressing** triple
-   (`host`, `owner`, `name`, `account`). Both cannot keep the name. This section needs only the
-   addressing form, so it takes the addressing form as a **plain string** in the grammar of
-   `03` §4 (`repo: string`) and leaves the name `RepoRef` to the canonical model of `02`. The
-   coordinator should rename `03`'s type to `ResolvedRepoRef` (or `RepoAddress`) to remove the
-   collision; this section assumes that rename and does not depend on it.
-3. **A3 — The error mapping for `CapabilityUnsupportedError` is assumed.** CLI exit code **5**,
-   HTTP status **501 Not Implemented** (with the canonical error body). `05-transport.md` §8.3
-   does not cover this class and issue #10 owns the final table; the class *name* here follows
-   ADR candidate F's "capability unsupported" error.
+2. **A2 — `RepoRef` (canonical, embedded) vs `ResolvedRepoRef` (resolved addressing).** Resolved
+   while assembling `docs/spec/v1.md` (issue #12): `02-canonical-model.md` §2.4 keeps `RepoRef`
+   for the **embedded** canonical reference (`host`, `id`, `uid`, `fullName`, `url`) that appears
+   inside `PullRequest`, `Issue` and `Comment`; `03-remote-addressing.md` §4.3 names the
+   **resolved addressing** triple (`host`, `owner`, `name`, `account`) `ResolvedRepoRef`. This
+   section needs only the addressing form, and it takes it as a **plain string** in the grammar of
+   `03` §4 (`repo: string`), so it depends on neither name.
+3. **A3 — The error mapping for `CapabilityUnsupportedError` is fixed by `09-errors.md`.** CLI
+   exit code **78**, HTTP status **501 Not Implemented** (with the canonical error body). The
+   class name is `CapabilityUnsupportedError` with the code `unsupported_capability` — the same
+   class `09-errors.md` §3.6 defines — and the exit-code and status mappings are `09-errors.md`
+   §7.2 and §8.2.
 4. **A4 — `issues.closeReason` degrades rather than erroring.** Closing is still possible on
    GitLab; only the reason is lost. A caller that needs the reason must ask for it explicitly
    (`provider.capabilities()`), or the CLI can expose `--reason` with a warning when the host
@@ -1009,14 +1021,13 @@ No HTTP request is sent.
 10. **A10 — Repository-scoped capabilities are cached per repository for the lifetime of the
     Provider.** A repository whose settings change mid-session is re-resolved only after the
     Provider is recreated.
-11. **A11 — The CLI noun is `pull-request` and the Provider member is `pullRequests`.**
-    `03-remote-addressing.md` §9.2 shows an SDK example using `gl.mergeRequests.list(...)`;
-    that contradicts `01` §1.3 and `01` ADR candidate A, which fix the canonical name as "Pull
-    Request". This section uses `pullRequests` and recommends the SDK example in `03` be corrected
-    to `gl.pullRequests.list(...)`.
+11. **A11 — The CLI noun is `pull-request` and the Provider member is `pullRequests`.** The
+    canonical name is "Pull Request" (`01` §1.3 and ADR candidate A); `merge_requests` may appear
+    only as a GitLab host path. `03-remote-addressing.md` §9.2 already shows
+    `gl.pullRequests.list(...)`, so this section and `03` agree.
 12. **A12 — `CapabilityId` is a closed union.** A new host-specific capability is added to the
     union and given a descriptor for every Host; there is no `Record<string, ...>` escape.
-13. **A13 — `repo.delete`, `labels.delete` and `comments.delete` are the only destructive
+13. **A13 — `repos.delete`, `labels.delete` and `comments.delete` are the only destructive
     operations besides merge.** `issues.transfer` and `pullRequests.close` are not destructive
     (both are reversible on the Host) and are not gated.
 
@@ -1024,8 +1035,8 @@ No HTTP request is sent.
 
 ## 12. Open items for other tickets
 
-- **#10 (errors)** owns the final class name and the exit-code / HTTP-status row for
-  `CapabilityUnsupportedError` (§11 assumption A3).
+- **#10 (errors)** owns the error classes and the exit-code / HTTP-status table; this section
+  renders them (see §11 assumption A3).
 - **#9 (CLI)** owns the exact `grb capabilities` command surface; §8.3 is a proposal.
 - **#7 / transport** — the Provider consumes `HttpTransport` and `RateLimitState` from `05`; it
   adds no transport behaviour.

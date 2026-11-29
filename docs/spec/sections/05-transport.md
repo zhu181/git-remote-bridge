@@ -63,9 +63,10 @@ export type HostId = 'github' | 'gitlab';
 export interface RateLimitHeaderNames {
   limit: string;        // e.g. 'x-ratelimit-limit'
   remaining: string;    // e.g. 'x-ratelimit-remaining'
-  reset: string;        // e.g. 'x-ratelimit-reset'
+  reset: string;        // e.g. 'x-ratelimit-reset' (GitHub), 'ratelimit-reset' (GitLab)
+  resetTime?: string;   // e.g. 'ratelimit-reset-time' (GitLab only, ISO-8601 fallback)
   used?: string;        // e.g. 'x-ratelimit-used' (GitHub only)
-  observed?: string;    // e.g. 'x-ratelimit-observed' (GitLab only)
+  observed?: string;    // e.g. 'ratelimit-observed' (GitLab only)
   resource?: string;    // e.g. 'x-ratelimit-resource'
   retryAfter?: string;  // 'retry-after' (both hosts)
 }
@@ -77,7 +78,8 @@ export interface HostProfile {
   userAgent: string;              // default UA string
   acceptHeader: string;           // default Accept
   apiVersionHeader?: { name: string; value: string };  // GitHub: { name: 'X-GitHub-Api-Version', value: '2022-11-28' }
-  /** How the host reports rate limits: one header per value, or one inline list. */
+  /** How the host reports rate limits: one header per value ('flat', both v1 hosts), or one
+   *  inline comma-separated list ('inline', unused in v1). */
   rateLimitStrategy: 'flat' | 'inline';
   rateLimitHeaders: RateLimitHeaderNames;
   requestIdHeaders: string[];     // e.g. ['x-github-request-id', 'x-request-id']
@@ -120,11 +122,12 @@ export const GITLAB_PROFILE: HostProfile = {
   webBaseUrl: 'https://gitlab.com',
   userAgent: 'git-remote-bridge/0.1 (+https://github.com/zhu181/git-remote-bridge)',
   acceptHeader: 'application/json',
-  rateLimitStrategy: 'inline',
+  rateLimitStrategy: 'flat',
   rateLimitHeaders: {
     limit: 'ratelimit-limit',
     remaining: 'ratelimit-remaining',
     reset: 'ratelimit-reset',
+    resetTime: 'ratelimit-reset-time',
     observed: 'ratelimit-observed',
     resource: 'ratelimit-resource',
     retryAfter: 'retry-after',
@@ -134,20 +137,27 @@ export const GITLAB_PROFILE: HostProfile = {
 };
 ```
 
-GitLab sends its rate-limit headers inside a single `RateLimit` response header (e.g. `ratelimit: rate-limit-limit=600, rate-limit-remaining=598, rate-limit-reset=1700000000, rate-limit-observed=1699999000, rate-limit-resource=core`). The logical names above are matched against the keys of that inline list.
+GitLab v4 sends **one response header per value**, like GitHub, but with different names:
+`RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` (epoch seconds),
+`RateLimit-ResetTime` (ISO-8601), `RateLimit-Observed` (epoch seconds) and
+`RateLimit-Resource`.
 
 ```ts
 // GitHub: header 'x-ratelimit-limit'        (flat)
-// GitLab: header 'ratelimit'                 (inline)
-//          value: "rate-limit-limit=600, rate-limit-remaining=598, ..."
+// GitLab: header 'ratelimit-limit'          (flat)
 ```
 
-GitLab's `RateLimit` header is a **comma-separated key=value list**, not a separate header per value. `parseRateLimit` therefore implements two strategies:
+`parseRateLimit` implements two strategies:
 
-- `flat` (GitHub): each value is its own header.
-- `inline` (GitLab): one header named `ratelimit`, whose value is parsed as `key=value, key=value`; the transport lowercases each key and strips `-` and `_`, so `rate-limit-limit` → `limit`, `rate-limit-remaining` → `remaining`, `rate-limit-reset` → `reset`, `rate-limit-observed` → `observed`, `rate-limit-resource` → `resource` are matched.
+- `flat` (both v1 hosts): every value is its own response header, and the profile maps the
+  logical name to the physical header name.
+- `inline` (unused in v1): one header whose value is parsed as `key=value, key=value`; the
+  transport lowercases each key and strips `-` and `_`. Kept because proxies and future hosts
+  may use it.
 
-**Decision:** the profile stores the *logical* names above; a per-profile `rateLimitStrategy: 'flat' | 'inline'` selects the parser. `GITHUB_PROFILE.rateLimitStrategy = 'flat'`, `GITLAB_PROFILE.rateLimitStrategy = 'inline'`. For GitLab the physical header to read is the single header `ratelimit`.
+**Decision:** the profile stores the *logical* names above; a per-profile
+`rateLimitStrategy: 'flat' | 'inline'` selects the parser.
+`GITHUB_PROFILE.rateLimitStrategy = 'flat'`, `GITLAB_PROFILE.rateLimitStrategy = 'flat'`.
 
 ---
 
@@ -369,7 +379,7 @@ export interface Provider {
 await client.rateLimit('gh-main');   // -> RateLimitState
 ```
 
-The CLI prints it via `git-remote-bridge remotes show <remote>` (issue #9 owns the exact command surface; the transport guarantees only the field names above).
+The CLI prints it via `grb remote rate-limit <name>` (`07-cli.md` §3.1 owns the command surface; the transport guarantees only the field names above).
 
 ### 6.2 Header parsing per host
 
@@ -383,15 +393,26 @@ The CLI prints it via `git-remote-bridge remotes show <remote>` (issue #9 owns t
 | used | `x-ratelimit-used` |
 | resource | `x-ratelimit-resource` |
 
-**GitLab** (`inline`) — a single response header `ratelimit`, value like:
+**GitLab** (`flat`) — physical header names:
 
-```
-rate-limit-limit=600, rate-limit-remaining=598, rate-limit-reset=1700000000, rate-limit-observed=1699999000, rate-limit-resource=core
-```
+| Logical | Header |
+|---|---|
+| limit | `RateLimit-Limit` |
+| remaining | `RateLimit-Remaining` |
+| reset | `RateLimit-Reset` (epoch **seconds**) |
+| resetTime | `RateLimit-ResetTime` (ISO-8601) |
+| observed | `RateLimit-Observed` (epoch **seconds**) |
+| resource | `RateLimit-Resource` |
 
-The parser lowercases the key and strips `-` and `_`, so `rate-limit-limit` → `limit`, `rate-limit-remaining` → `remaining`, `rate-limit-reset` → `reset`, `rate-limit-observed` → `observed`, `rate-limit-resource` → `resource`.
+Header names are matched case-insensitively. When only `RateLimit-ResetTime` is present, the
+parser reads the ISO-8601 instant instead of the epoch value.
 
 `reset` is epoch **seconds** on both hosts. The parser converts to epoch **ms** in `RateLimitState.resetAt`.
+
+**Caveat:** GitLab omits the informational rate-limit headers on throttled responses of the
+Projects, Groups and Users APIs, so a `429` can arrive with headers that look healthy. The
+transport therefore treats **any** `429` as a rate-limit failure, even when no rate-limit
+header was present, and leaves the previous `RateLimitState` untouched.
 
 When a host reports no rate-limit headers (e.g. a proxy stripped them, or a 401), the tracker leaves the previous state untouched and updates only `observedAt`.
 
@@ -494,7 +515,8 @@ When a response is retriable, the transport computes the wait in this precedence
    - If the value is an HTTP-date: `waitMs = date - now()`, floored at 0.
    - Capped at `maxWaitMs` (60 000).
 2. **GitHub `x-ratelimit-reset`** — epoch seconds. `waitMs = resetAtMs - now()`, floored at 0, capped at `maxWaitMs`. Used when the response is a rate-limit failure and no `Retry-After` is present.
-3. **GitLab `ratelimit` `reset`** — same computation from the inline header.
+3. **GitLab `RateLimit-Reset`** — same computation (epoch seconds); when only
+   `RateLimit-ResetTime` is present, the ISO-8601 instant is used.
 4. **Otherwise** — the jittered exponential backoff of §7.2.
 
 The chosen wait is added to the running `totalDelayMs`. If `totalDelayMs + waitMs > maxTotalDelayMs` (120 000), the transport **stops retrying** and throws the error immediately — it will not sleep past the budget.
@@ -599,7 +621,7 @@ export class TransportError extends Error {
 |---|---|---|
 | 400 | `validation` | |
 | 401 | `auth` | |
-| 403 | `forbidden`, **or** `rate-limit` | `rate-limit` when the body message matches `/secondary rate limit/i` (GitHub) or `/retry later|429/i` (GitLab), **or** when `retry-after` is present and `x-ratelimit-remaining`/`ratelimit` reports `remaining=0` |
+| 403 | `forbidden`, **or** `rate-limit` | `rate-limit` when the body message matches `/secondary rate limit/i` (GitHub) or `/retry later|429/i` (GitLab), **or** when `retry-after` is present and `x-ratelimit-remaining`/`ratelimit-remaining` reports `remaining=0` |
 | 404 | `not-found` | |
 | 409 | `conflict` | |
 | 422 | `validation` | GitHub validation error; GitLab returns 400 for validation, 409 for conflicts |
@@ -622,13 +644,13 @@ Socket errors → `network` with the socket `code` preserved (e.g. `ECONNRESET`)
 | `validation` | `ValidationError` | 2 | 400 |
 | `conflict` | `ConflictError` | 3 | 409 |
 | `rate-limit` | `RateLimitError` | 75 | 429 |
-| `server` | `UpstreamError` | 70 | 502 |
-| `network` | `UpstreamError` | 70 | 502 |
+| `server` | `HostUnavailableError` | 70 | 502 |
+| `network` | `NetworkError` | 70 | 502 |
 | `timeout` | `TimeoutError` | 124 | 504 |
 | `malformed` | `UpstreamError` | 70 | 502 |
 | `unknown` | `UpstreamError` | 70 | 502 |
 
-**Assumption recorded:** the exit codes and canonical class names above are proposed here and may be renamed by issue #10. The transport does not depend on them — the mapping table lives in exactly one file, `from-transport.ts`, and #10 owns that file's contents.
+**Owner:** the class names and the exit-code / HTTP-status values above are owned by `09-errors.md` §3, §7.2 and §8.2, and this table agrees with them. The transport does not depend on the taxonomy — the mapping table lives in exactly one file, `packages/core/src/errors/from-transport.ts`.
 
 ### 8.4 Body handling
 
@@ -883,7 +905,7 @@ Each row is a test an implementer writes against `PolicyTransport` + `RecordedTr
 | 17 | Socket error `ERR_INVALID_URL` | not retried; `kind:'network', code:'ERR_INVALID_URL'` |
 | 18 | GitHub 403 body contains `secondary rate limit` | `kind:'rate-limit'`; retried when a wait hint exists |
 | 19 | GitHub 403 body contains `secondary rate limit`, no wait hint | `kind:'rate-limit'`, no retry |
-| 20 | GitLab 429 with `ratelimit: rate-limit-limit=600, rate-limit-remaining=0, rate-limit-reset=1767225600` | tracker state: `limit 600`, `remaining 0`, `resetAt` = epoch ms of `1767225600` |
+| 20 | GitLab 429 with `RateLimit-Limit: 600`, `RateLimit-Remaining: 0`, `RateLimit-Reset: 1767225600` | tracker state: `limit 600`, `remaining 0`, `resetAt` = epoch ms of `1767225600` |
 | 21 | GitHub 200 with `x-ratelimit-remaining: 0` | tracker `exhausted: true`; the **next** request is still sent |
 | 22 | 404 response | `kind:'not-found'`, `status:404`, `requestId` from `x-github-request-id` |
 | 23 | 401 response | `kind:'auth'`; **no** retry |
@@ -902,8 +924,13 @@ Each row is a test an implementer writes against `PolicyTransport` + `RecordedTr
 1. **Runtime**: Node.js ≥ 20 with global `fetch` (undici). No third-party HTTP client dependency.
 2. **Token kinds** are declared explicitly in the config (`tokenKind`); the transport never infers them from the token string. Missing `tokenKind` defaults to `pat` with a warning.
 3. **GitHub classic PAT → `Authorization: token <t>`**; every OAuth/App/fine-grained token → `Authorization: Bearer <t>`. GitLab PAT → `PRIVATE-TOKEN: <t>`; GitLab OAuth2 → `Authorization: Bearer <t>`.
-4. **Error class names, exit codes, and HTTP statuses** in §8.3 are proposed; issue #10 owns them. The transport's own `TransportError` is the stable contract.
-5. **GitLab rate-limit headers** are read from the single `ratelimit` response header (inline key=value list). If a future GitLab version emits discrete `ratelimit-*` headers, the `inline` parser additionally falls back to reading discrete headers with the same logical names — this fallback is not required for v1.
+4. **Error class names, exit codes, and HTTP statuses** in §8.3 are fixed by
+   `09-errors.md` §3 (classes), §7.2 (CLI exit codes) and §8.2 (HTTP statuses); that section
+   owns them. The transport's own `TransportError` is the stable contract.
+5. **GitLab rate-limit headers** are read as discrete headers (`RateLimit-Limit`,
+   `RateLimit-Remaining`, `RateLimit-Reset`, `RateLimit-ResetTime`, `RateLimit-Observed`,
+   `RateLimit-Resource`). GitLab omits them on some throttled responses, so a `429` is treated
+   as a rate-limit failure even when no header is present.
 6. **Retry budget** defaults (4 attempts, 500 ms base, 30 s cap, 60 s server-wait cap, 120 s total) are the shipped defaults and are overridable per transport instance, not per request.
 7. **Self-hosted GitLab** is supported only through a `apiBaseUrl` override in the remote config; per-instance API-version negotiation is out of scope for v1.
 8. **Request/response bodies are never logged** in v1.

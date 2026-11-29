@@ -483,6 +483,12 @@ field**. They reach the client only through `raw`:
 | Confidential issue / MR | GitLab | `raw` |
 | Epic, iteration, issue type, weight, severity | GitLab | `raw` |
 | Time tracking / time stats | GitLab | `raw` |
+| Issue clone (`POST /projects/:id/issues/:iid/clone`) | GitLab | `raw` — v1 has no clone operation |
+| `closed_as_duplicate_of` link | GitLab | `raw` |
+| Project custom attributes | GitLab | `raw` |
+| Merge-request → related issues (`GET /projects/:id/merge_requests/:iid/related_issues`) | GitLab | `raw` — the canonical model has no link resource |
+| Branch-protection flags (`required_approving_review_count`, `dismiss_stale_reviews`, `required_conversation_resolution`, `strict`) | GitHub | `raw` — GitLab splits them across `only_allow_merge_if_all_discussions_are_resolved`, `reset_approvals` and approval rules; there is no single counterpart |
+| Repository watch / subscription (`PUT/DELETE /repos/{o}/{r}/subscription`) | GitHub | `raw` — GitLab subscribes per resource (`subscribed` boolean, `POST .../subscribe`), so the two do not compose into one canonical field |
 | Discussion (thread container) | GitLab | `raw` — the canonical `Comment` is the individual note |
 
 ---
@@ -770,21 +776,29 @@ host-specific endpoint that the v1 Provider does not expose.
 ### 5.5 `Label`
 
 GitHub source: `GET /repos/{owner}/{repo}/labels` ·
-GitLab source: `GET /projects/{id}/labels`
+GitLab source: `GET /projects/{id}/labels` (project-scoped; GitLab also has group-scoped
+`/groups/{id}/labels` and instance-wide `/labels`. v1 resolves labels in the project scope
+only; a group or instance label is reachable through `raw`.)
 
 | Canonical field | GitHub field | GitLab field | Notes |
 |---|---|---|---|
-| `id` | `id` | `id` | GitLab id is project/group-scoped |
+| `id` | `id` | `id` | GitLab label ids are numeric and scoped to the project, the group, or the instance |
 | `uid` | `<repo>#labels/<name>` | `<repo>#labels/<name>` | name is URL-encoded |
 | `name` | `name` | `name` | leading `#` stripped if present |
-| `color` | `color` (hex without `#`) | `color` (hex without `#`) | null when unknown |
+| `color` | `color` (hex without `#`) | `color` (hex **with** `#`) | GitLab returns `#rrggbb`; the adapter strips the leading `#` so the canonical value is always bare 6-hex (04 W9). null when unknown |
 | `description` | `description` | `description` | null when empty/absent |
 | `default` | `default` | — → `false` | GitLab has no default-label flag |
 
-**Host-only Label fields → `raw`:** GitHub — `node_id`, `url`. GitLab — `text_color`, `type`
-(`project`/`group`), `open_issues_count`, `closed_issues_count`, `open_merge_requests_count`,
-`closed_merge_requests_count`, `subscribed`, `priority`, `is_project_label`, `name_html`,
-`description_html`.
+**Host-only Label fields → `raw`:** GitHub — `node_id`, `url`, `archived_at`, `archived_by`.
+GitLab — `text_color`, `type` (`project`/`group`), `open_issues_count`, `closed_issues_count`,
+`open_merge_requests_count`, `closed_merge_requests_count`, `subscribed`, `priority`,
+`is_project_label`, `name_html`, `description_html`, `archived`.
+
+**Host-only label endpoints (no canonical operation in v1):** GitLab — `promote`
+(`POST /projects/:id/labels/{id}/promote`), `subscribe` / `unsubscribe`
+(`POST|DELETE /projects/:id/labels/{id}/subscribe`), and the group-scoped label list
+(`/groups/:id/labels`) with `include_ancestor_groups` (default `true`). GitHub — label
+archiving is the `archived_at` field only; there is no label-level subscription.
 
 ### 5.6 Label resolution on GitLab (the one real asymmetry)
 
@@ -800,8 +814,11 @@ The GitLab adapter resolves them as follows, in order:
 1. If the adapter already holds the project's label list (fetched by
    `GET /projects/{id}/labels?per_page=100` — a label set is small and the endpoint is cheap),
    match by exact name (case-sensitive) and use the full label object.
-2. Otherwise, for each unmatched name, call `GET /projects/{id}/labels/{name}` (GitLab accepts
-   the label *name* as the `:label_id` path segment). On 404, synthesize the partial label.
+2. Otherwise the adapter fetches the project label list once
+   (`GET /projects/{id}/labels?per_page=100`, cached per Provider) and matches by exact name.
+   GitLab addresses a label by its numeric **id** (`GET /projects/{id}/labels/{label_id}`), so a
+   name is never a valid path segment. If the name is not found, the adapter synthesizes the
+   partial label.
 3. If `includeRaw` is false and the project label list is not cached, the adapter **does not**
    issue one request per label: it synthesizes partial labels
    (`id = name`, `color = null`, `description = null`, `default = false`) and sets
@@ -813,6 +830,11 @@ still yielding full label objects whenever the label set is already known.
 ---
 
 ## 6. Endpoint map per resource (v1 Provider surface)
+
+This table lists the read and create endpoints of the core resources. It is **not** the complete
+endpoint map: the authoritative endpoint for **every** Provider method is the doc comment on that
+method in `04-provider-interface.md` §4 (including close/reopen, label and assignee writes,
+milestone writes, issue locking and issue transfer, which are not repeated here).
 
 | Canonical operation | GitHub | GitLab |
 |---|---|---|

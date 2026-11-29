@@ -304,8 +304,11 @@ Each step has exactly one failure mode and one typed error:
 | 4 | `RepoHostMismatchError` | URL-form reference names a different host than the remote. |
 
 All of these are the normalized typed errors of the spec; surfaces map them to exit codes and
-HTTP statuses per the shared decisions (CLI: exit code 2 for configuration errors, 3 for
-authentication errors — the exact table is fixed in the errors section, not here).
+HTTP statuses. The final mapping is fixed in `09-errors.md` §7.2 (CLI exit codes) and §8.2
+(HTTP statuses) — configuration and credential errors map to exit code **69**, addressing
+errors (unknown or ambiguous remote, malformed repository reference) to exit code **64**,
+and authentication or authorization errors to exit code **77**. Nothing else here decides
+exit codes.
 
 ---
 
@@ -531,7 +534,22 @@ export interface BridgeOptions {
 }
 
 export function createBridge(options?: BridgeOptions): Bridge;
+
+/**
+ * The SDK's entry point: one resolved Remote bound to one Provider.
+ * `Provider` is the interface of `04-provider-interface.md` §4.
+ */
+export interface Bridge {
+  /** The resolved remote this bridge is bound to. */
+  readonly remote: ResolvedRemote;
+  /** The provider for that remote's host and credentials. */
+  readonly provider: Provider;
+}
 ```
+
+`createBridge` is exported by the **SDK** package (`@git-remote-bridge/sdk`); the resolution
+helpers below live in `packages/core` (`packages/core/src/config/`), because the CLI and the HTTP
+server use them directly.
 
 Usage:
 
@@ -625,11 +643,11 @@ import { createBridge } from '@git-remote-bridge/sdk';
 
 const bridge = createBridge({ remote: 'gh-main' });
 
-const repo = await bridge.repos.get('zhu181/git-remote-bridge');
-// repo.host === 'github', repo.owner === 'zhu181', repo.name === 'git-remote-bridge'
+const repo = await bridge.provider.repos.get('zhu181/git-remote-bridge');
+// repo.host === 'github', repo.owner.login === 'zhu181', repo.name === 'git-remote-bridge'
 
 const gl = createBridge({ remote: 'gl-main' });
-const mr = await gl.pullRequests.list('acme/platform/web');
+const prs = await gl.provider.pullRequests.list('acme/platform/web');
 ```
 
 ### 9.3 Resolving to a single triple
