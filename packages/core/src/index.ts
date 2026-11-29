@@ -1,2 +1,21 @@
-// Placeholder public entry point (implementation slice S0). Later slices fill this in.
-export {};
+/** Public entry point of `@git-remote-bridge/core`. */
+export type {
+  Actor,
+  Comment,
+  Cursor,
+  HostId,
+  Issue,
+  IssueState,
+  IsoDateTime,
+  Label,
+  MilestoneRef,
+  Page,
+  PullRequest,
+  PullRequestState,
+  RawEnvelope,
+  RawPayload,
+  Repo,
+  RepoRef,
+  StateReason,
+  Visibility,
+} from './model/index.js';
