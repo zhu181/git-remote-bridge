@@ -23,7 +23,9 @@ import {
   NotFoundError,
   ValidationError,
   fromHostError,
+  fromTransportError,
 } from '../../errors/index.js';
+import type { TransportErrorLike } from '../../errors/index.js';
 import type { BridgeError } from '../../errors/index.js';
 import type {
   ActorSelector,
@@ -90,6 +92,13 @@ import { mapIssue } from '../../mapping/gitlab/map-issue.js';
 import { mapPullRequest } from '../../mapping/gitlab/map-pull-request.js';
 import { mapComment } from '../../mapping/gitlab/map-comment.js';
 
+/** Whether a failure carries the transport error shape. */
+function isTransportFailure(err: unknown): err is TransportErrorLike {
+  return (
+    typeof err === 'object' && err !== null && typeof (err as { kind?: unknown }).kind === 'string'
+  );
+}
+
 /** Prefix of every cursor this adapter issues — spec chapter 06 §9.3. */
 const CURSOR_PREFIX = 'grb_';
 
@@ -108,14 +117,20 @@ interface CursorPayload {
 /**
  * Encode a pagination cursor — spec chapter 06 §9.3: `grb_<base64url-json>`
  * holding `{ page, perPage }`.
+ *
+ * The payload is host-bound: a cursor issued for one host is never valid for
+ * another (spec chapter 06 §9.3). The payload itself is undocumented, so the
+ * binding stays an implementation detail of the adapter.
  */
 export function encodeCursor(payload: CursorPayload): string {
-  return `${CURSOR_PREFIX}${Buffer.from(JSON.stringify(payload)).toString('base64url')}`;
+  return `${CURSOR_PREFIX}${Buffer.from(
+    JSON.stringify({ host: 'gitlab', page: payload.page, perPage: payload.perPage }),
+  ).toString('base64url')}`;
 }
 
 /**
- * Decode a pagination cursor — spec chapter 06 §9.3. A malformed cursor is a
- * client error (`invalid_input`).
+ * Decode a pagination cursor — spec chapter 06 §9.3. A malformed cursor — or a
+ * cursor issued by another host — is a client error (`invalid_input`).
  */
 export function decodeCursor(cursor: string): CursorPayload {
   if (!cursor.startsWith(CURSOR_PREFIX)) {
@@ -126,9 +141,12 @@ export function decodeCursor(cursor: string): CursorPayload {
   try {
     const parsed = JSON.parse(
       Buffer.from(cursor.slice(CURSOR_PREFIX.length), 'base64url').toString(),
-    ) as Partial<CursorPayload>;
+    ) as Partial<CursorPayload> & { host?: unknown };
     if (typeof parsed.page !== 'number' || typeof parsed.perPage !== 'number') {
       throw new Error('not numbers');
+    }
+    if (parsed.host !== undefined && parsed.host !== 'gitlab') {
+      throw new Error('foreign cursor');
     }
     return { page: parsed.page, perPage: parsed.perPage };
   } catch {
@@ -382,11 +400,33 @@ export class GitLabAdapter implements Provider {
     }
   }
 
+  /**
+   * The transport call of one request, with the transport failures translated into the canonical
+   * taxonomy of chapter 09 — same contract as the GitHub adapter (chapter 06 §9.2/§10).
+   */
+  private async requestResponse(req: HttpRequest): Promise<HttpResponse> {
+    try {
+      return await this.transport.request({
+        ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
+        ...req,
+      });
+    } catch (err) {
+      // The retry policy of the transport turns a non-2xx answer into a transport failure — the
+      // adapter translates it into the canonical taxonomy exactly like the GitHub adapter does,
+      // so both hosts fail the contract the same way (chapter 06 §9.2/§10).
+      if (isTransportFailure(err)) {
+        throw fromTransportError(err, {
+          host: 'gitlab',
+          remote: this.config.name,
+          operation: req.operation,
+        });
+      }
+      throw err;
+    }
+  }
+
   private async request<T>(req: HttpRequest): Promise<T> {
-    const response = await this.transport.request({
-      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
-      ...req,
-    });
+    const response = await this.requestResponse(req);
     if (response.status >= 400) throw this.hostError(req, response);
     // A 204 (or any empty body) carries no JSON — the write succeeded, there is nothing to map.
     if (response.body.length === 0) return undefined as T;
@@ -617,10 +657,7 @@ export class GitLabAdapter implements Provider {
       query,
       operation: 'repos.list',
     };
-    const response = await this.transport.request({
-      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
-      ...req,
-    });
+    const response = await this.requestResponse(req);
     if (response.status >= 400) throw this.hostError(req, response);
     const dtos = response.json<GitLabRepositoryDto[]>();
     const text = options?.query?.toLowerCase();
@@ -694,7 +731,7 @@ export class GitLabAdapter implements Provider {
       operation: 'repos.archive',
     });
     // The delete response may be empty; do not parse it.
-    await this.transport.request({
+    await this.requestResponse({
       method: 'DELETE',
       path: `/projects/${projectRef(repo)}`,
       operation: 'repos.delete',
@@ -753,10 +790,7 @@ export class GitLabAdapter implements Provider {
       query,
       operation: 'pullRequests.list',
     };
-    const response = await this.transport.request({
-      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
-      ...req,
-    });
+    const response = await this.requestResponse(req);
     if (response.status >= 400) throw this.hostError(req, response);
     const dtos = response.json<GitLabMergeRequestDto[]>();
     const labels = await this.labelsFor(
@@ -964,10 +998,7 @@ export class GitLabAdapter implements Provider {
       query,
       operation: 'issues.list',
     };
-    const response = await this.transport.request({
-      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
-      ...req,
-    });
+    const response = await this.requestResponse(req);
     if (response.status >= 400) throw this.hostError(req, response);
     const dtos = response.json<GitLabIssueDto[]>();
     const labels = await this.labelsFor(

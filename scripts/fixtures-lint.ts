@@ -1,11 +1,14 @@
 // `npm run fixtures:lint` — the fixture integrity checks of spec chapter 06 §7.
 //
-// The checks are:
-//   1. manifest pinning          — every fixture file is listed in manifest.json with its sha256,
-//                                   and every listed file exists with that hash;
+// Every fixture directory of the workspace (`packages/*/test/fixtures`) is linted; no
+// fixture file escapes the checks. The checks are:
+//   1. manifest pinning          — every fixture file is listed in the manifest of its
+//                                   fixture directory with its sha256, and every listed file
+//                                   exists with that hash;
 //   2. per-body checksums        — every exchange carries a `bodySha256` that matches its body;
 //   3. secret scan               — no token-shaped or private-key-shaped strings, no real e-mail;
-//   4. sanitizer idempotency     — re-sanitizing a fixture in memory reproduces it byte-for-byte;
+//   4. sanitizer idempotency     — re-sanitizing a fixture in memory reproduces it byte-for-byte
+//                                   (asserted by the integrity test of the core corpus);
 //   5. scenario coverage         — every declared scenario exists for both hosts, no orphans;
 //   6. orphan detection          — a fixture file no scenario declares fails.
 //
@@ -17,8 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const fixturesDir = path.join(root, 'packages', 'core', 'test', 'fixtures');
-const manifestPath = path.join(fixturesDir, 'manifest.json');
+const packagesDir = path.join(root, 'packages');
 
 const SECRET_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /ghp_[A-Za-z0-9]{16,}/, label: 'ghp_ token' },
@@ -31,6 +33,20 @@ const SECRET_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
 ];
 
 const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/g;
+
+/** The fields of the chapter 06 §4.1 fixture schema. */
+const REQUIRED_FIXTURE_FIELDS = [
+  'version',
+  'host',
+  'resource',
+  'scenario',
+  'recordedAt',
+  'recordedBy',
+  'source',
+  'substitutions',
+  'sanitized',
+  'exchanges',
+];
 
 function sha256(content: string): string {
   return createHash('sha256').update(content).digest('hex');
@@ -58,115 +74,174 @@ async function listFixtureFiles(dir: string): Promise<string[]> {
   return found;
 }
 
+/** Every fixture directory of the workspace — one per package that has a `test/fixtures` dir. */
+async function listFixtureDirectories(): Promise<string[]> {
+  const found: string[] = [];
+  for (const entry of await readdir(packagesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const candidate = path.join(packagesDir, entry.name, 'test', 'fixtures');
+    if (await exists(candidate)) found.push(candidate);
+  }
+  return found;
+}
+
 const failures: string[] = [];
 
-if (!(await exists(fixturesDir))) {
+const fixtureDirs = await listFixtureDirectories();
+if (fixtureDirs.length === 0) {
   console.log('fixtures:lint — no fixture corpus committed yet; nothing to lint.');
   process.exit(0);
 }
 
-const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as {
-  version?: number;
-  files?: Record<string, string>;
-};
-const manifestFiles = manifest.files ?? {};
+for (const fixturesDir of fixtureDirs) {
+  const relativeDir = path.relative(root, fixturesDir).split(path.sep).join('/');
+  const manifestPath = path.join(fixturesDir, 'manifest.json');
+  const scenariosPath = path.join(fixturesDir, 'scenarios.ts');
+  // A directory that declares its scenarios carries the chapter 06 §4.1 corpus format.
+  const isCorpus = await exists(scenariosPath);
 
-const fixtureFiles = (await listFixtureFiles(fixturesDir)).filter(
-  (file) => file !== manifestPath && !file.endsWith(path.join('fixtures', 'scenarios.ts')),
-);
-
-// 1. manifest pinning
-for (const file of fixtureFiles) {
-  const relative = path.relative(fixturesDir, file).split(path.sep).join('/');
-  const expected = manifestFiles[relative];
-  if (expected === undefined) {
-    failures.push(`manifest pinning: ${relative} is not listed in manifest.json`);
+  if (!(await exists(manifestPath))) {
+    failures.push(`manifest pinning: ${relativeDir} has no manifest.json`);
     continue;
   }
-  const actual = sha256(await readFile(file, 'utf8'));
-  if (actual !== expected) {
-    failures.push(`manifest pinning: ${relative} has sha256 ${actual}, manifest says ${expected}`);
-  }
-}
-for (const relative of Object.keys(manifestFiles)) {
-  if (!(await exists(path.join(fixturesDir, relative)))) {
-    failures.push(`manifest pinning: manifest lists ${relative}, which does not exist`);
-  }
-}
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as {
+    version?: number;
+    files?: Record<string, string>;
+    fixtures?: Array<Record<string, unknown>>;
+  };
+  const manifestFiles = manifest.files ?? {};
 
-for (const file of fixtureFiles) {
-  const relative = path.relative(fixturesDir, file).split(path.sep).join('/');
-  const raw = await readFile(file, 'utf8');
+  const fixtureFiles = (await listFixtureFiles(fixturesDir)).filter(
+    (file) => file !== manifestPath,
+  );
 
-  // 3. secret scan
-  for (const { pattern, label } of SECRET_PATTERNS) {
-    if (pattern.test(raw)) {
-      failures.push(`secret scan: ${relative} contains a ${label}`);
-    }
-  }
-  for (const match of raw.match(EMAIL_PATTERN) ?? []) {
-    if (!match.endsWith('@example.invalid')) {
-      failures.push(`secret scan: ${relative} contains the e-mail address ${match}`);
-    }
-  }
-
-  // 2. per-body checksums
-  let fixture: { version?: number; exchanges?: Array<Record<string, unknown>> };
-  try {
-    fixture = JSON.parse(raw) as typeof fixture;
-  } catch (error) {
-    failures.push(`parse: ${relative} is not valid JSON (${String(error)})`);
-    continue;
-  }
-  if (fixture.version !== 1) {
-    failures.push(`schema version: ${relative} has version ${String(fixture.version)}, expected 1`);
-  }
-  for (const exchange of fixture.exchanges ?? []) {
-    const body = exchange['body'];
-    const bodySha256 = exchange['bodySha256'];
-    if (bodySha256 === undefined) {
-      failures.push(`per-body checksum: ${relative} has an exchange without bodySha256`);
+  // 1. manifest pinning
+  for (const file of fixtureFiles) {
+    const relative = path.relative(fixturesDir, file).split(path.sep).join('/');
+    const expected = manifestFiles[relative];
+    if (expected === undefined) {
+      failures.push(`manifest pinning: ${relativeDir}/${relative} is not listed in manifest.json`);
       continue;
     }
-    const actual = sha256(typeof body === 'string' ? body : JSON.stringify(body ?? null));
-    if (actual !== bodySha256) {
+    const actual = sha256(await readFile(file, 'utf8'));
+    if (actual !== expected) {
       failures.push(
-        `per-body checksum: ${relative} has bodySha256 ${actual}, file says ${String(bodySha256)}`,
+        `manifest pinning: ${relativeDir}/${relative} has sha256 ${actual}, manifest says ${expected}`,
       );
     }
   }
-}
-
-// 5. scenario coverage / 6. orphan detection
-const scenariosPath = path.join(fixturesDir, 'scenarios.ts');
-if (await exists(scenariosPath)) {
-  const declared = [...(await readFile(scenariosPath, 'utf8')).matchAll(/id:\s*'([^']+)'/g)].map(
-    (match) => match[1] ?? '',
-  );
-  const present = new Set<string>();
-  for (const file of fixtureFiles) {
-    const raw = await readFile(file, 'utf8');
-    const scenario = /"scenario"\s*:\s*"([^"]+)"/.exec(raw)?.[1];
-    const host = /"host"\s*:\s*"([^"]+)"/.exec(raw)?.[1];
-    if (scenario !== undefined && host !== undefined) {
-      present.add(`${host}:${scenario}`);
+  for (const relative of Object.keys(manifestFiles)) {
+    if (!(await exists(path.join(fixturesDir, relative)))) {
+      failures.push(
+        `manifest pinning: ${relativeDir}/manifest.json lists ${relative}, which does not exist`,
+      );
     }
   }
-  for (const scenario of declared) {
-    for (const host of ['github', 'gitlab']) {
-      if (!present.has(`${host}:${scenario}`)) {
-        failures.push(`scenario coverage: ${host}:${scenario} is declared but has no fixture`);
+
+  // The chapter 06 §4.2 manifest of the core corpus also lists every fixture in full.
+  if (isCorpus && Array.isArray(manifest.fixtures)) {
+    const listed = new Set(manifest.fixtures.map((entry) => String(entry['path'])));
+    for (const file of fixtureFiles) {
+      const relative = path.relative(fixturesDir, file).split(path.sep).join('/');
+      if (!listed.has(relative)) {
+        failures.push(`manifest pinning: ${relativeDir}/manifest.json does not list ${relative}`);
       }
     }
   }
-  for (const entry of present) {
-    const scenario = entry.slice(entry.indexOf(':') + 1);
-    if (!declared.includes(scenario)) {
-      failures.push(`orphan detection: ${entry} is not declared by any scenario`);
+
+  for (const file of fixtureFiles) {
+    const relative = path.relative(fixturesDir, file).split(path.sep).join('/');
+    const raw = await readFile(file, 'utf8');
+
+    // 3. secret scan
+    for (const { pattern, label } of SECRET_PATTERNS) {
+      if (pattern.test(raw)) {
+        failures.push(`secret scan: ${relativeDir}/${relative} contains a ${label}`);
+      }
+    }
+    for (const match of raw.match(EMAIL_PATTERN) ?? []) {
+      // `git@host` is an SSH url, not an address, and a numeric last label (`0.1.0`) is a
+      // version, not a domain.
+      const [local, domain] = match.split('@');
+      if (local === 'git') continue;
+      if (domain === undefined || !/^[A-Za-z]{2,}$/.test(domain.split('.').pop() ?? '')) continue;
+      if (!match.endsWith('@example.invalid')) {
+        failures.push(
+          `secret scan: ${relativeDir}/${relative} contains the e-mail address ${match}`,
+        );
+      }
+    }
+
+    let fixture: {
+      version?: number;
+      exchanges?: Array<Record<string, unknown>>;
+      [key: string]: unknown;
+    };
+    try {
+      fixture = JSON.parse(raw) as typeof fixture;
+    } catch (error) {
+      failures.push(`parse: ${relativeDir}/${relative} is not valid JSON (${String(error)})`);
+      continue;
+    }
+    if (fixture.version !== 1) {
+      failures.push(
+        `schema version: ${relativeDir}/${relative} has version ${String(fixture.version)}, expected 1`,
+      );
+    }
+    if (isCorpus) {
+      for (const field of REQUIRED_FIXTURE_FIELDS) {
+        if (fixture[field] === undefined) {
+          failures.push(`schema: ${relativeDir}/${relative} has no ${field}`);
+        }
+      }
+    }
+    // 2. per-body checksum
+    for (const exchange of fixture.exchanges ?? []) {
+      const body = exchange['body'];
+      const bodySha256 = exchange['bodySha256'];
+      if (bodySha256 === undefined) {
+        failures.push(
+          `per-body checksum: ${relativeDir}/${relative} has an exchange without bodySha256`,
+        );
+        continue;
+      }
+      const actual = sha256(typeof body === 'string' ? body : JSON.stringify(body ?? null));
+      if (actual !== bodySha256) {
+        failures.push(
+          `per-body checksum: ${relativeDir}/${relative} has bodySha256 ${actual}, file says ${String(bodySha256)}`,
+        );
+      }
     }
   }
-} else {
-  console.log('fixtures:lint — no scenarios.ts yet; scenario coverage and orphan checks skipped.');
+
+  // 5. scenario coverage / 6. orphan detection
+  if (isCorpus) {
+    const declared = [...(await readFile(scenariosPath, 'utf8')).matchAll(/id:\s*'([^']+)'/g)].map(
+      (match) => match[1] ?? '',
+    );
+    const present = new Set<string>();
+    for (const file of fixtureFiles) {
+      const raw = await readFile(file, 'utf8');
+      const scenario = /"scenario"\s*:\s*"([^"]+)"/.exec(raw)?.[1];
+      const host = /"host"\s*:\s*"([^"]+)"/.exec(raw)?.[1];
+      if (scenario !== undefined && host !== undefined) {
+        present.add(`${host}:${scenario}`);
+      }
+    }
+    for (const scenario of declared) {
+      for (const host of ['github', 'gitlab']) {
+        if (!present.has(`${host}:${scenario}`)) {
+          failures.push(`scenario coverage: ${host}:${scenario} is declared but has no fixture`);
+        }
+      }
+    }
+    for (const entry of present) {
+      const scenario = entry.slice(entry.indexOf(':') + 1);
+      if (!declared.includes(scenario)) {
+        failures.push(`orphan detection: ${entry} is not declared by any scenario`);
+      }
+    }
+  }
 }
 
 if (failures.length > 0) {
@@ -177,4 +252,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log('fixtures:lint — ok.');
+console.log(`fixtures:lint — ok (${fixtureDirs.length} fixture directory/ies).`);

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "host": "gitlab",
+  "resource": "error",
+  "scenario": "errors.403-rate-limit",
+  "recordedAt": "2026-11-20T09:47:45Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://gitlab.com/api/v4",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.private-token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/projects/octo-org%2Fdemo-project",
+      "status": 429,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req-abc-903"
+      },
+      "body": "{\"message\":\"Retry later\"}",
+      "bodySha256": "0d81054fcd595014c932ebb86821abb2597098e9fde52e0ac9ee8c557b75f43a"
+    }
+  ]
+}

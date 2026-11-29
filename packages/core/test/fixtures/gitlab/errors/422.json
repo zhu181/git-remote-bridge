@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "host": "gitlab",
+  "resource": "error",
+  "scenario": "errors.422",
+  "recordedAt": "2026-11-20T09:48:30Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://gitlab.com/api/v4",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.private-token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/projects/octo-org%2Fdemo-project",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req-abc-906"
+      },
+      "body": "{\"message\":\"title is missing\"}",
+      "bodySha256": "d6e6ef49f7fe7adfb5034e5d78a1e78ceae5fc4962dc247f0a0dceb3fc7dbb0d"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "host": "gitlab",
+  "resource": "label",
+  "scenario": "label.create.ok",
+  "recordedAt": "2026-11-20T09:44:30Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://gitlab.com/api/v4",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.private-token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "POST",
+      "path": "/projects/octo-org%2Fdemo-project/labels",
+      "status": 201,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req-abc-14",
+        "x-page": "1",
+        "x-per-page": "2",
+        "x-total": "5",
+        "x-total-pages": "3",
+        "ratelimit": "rate-limit-limit=600, rate-limit-remaining=598, rate-limit-reset=1767225600, rate-limit-observed=1767225590, rate-limit-resource=core"
+      },
+      "body": "{\"id\":9003,\"name\":\"fixture\",\"color\":\"#c5def5\",\"description\":\"Created from the fixture\"}",
+      "bodySha256": "a8fe0780223765d1df2c8a0dea66b5f4423f32c934819a6cb6f8e3b8b299df5e"
+    }
+  ]
+}

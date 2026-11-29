@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "files": {
+    "config.json": "580b67820754b73f4b9ecca9a3950670a451441215d3ae88f62870b96d3f02a2",
+    "github-repository.get.json": "187a9815c8bf3a6057481d0bf418194bdb33458bf129b3a46c920ceff21e422e",
+    "gitlab-merge-requests.list.json": "876b869b77dbccb9dc9b55dd0e971a1b9281f97c439bd3b8d5d94fcff4273cf2",
+    "manifest.json": "9699530351a6782dc1b21da7be5c56d1e6b306c9d2f0ff0c9aaa846234fc3287"
+  }
+}

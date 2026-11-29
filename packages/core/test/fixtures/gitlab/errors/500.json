@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "host": "gitlab",
+  "resource": "error",
+  "scenario": "errors.500",
+  "recordedAt": "2026-11-20T09:48:45Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://gitlab.com/api/v4",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.private-token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/projects/octo-org%2Fdemo-project*",
+      "status": 500,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req-abc-907"
+      },
+      "body": "{\"message\":\"500 Internal Server Error\"}",
+      "bodySha256": "c8cefd8df4d1006dceba96a9c9c7b4757e7ce73ad1544d07fd218b374b629777"
+    }
+  ]
+}

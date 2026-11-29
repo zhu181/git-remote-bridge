@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "host": "github",
+  "resource": "error",
+  "scenario": "errors.409",
+  "recordedAt": "2026-11-20T09:45:00Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://api.github.com",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.authorization",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 409,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-github-request-id": "ABC:904"
+      },
+      "body": "{\"message\":\"Conflict\",\"documentation_url\":\"https://docs.github.example.invalid/rest\",\"status\":\"409\"}",
+      "bodySha256": "80546d1cff82a86a579afa429367b0c25de74da2fffcde5efd746ab3557a41bf"
+    }
+  ]
+}

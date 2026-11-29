@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "host": "github",
+  "resource": "issue",
+  "scenario": "issue.list.page1",
+  "recordedAt": "2026-11-20T09:40:30Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://api.github.com",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.authorization",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-ratelimit-limit": "5000",
+        "x-ratelimit-remaining": "4999",
+        "x-ratelimit-reset": "1767225600",
+        "x-ratelimit-resource": "core",
+        "x-github-request-id": "ABC:131"
+      },
+      "body": "{\"id\":1234567,\"node_id\":\"<node-id>\",\"name\":\"demo-project\",\"full_name\":\"octo-org/demo-project\",\"private\":true,\"visibility\":\"private\",\"owner\":{\"login\":\"octo-org\",\"id\":42,\"type\":\"Organization\",\"avatar_url\":\"https://github.example.invalid/avatars/octo-org.png\",\"html_url\":\"https://github.example.invalid/octo-org\"},\"html_url\":\"https://github.example.invalid/octo-org/demo-project\",\"homepage\":\"https://github.example.invalid/octo-org/demo-project\",\"description\":\"Fixture repository\",\"fork\":false,\"archived\":false,\"disabled\":false,\"is_template\":false,\"default_branch\":\"main\",\"created_at\":\"2024-03-01T10:00:00Z\",\"updated_at\":\"2026-11-18T08:12:00Z\",\"pushed_at\":\"2026-11-18T08:12:00Z\",\"open_issues_count\":4,\"stargazers_count\":12,\"forks_count\":3,\"watchers_count\":12,\"language\":\"TypeScript\",\"topics\":[\"fixtures\"],\"clone_url\":\"https://github.example.invalid/octo-org/demo-project.git\",\"ssh_url\":\"git@github.example.invalid:octo-org/demo-project.git\",\"has_issues\":true,\"has_wiki\":false,\"has_discussions\":false,\"license\":{\"key\":\"mit\",\"name\":\"MIT License\",\"spdx_id\":\"MIT\"}}",
+      "bodySha256": "b93e44f2b6389444450e42b03786c7fb3a20d51b627063f2009564907cebd97e"
+    },
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project/issues",
+      "query": {
+        "per_page": "2"
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-ratelimit-limit": "5000",
+        "x-ratelimit-remaining": "4999",
+        "x-ratelimit-reset": "1767225600",
+        "x-ratelimit-resource": "core",
+        "x-github-request-id": "ABC:132"
+      },
+      "body": "[{\"number\":42,\"id\":910042,\"node_id\":\"<node-id>\",\"title\":\"Fixtures drift\",\"user\":{\"login\":\"octo-user\",\"id\":43,\"type\":\"User\",\"avatar_url\":\"https://github.example.invalid/avatars/octo-user.png\",\"html_url\":\"https://github.example.invalid/octo-user\"},\"state\":\"open\",\"state_reason\":null,\"body\":\"Recorded fixtures drifted.\",\"comments\":2,\"html_url\":\"https://github.example.invalid/octo-org/demo-project/issues/42\",\"created_at\":\"2026-11-01T12:00:00Z\",\"updated_at\":\"2026-11-15T12:00:00Z\",\"closed_at\":null,\"labels\":[{\"id\":9002,\"name\":\"bug\",\"color\":\"d73a4a\",\"description\":\"Something is broken\",\"default\":true}],\"assignees\":[{\"login\":\"octo-user\",\"id\":43,\"type\":\"User\",\"avatar_url\":\"https://github.example.invalid/avatars/octo-user.png\",\"html_url\":\"https://github.example.invalid/octo-user\"}],\"milestone\":null,\"locked\":false,\"pull_request\":null,\"repository_url\":\"https://github.example.invalid/octo-org/demo-project\"},{\"number\":43,\"id\":910043,\"node_id\":\"<node-id>\",\"title\":\"Fixture issue 43\",\"user\":{\"login\":\"octo-user\",\"id\":43,\"type\":\"User\",\"avatar_url\":\"https://github.example.invalid/avatars/octo-user.png\",\"html_url\":\"https://github.example.invalid/octo-user\"},\"state\":\"open\",\"state_reason\":null,\"body\":\"Recorded fixtures drifted.\",\"comments\":2,\"html_url\":\"https://github.example.invalid/octo-org/demo-project/issues/43\",\"created_at\":\"2026-11-01T12:00:00Z\",\"updated_at\":\"2026-11-15T12:00:00Z\",\"closed_at\":null,\"labels\":[{\"id\":9002,\"name\":\"bug\",\"color\":\"d73a4a\",\"description\":\"Something is broken\",\"default\":true}],\"assignees\":[{\"login\":\"octo-user\",\"id\":43,\"type\":\"User\",\"avatar_url\":\"https://github.example.invalid/avatars/octo-user.png\",\"html_url\":\"https://github.example.invalid/octo-user\"}],\"milestone\":null,\"locked\":false,\"pull_request\":null,\"repository_url\":\"https://github.example.invalid/octo-org/demo-project\"}]",
+      "bodySha256": "d899a147020e9b27bd790c9d63a21774352e649f1f537da9d637000e6b22d72b"
+    }
+  ]
+}

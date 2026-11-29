@@ -5,6 +5,9 @@ coverage/
 package-lock.json
 graphify-out/
 
+# Recorded fixtures keep the serializer's own 2-space format (spec chapter 06 §4.1).
+packages/*/test/fixtures/
+
 # Prose owned by other slices; not reformatted by the toolchain.
 docs/
 README.md

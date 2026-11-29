@@ -477,7 +477,9 @@ test('an unmatched request fails with ENOMATCH, never the network', async () => 
   const { adapter: gitlab } = adapter([
     { method: 'GET', path: '/projects/other%2Frepo', status: 200, body: PROJECT },
   ]);
-  await assert.rejects(() => gitlab.repos.get('acme/platform'), /no recorded exchange/);
+  // The transport failure is translated into the canonical taxonomy — same contract as GitHub
+  // (chapter 06 §9.2/§10), and the raw recorded-exchange message is kept in the message.
+  await assert.rejects(() => gitlab.repos.get('acme/platform'), /ENOMATCH/);
 });
 
 test('repositoryCapabilities reports the project flags (spec 04 §5.2)', async () => {

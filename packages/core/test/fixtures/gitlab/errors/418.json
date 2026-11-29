@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "host": "gitlab",
+  "resource": "error",
+  "scenario": "errors.418",
+  "recordedAt": "2026-11-20T09:48:15Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://gitlab.com/api/v4",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.private-token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/projects/octo-org%2Fdemo-project",
+      "status": 418,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req-abc-905"
+      },
+      "body": "{\"message\":\"418 I'm a teapot\"}",
+      "bodySha256": "2344408bb9d489285befce5ce6ee9db48226ae43280971974038f1d03d7f989b"
+    }
+  ]
+}

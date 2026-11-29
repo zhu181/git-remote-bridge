@@ -97,12 +97,21 @@ const DEFAULT_PER_PAGE = 30;
 /** The largest page size GitHub accepts. */
 const MAX_PER_PAGE = 100;
 
-/** Encode a list cursor: `grb_<base64url json>` with the `{page, perPage}` payload. */
+/**
+ * Encode a list cursor: `grb_<base64url json>`.
+ *
+ * The payload is host-bound: a cursor issued for one host is never valid for
+ * another (spec chapter 06 §9.3). The payload itself is undocumented, so the
+ * binding stays an implementation detail of the adapter.
+ */
 export function encodeCursor(page: number, perPage: number): string {
-  return `grb_${Buffer.from(JSON.stringify({ page, perPage })).toString('base64url')}`;
+  return `grb_${Buffer.from(JSON.stringify({ host: 'github', page, perPage })).toString('base64url')}`;
 }
 
-/** Decode a list cursor; an unparseable cursor is a validation error, never a retry. */
+/**
+ * Decode a list cursor; an unparseable cursor — or a cursor issued by another
+ * host — is a validation error, never a retry (spec chapter 06 §9.3).
+ */
 export function decodeCursor(cursor: string): { page: number; perPage: number } {
   const prefix = 'grb_';
   if (!cursor.startsWith(prefix)) {
@@ -111,11 +120,14 @@ export function decodeCursor(cursor: string): { page: number; perPage: number } 
   try {
     const payload = JSON.parse(
       Buffer.from(cursor.slice(prefix.length), 'base64url').toString(),
-    ) as { page?: unknown; perPage?: unknown };
+    ) as { host?: unknown; page?: unknown; perPage?: unknown };
     const page = payload.page;
     const perPage = payload.perPage;
     if (typeof page !== 'number' || typeof perPage !== 'number' || page < 1 || perPage < 1) {
       throw new Error('bad cursor payload');
+    }
+    if (payload.host !== undefined && payload.host !== 'github') {
+      throw new Error('foreign cursor');
     }
     return { page, perPage };
   } catch {
