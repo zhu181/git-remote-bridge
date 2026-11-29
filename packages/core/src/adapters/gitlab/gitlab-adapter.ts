@@ -27,6 +27,7 @@ import {
 import type { BridgeError } from '../../errors/index.js';
 import type {
   ActorSelector,
+  CommentListOptions,
   CreateCommentInput,
   CreateIssueInput,
   CreateLabelInput,
@@ -34,6 +35,7 @@ import type {
   CreateRepoInput,
   IssueListOptions,
   ItemRef,
+  LabelListOptions,
   LabelSelector,
   ListOrder,
   MergePullRequestInput,
@@ -201,13 +203,51 @@ function pageQuery(limit: number | undefined, cursor: string | undefined): Curso
   return { page: 1, perPage: limit ?? DEFAULT_PAGE_SIZE };
 }
 
-/** The next-page cursor, or `undefined` on the last page — spec chapter 06 §9.3. */
+/**
+ * The pagination state of a list request that carries its own default page size.
+ *
+ * The cursor carries the page number and the page size (spec chapter 06 §9.3); an explicit
+ * `limit` overrides the page size of the cursor, so a cursor round-trips on its own.
+ */
+function pageOf(
+  options: { limit?: number | undefined; cursor?: string | undefined } | undefined,
+  defaultPerPage: number,
+): CursorPayload {
+  const decoded = options?.cursor === undefined ? undefined : decodeCursor(options.cursor);
+  return {
+    page: decoded?.page ?? 1,
+    perPage: options?.limit ?? decoded?.perPage ?? defaultPerPage,
+  };
+}
+
+/**
+ * The next-page cursor, or `undefined` on the last page — spec chapter 06 §9.3.
+ *
+ * GitLab announces the next page with the `x-next-page` header; a `Link` header with
+ * `rel="next"` is honoured as well, so a host that only sends the RFC 5988 form still pages.
+ */
 function nextCursor(response: HttpResponse, page: CursorPayload): string | undefined {
   const header = response.headers['x-next-page'];
+  if (header !== undefined && header !== '') {
+    const nextPage = Number(header);
+    if (!Number.isInteger(nextPage)) return undefined;
+    return encodeCursor({ page: nextPage, perPage: page.perPage });
+  }
+  const next = linkNextPage(response.headers['link']);
+  if (next === undefined) return undefined;
+  return encodeCursor({ page: next, perPage: page.perPage });
+}
+
+/** The page number of a `Link` header with `rel="next"`, if there is one. */
+function linkNextPage(header: string | undefined): number | undefined {
   if (header === undefined || header === '') return undefined;
-  const nextPage = Number(header);
-  if (!Number.isInteger(nextPage)) return undefined;
-  return encodeCursor({ page: nextPage, perPage: page.perPage });
+  for (const part of header.split(',')) {
+    if (!/rel\s*=\s*"?next"?/i.test(part)) continue;
+    const match = /[?&]page=(\d+)/.exec(part);
+    const page = match?.[1] === undefined ? Number.NaN : Number(match[1]);
+    if (Number.isInteger(page)) return page;
+  }
+  return undefined;
 }
 
 /** Body of a JSON request. */
@@ -289,14 +329,14 @@ export class GitLabAdapter implements Provider {
       setMilestone: (repo, number, milestone) => this.setIssueMilestone(repo, number, milestone),
     };
     this.comments = {
-      list: (repo, parent) => this.listNotes(repo, parent),
+      list: (repo, parent, options) => this.listNotes(repo, parent, options),
       get: (repo, commentId) => this.getNote(repo, commentId),
       create: (repo, parent, input) => this.createNote(repo, parent, input),
       update: (repo, commentId, input) => this.updateNote(repo, commentId, input),
       delete: (repo, commentId) => this.deleteNote(repo, commentId),
     };
     this.labels = {
-      list: (repo) => this.listLabels(repo),
+      list: (repo, options) => this.listLabels(repo, options),
       get: (repo, label) => this.getLabel(repo, label),
       create: (repo, input) => this.createLabel(repo, input),
       update: (repo, label, input) => this.updateLabel(repo, label, input),
@@ -1103,16 +1143,30 @@ export class GitLabAdapter implements Provider {
   }
 
   /** Operation `comments.list` — `GET …/{issues|merge_requests}/{iid}/notes`. */
-  private async listNotes(repo: string, parent: ItemRef): Promise<Page<Comment>> {
+  private async listNotes(
+    repo: string,
+    parent: ItemRef,
+    options?: CommentListOptions,
+  ): Promise<Page<Comment>> {
     const project = await this.projectFor(repo);
-    const dtos = await this.request<GitLabNoteDto[]>({
+    const page = pageOf(options, DEFAULT_PAGE_SIZE);
+    const req: HttpRequest = {
       method: 'GET',
       path: this.notesPath(repo, parent),
-      query: { per_page: DEFAULT_PAGE_SIZE, sort: 'asc', order_by: 'created_at' },
+      query: { per_page: page.perPage, page: page.page, sort: 'asc', order_by: 'created_at' },
       operation: 'comments.list',
+    };
+    const response = await this.transport.request({
+      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
+      ...req,
     });
+    if (response.status >= 400) throw this.hostError(req, response);
+    // A 204 (or any empty body) carries no JSON — an empty list, there is nothing to map.
+    const dtos = response.body.length === 0 ? [] : response.json<GitLabNoteDto[]>();
     const raw = this.rawOptions();
-    return { items: dtos.map((dto) => mapComment(dto, project, raw)) };
+    const items = dtos.map((dto) => mapComment(dto, project, raw));
+    const cursor = nextCursor(response, page);
+    return cursor === undefined ? { items } : { items, cursor };
   }
 
   /**
@@ -1180,14 +1234,22 @@ export class GitLabAdapter implements Provider {
   /* ------------------------------------------------------------------ */
 
   /** Operation `labels.list` — `GET /projects/{id}/labels` (spec 04 §6). */
-  private async listLabels(repo: string): Promise<Page<Label>> {
+  private async listLabels(repo: string, options?: LabelListOptions): Promise<Page<Label>> {
     const project = await this.projectFor(repo);
-    const dtos = await this.request<GitLabLabelDto[]>({
+    const page = pageOf(options, LABEL_PAGE_SIZE);
+    const req: HttpRequest = {
       method: 'GET',
       path: `/projects/${projectRef(repo)}/labels`,
-      query: { per_page: LABEL_PAGE_SIZE },
+      query: { per_page: page.perPage, page: page.page },
       operation: 'labels.list',
+    };
+    const response = await this.transport.request({
+      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
+      ...req,
     });
+    if (response.status >= 400) throw this.hostError(req, response);
+    // A 204 (or any empty body) carries no JSON — an empty list, there is nothing to map.
+    const dtos = response.body.length === 0 ? [] : response.json<GitLabLabelDto[]>();
     const index = new Map<string, Label>();
     const ids = new Map<string, string>();
     const items = dtos.map((dto) => {
@@ -1196,11 +1258,14 @@ export class GitLabAdapter implements Provider {
       if (dto.id !== undefined) ids.set(label.name, String(dto.id));
       return label;
     });
-    if (!this.labelIndexes.has(project.fullName)) {
+    const cursor = nextCursor(response, page);
+    // Only a complete list may populate the label cache — a partial page would hide labels
+    // from the name-to-id resolution of spec chapter 04 §7.1 W16.
+    if (cursor === undefined && !this.labelIndexes.has(project.fullName)) {
       this.labelIndexes.set(project.fullName, index);
       this.labelIds.set(project.fullName, ids);
     }
-    return { items };
+    return cursor === undefined ? { items } : { items, cursor };
   }
 
   /**
