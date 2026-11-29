@@ -58,8 +58,9 @@ export interface HostErrorInput {
  *   `PermissionError`.
  * - R2 — a 403 that carries rate-limit signals is `RateLimitError`, even if the body also says
  *   "forbidden".
- * - R3 — GitLab's `429` is the only rate-limit signal; a GitLab 403 is never a
- *   `RateLimitError`.
+ * - R3 — A 403 is classified by its body, on both hosts. GitLab normally signals a rate
+ *   limit with `429`, but its abuse-detection mechanism answers 403 with a `Retry later` body;
+ *   such a 403 is a `RateLimitError`. Every other 403 is a `PermissionError`.
  * - R4 — a 2xx response whose body fails to parse where JSON was required is `UpstreamError`.
  * - R5 — `ValidationError.details.fields` is populated from the host's validation payload.
  */
@@ -82,7 +83,7 @@ export function fromHostError(input: HostErrorInput): BridgeError {
   }
 
   if (status === 403) {
-    if (input.host === 'github' && hasRateLimitSignal(input)) {
+    if (hasRateLimitSignal(input)) {
       return new RateLimitError(rateLimitMessage(input.host, input.retryAfterMs), {
         ...base,
         retryAfterMs: input.retryAfterMs,
@@ -129,15 +130,20 @@ export function fromHostError(input: HostErrorInput): BridgeError {
 }
 
 /**
- * Whether a 403 carries rate-limit signals — spec chapter 09 §5.
+ * Whether a 403 carries rate-limit signals — spec chapter 09 §5 (R3), chapter 05 §8.2.
  *
- * Only GitHub is inspected: GitLab uses 429 for rate limits and never 403 (R3).
+ * The rule is host-agnostic and body-driven: GitHub's secondary-rate-limit body, GitLab's
+ * abuse-detection `Retry later` body, and an exhausted quota with a wait instruction all mean
+ * "rate limited". Every other 403 is a permission failure.
  */
 function hasRateLimitSignal(input: HostErrorInput): boolean {
   const message = hostMessage(input.body);
   if (message !== undefined) {
     if (/secondary rate limit/i.test(message)) return true;
     if (/rate limit/i.test(message)) return true;
+    if (/retry later/i.test(message)) return true;
+    if (/429/.test(message)) return true;
+    if (/abuse detection/i.test(message)) return true;
   }
   // A wait instruction together with an exhausted quota is a rate limit.
   if (input.retryAfterMs !== undefined && input.rateLimit?.remaining === 0) return true;

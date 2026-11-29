@@ -186,7 +186,7 @@ test('a GitHub 403 without rate-limit signals is a PermissionError', () => {
   assert.equal(err.hostCode, 'Resource not accessible by integration');
 });
 
-test('a GitLab 403 is never a RateLimitError', () => {
+test('a GitLab 403 without a rate-limit signal is a PermissionError', () => {
   const err = fromHostError({
     ...BASE,
     host: 'gitlab',
@@ -196,6 +196,18 @@ test('a GitLab 403 is never a RateLimitError', () => {
   });
   assert.ok(err instanceof PermissionError);
   assert.equal(err instanceof RateLimitError, false);
+});
+
+test('a GitLab 403 with an abuse-detection body is a RateLimitError', () => {
+  const err = fromHostError({
+    ...BASE,
+    host: 'gitlab',
+    status: 403,
+    body: { message: 'Retry later' },
+    retryAfterMs: 1_000,
+  });
+  assert.ok(err instanceof RateLimitError);
+  assert.equal(err.retryable, true);
 });
 
 test('a GitLab 429 is a RateLimitError', () => {
