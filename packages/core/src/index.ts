@@ -112,6 +112,8 @@ export {
 
 export type { Bridge } from './provider/bridge.js';
 
+export { GitLabAdapter, gitlabAdapterFactory } from './adapters/gitlab/index.js';
+
 // `RateLimitState` and `TransportErrorKind` are declared in the error taxonomy and re-exported by
 // the transport; the explicit export wins over the two star exports.
 export type { RateLimitState, TransportErrorKind } from './errors/index.js';
