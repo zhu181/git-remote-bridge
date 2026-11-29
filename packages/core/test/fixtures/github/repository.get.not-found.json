@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "host": "github",
+  "resource": "repository",
+  "scenario": "repository.get.not-found",
+  "recordedAt": "2026-11-20T09:38:40Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://api.github.com",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.authorization",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-github-request-id": "ABC:900",
+        "x-ratelimit-remaining": "4997"
+      },
+      "body": "{\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.example.invalid/rest/repos/repos#get-a-repository\",\"status\":\"404\"}",
+      "bodySha256": "97c0eebfc7445e47ebcb8ad113ebba4d10024eece4ca41d0633d4d5b7b00495d"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "host": "github",
+  "resource": "error",
+  "scenario": "errors.422",
+  "recordedAt": "2026-11-20T09:45:30Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://api.github.com",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.authorization",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 422,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-github-request-id": "ABC:906"
+      },
+      "body": "{\"message\":\"Validation Failed\",\"errors\":[{\"resource\":\"Issue\",\"field\":\"title\",\"code\":\"missing_field\"}],\"documentation_url\":\"https://docs.github.example.invalid/rest\",\"status\":\"422\"}",
+      "bodySha256": "d9f4e50c4adc089ba8f0dedd757df61c41326f078bb63ab0f52b6a9a7a453bd7"
+    }
+  ]
+}

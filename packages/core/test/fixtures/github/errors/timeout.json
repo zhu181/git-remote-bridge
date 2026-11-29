@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "host": "github",
+  "resource": "error",
+  "scenario": "errors.timeout",
+  "recordedAt": "2026-11-20T09:46:15Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://api.github.com",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.authorization",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 0,
+      "error": {
+        "code": "ETIMEDOUT",
+        "message": "the request timed out"
+      },
+      "body": "",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

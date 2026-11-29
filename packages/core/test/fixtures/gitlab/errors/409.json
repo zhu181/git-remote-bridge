@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "host": "gitlab",
+  "resource": "error",
+  "scenario": "errors.409",
+  "recordedAt": "2026-11-20T09:48:00Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://gitlab.com/api/v4",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.private-token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/projects/octo-org%2Fdemo-project",
+      "status": 409,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req-abc-904"
+      },
+      "body": "{\"message\":\"409 Conflict\"}",
+      "bodySha256": "442519554b48fb306dc042c9b5eeb4da94d3bc6de94897b2970cc4e67ed73338"
+    }
+  ]
+}

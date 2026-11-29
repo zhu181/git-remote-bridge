@@ -170,7 +170,8 @@ function hasRateLimitSignal(input: HostErrorInput): boolean {
 /**
  * The host-native error identifier — spec chapter 09 §4.6.
  *
- * GitHub: `body.message` when it looks like a code, otherwise `body.code`. GitLab: `body.error`.
+ * GitHub: `body.message` when it looks like a code, otherwise `body.code`. GitLab: `body.error`, falling
+ * back to `body.message` — the host code of a GitLab error body is its `message`.
  */
 export function extractHostCode(host: HostId, body: unknown): string | undefined {
   if (!isRecord(body)) return undefined;
@@ -178,6 +179,8 @@ export function extractHostCode(host: HostId, body: unknown): string | undefined
     const error = body['error'];
     if (typeof error === 'string') return error;
     if (typeof error === 'number') return String(error);
+    const message = body['message'];
+    if (typeof message === 'string' && message.length > 0) return message;
     return undefined;
   }
   const message = body['message'];

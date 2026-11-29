@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "host": "gitlab",
+  "resource": "issue",
+  "scenario": "issue.get.ok",
+  "recordedAt": "2026-11-20T09:43:00Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://gitlab.com/api/v4",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.private-token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/projects/octo-org%2Fdemo-project/issues/42",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req-abc-8",
+        "x-page": "1",
+        "x-per-page": "2",
+        "x-total": "5",
+        "x-total-pages": "3",
+        "ratelimit": "rate-limit-limit=600, rate-limit-remaining=598, rate-limit-reset=1767225600, rate-limit-observed=1767225590, rate-limit-resource=core"
+      },
+      "body": "{\"id\":910042,\"iid\":42,\"project_id\":7654321,\"title\":\"Fixtures drift\",\"description\":\"Recorded fixtures drifted.\",\"state\":\"opened\",\"author\":{\"id\":43,\"username\":\"octo-user\",\"name\":\"Octo User\",\"avatar_url\":null,\"state\":\"active\"},\"assignees\":[{\"id\":43,\"username\":\"octo-user\",\"name\":\"Octo User\"}],\"labels\":[\"bug\"],\"milestone\":null,\"created_at\":\"2026-11-01T12:00:00Z\",\"updated_at\":\"2026-11-15T12:00:00Z\",\"closed_at\":null,\"closed_by\":null,\"web_url\":\"https://gitlab.example.invalid/octo-org/demo-project/-/issues/42\",\"user_notes_count\":2,\"discussion_locked\":false,\"upvotes\":0,\"downvotes\":0,\"due_date\":null,\"confidential\":false}",
+      "bodySha256": "67b4aa2a6365195e8ca033930ee7c6ab5ce5a6baf21414b99647dfb3015719ea"
+    }
+  ]
+}

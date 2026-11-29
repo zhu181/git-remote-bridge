@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "host": "github",
+  "resource": "label",
+  "scenario": "label.list.ok",
+  "recordedAt": "2026-11-20T09:41:30Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://api.github.com",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.authorization",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project/labels",
+      "query": {
+        "per_page": "30"
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-ratelimit-limit": "5000",
+        "x-ratelimit-remaining": "4999",
+        "x-ratelimit-reset": "1767225600",
+        "x-ratelimit-resource": "core",
+        "x-github-request-id": "ABC:137"
+      },
+      "body": "[{\"id\":9001,\"name\":\"enhancement\",\"color\":\"a2eeef\",\"description\":\"New capability\",\"default\":true},{\"id\":9002,\"name\":\"bug\",\"color\":\"d73a4a\",\"description\":\"Something is broken\",\"default\":true}]",
+      "bodySha256": "43360ec230ad161099716eb76e99b2a5f35d561945c6e027be2d24381236739f"
+    }
+  ]
+}

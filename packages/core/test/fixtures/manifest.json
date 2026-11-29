@@ -1,0 +1,440 @@
+{
+  "version": 1,
+  "files": {
+    "github/comment.create.ok.json": "0c4868986216f2a8a4662052ed06276fade5a61998b0d66fc9aaa34a628b0bc5",
+    "github/comment.list.page1.json": "373c2533c77e0c1c89f46ce978296ffe83dfce47c3bdce13e29bcfa4f7fa5419",
+    "github/errors/401.json": "9f6ef4509c799ee0965ebd127b4de3bec91c42db83f67989202afa3772123e63",
+    "github/errors/403-rate-limit.json": "abf6685c68ad2283060d5732d0e1bbf1575fde65869636a31c06f94227778c54",
+    "github/errors/403.json": "09770eca9746a599d55878fa552f49a66ebee90e5631b218ce8d414f43cbf27a",
+    "github/errors/404.json": "948c7bc86bfaab58fa70e3609d60f484303140a66754d53c43237a32586ba548",
+    "github/errors/409.json": "cbf3b2d49c36fbab868940bcb61f31725aadc062dcb1d2ef7fc43cd5a6d630a6",
+    "github/errors/418.json": "7570467c049cd1d3ec56d48fbf15087742e59406afc4abc0f525664d467017bf",
+    "github/errors/422.json": "44ff36a3384198c6a37aebc719dfde8dcd6a6b6ee35e354b70e1af9df287b989",
+    "github/errors/500.json": "72fb58b8c278b2f8e2db7f0230f722f862efe8c6a1e4717a9a42e727ebffc35f",
+    "github/errors/network.json": "704fb19b2dfff44f56dd031b099ec2aee305582b7a2243776b8991499b20bdeb",
+    "github/errors/timeout.json": "c3fe5b481c175c96764dd8e1e8d619f2fb2a5c91e14297a0b8e5e968db5aa34e",
+    "github/issue.create.ok.json": "883d56baa0d44ae49944fdf3d70d6c29984f87163f5fddff8a0169c9fc59d671",
+    "github/issue.get.ok.json": "d790f41646527cdac6718cb9b687e8adab7aa6ecbf0b6d6316fe583a1d1662f5",
+    "github/issue.list.page1.json": "0cb8f3752ab1fa8ad8a3a56bdc26be6751abf776053138988b841f135c5cc865",
+    "github/label.create.ok.json": "256cd2373f0f90cb835cde458ef9c13cad318b435e7a6b528e9db63e46af49d0",
+    "github/label.list.ok.json": "246cb9a87f427e838415b712566bc0cbcd5d6bc0235d623e4c8d8f2ab0ad9791",
+    "github/pull-request.get.ok.json": "b70c343010748e51b03561ed564d3a595970e22661e70bb2099d5d8bc0395bb2",
+    "github/pull-request.list.page1.json": "f690f717d690911a0d9d9047ba2b32d499aae8c0f89a45822a54aa42263fa249",
+    "github/pull-request.list.page2.json": "e05b668c5c65cb775e264280b76a350d1039e9f961d265b2d08e735dbe54d32f",
+    "github/pull-request.merge.ok.json": "a330e3ca54e00682750e4e661d249727cb716cb0c1d6a3b6952f46c32de75e2d",
+    "github/repository.get.issues-disabled.json": "bf2aa635417b52da4b46b00023f2963fe05be86f5bffaf893f0629be1b33d8bc",
+    "github/repository.get.not-found.json": "a6b7f60b093a1a6fa1e6dd1542b7694c8b52f50dc6cf8559cafdab88d3af72a1",
+    "github/repository.get.ok.json": "f6b5278f163ff184ed1a2c7da4baa5c714851310cc702008c4fb4faf9f1bb4b3",
+    "gitlab/comment.create.ok.json": "7a018522c97a9598a43cc60fdf313a5dfc5cba1027dc77f334dae0c338944728",
+    "gitlab/comment.list.page1.json": "f221f7200a5a5831263f571327b7e33fb32a5a84bbd8b6f5757d5bb77402a9a1",
+    "gitlab/errors/401.json": "6abc0b0ce8389c189d4fd398cc4913cc81b281d00b9c683e82c7b950e7bb23b1",
+    "gitlab/errors/403-rate-limit.json": "d2f37781e5ba1e3199db9629d685ef887ce9d1f80798f7c945270ed2add5f29a",
+    "gitlab/errors/403.json": "416883adc31c7ea8a1adf9b15d2d2b58c044e9c5e50ea5791eea42ee416cf581",
+    "gitlab/errors/404.json": "b788cd5dfd15a5472f6934bdff648016797408be5f903c3263340977a97d3873",
+    "gitlab/errors/409.json": "bd8c4fd34954dc256b4cca003dccbaacc972ec3da479b3defd84426b6809d245",
+    "gitlab/errors/418.json": "156168589a59b55d72dcb8c4f605c861fbaf3707fbeb9dc35419280bba8edfac",
+    "gitlab/errors/422.json": "d4a6026a2493a79b36bbbbaa01e959687d06352d4475a7059ef4677c627e5821",
+    "gitlab/errors/500.json": "80654eadaa0bc6a6930ec692dec4ffd8910c4244726375924a124a6620ab1d7e",
+    "gitlab/errors/network.json": "7d088c2ab85fe7762e88c4f2b534c1d535514c0021dce10ee90eaece88e6100d",
+    "gitlab/errors/timeout.json": "38e2dffcab825e4737827c11e84b81b69af51349d295345364b2157c3dd69112",
+    "gitlab/issue.create.ok.json": "568ce276ea39183c8b58b68f9a233fdd37e6da1f14222ea9f3cf3b4b7cfa105f",
+    "gitlab/issue.get.ok.json": "c99be23d986c1ae27dd47ebb80815cde6a00e7915d277baa09a79b7b7c53b313",
+    "gitlab/issue.list.page1.json": "261a4a90d25d128c1d3f17d1586f8a6176387e4753582b067cfc58548cf184f3",
+    "gitlab/label.create.ok.json": "d16c0b7b91a34346b5eaadc428533769c3add1d567f4d00a69f4a1b04c5da649",
+    "gitlab/label.list.ok.json": "4aa9a44710ac20ba23032011fff44f94826d26233915e64a0e85201e1fc66e03",
+    "gitlab/pull-request.get.ok.json": "3ee9b26cf6da77d4f0029b600da7dc1aa3986f2f6524f79b5d1741f3154068b2",
+    "gitlab/pull-request.list.page1.json": "0c943421237e8c775bb8726d5c2fc266c9b4f94dcd2013e15c5f8a1ca3a9e1ca",
+    "gitlab/pull-request.list.page2.json": "0c685bdbe835c3997bd658ee864424f1790588e6276b0bd9dce0c5d39c55b09d",
+    "gitlab/pull-request.merge.ok.json": "725cbade6754ddbdb8c480d80a147dda8665f6ad13b5fd9d45cca464aabdf0d1",
+    "gitlab/repository.get.issues-disabled.json": "2cae8e3e0809096ac00c5dca28de8c2ff8fe1c116585a09ad48d52c8d10f6278",
+    "gitlab/repository.get.not-found.json": "beb1bc4373f8bd5c189fd67dddb1f35f045c759b224e731760172f11d16df0b1",
+    "gitlab/repository.get.ok.json": "695cf70e30616a7c02f7f7caff2712c5eecb19fff00efec759907021bfb3c405",
+    "manifest.json": "2889749dcd6ca9565a284310f6ed01aba65b43ec433f37b1fc06a7c5210183cf"
+  },
+  "fixtures": [
+    {
+      "path": "github/repository.get.ok.json",
+      "host": "github",
+      "resource": "repository",
+      "scenario": "repository.get.ok",
+      "sha256": "f6b5278f163ff184ed1a2c7da4baa5c714851310cc702008c4fb4faf9f1bb4b3",
+      "recordedAt": "2026-11-20T09:38:02Z"
+    },
+    {
+      "path": "github/repository.get.not-found.json",
+      "host": "github",
+      "resource": "repository",
+      "scenario": "repository.get.not-found",
+      "sha256": "a6b7f60b093a1a6fa1e6dd1542b7694c8b52f50dc6cf8559cafdab88d3af72a1",
+      "recordedAt": "2026-11-20T09:38:40Z"
+    },
+    {
+      "path": "github/repository.get.issues-disabled.json",
+      "host": "github",
+      "resource": "repository",
+      "scenario": "repository.get.issues-disabled",
+      "sha256": "bf2aa635417b52da4b46b00023f2963fe05be86f5bffaf893f0629be1b33d8bc",
+      "recordedAt": "2026-11-20T09:39:00Z"
+    },
+    {
+      "path": "github/pull-request.list.page1.json",
+      "host": "github",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page1",
+      "sha256": "f690f717d690911a0d9d9047ba2b32d499aae8c0f89a45822a54aa42263fa249",
+      "recordedAt": "2026-11-20T09:39:15Z"
+    },
+    {
+      "path": "github/pull-request.list.page2.json",
+      "host": "github",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page2",
+      "sha256": "e05b668c5c65cb775e264280b76a350d1039e9f961d265b2d08e735dbe54d32f",
+      "recordedAt": "2026-11-20T09:39:30Z"
+    },
+    {
+      "path": "github/pull-request.get.ok.json",
+      "host": "github",
+      "resource": "pull-request",
+      "scenario": "pull-request.get.ok",
+      "sha256": "b70c343010748e51b03561ed564d3a595970e22661e70bb2099d5d8bc0395bb2",
+      "recordedAt": "2026-11-20T09:39:45Z"
+    },
+    {
+      "path": "github/pull-request.merge.ok.json",
+      "host": "github",
+      "resource": "pull-request",
+      "scenario": "pull-request.merge.ok",
+      "sha256": "a330e3ca54e00682750e4e661d249727cb716cb0c1d6a3b6952f46c32de75e2d",
+      "recordedAt": "2026-11-20T09:40:00Z"
+    },
+    {
+      "path": "github/issue.get.ok.json",
+      "host": "github",
+      "resource": "issue",
+      "scenario": "issue.get.ok",
+      "sha256": "d790f41646527cdac6718cb9b687e8adab7aa6ecbf0b6d6316fe583a1d1662f5",
+      "recordedAt": "2026-11-20T09:40:15Z"
+    },
+    {
+      "path": "github/issue.list.page1.json",
+      "host": "github",
+      "resource": "issue",
+      "scenario": "issue.list.page1",
+      "sha256": "0cb8f3752ab1fa8ad8a3a56bdc26be6751abf776053138988b841f135c5cc865",
+      "recordedAt": "2026-11-20T09:40:30Z"
+    },
+    {
+      "path": "github/issue.create.ok.json",
+      "host": "github",
+      "resource": "issue",
+      "scenario": "issue.create.ok",
+      "sha256": "883d56baa0d44ae49944fdf3d70d6c29984f87163f5fddff8a0169c9fc59d671",
+      "recordedAt": "2026-11-20T09:40:45Z"
+    },
+    {
+      "path": "github/comment.list.page1.json",
+      "host": "github",
+      "resource": "comment",
+      "scenario": "comment.list.page1",
+      "sha256": "373c2533c77e0c1c89f46ce978296ffe83dfce47c3bdce13e29bcfa4f7fa5419",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "github/comment.create.ok.json",
+      "host": "github",
+      "resource": "comment",
+      "scenario": "comment.create.ok",
+      "sha256": "0c4868986216f2a8a4662052ed06276fade5a61998b0d66fc9aaa34a628b0bc5",
+      "recordedAt": "2026-11-20T09:41:15Z"
+    },
+    {
+      "path": "github/label.list.ok.json",
+      "host": "github",
+      "resource": "label",
+      "scenario": "label.list.ok",
+      "sha256": "246cb9a87f427e838415b712566bc0cbcd5d6bc0235d623e4c8d8f2ab0ad9791",
+      "recordedAt": "2026-11-20T09:41:30Z"
+    },
+    {
+      "path": "github/label.create.ok.json",
+      "host": "github",
+      "resource": "label",
+      "scenario": "label.create.ok",
+      "sha256": "256cd2373f0f90cb835cde458ef9c13cad318b435e7a6b528e9db63e46af49d0",
+      "recordedAt": "2026-11-20T09:41:45Z"
+    },
+    {
+      "path": "github/errors/404.json",
+      "host": "github",
+      "resource": "error",
+      "scenario": "errors.404",
+      "sha256": "948c7bc86bfaab58fa70e3609d60f484303140a66754d53c43237a32586ba548",
+      "recordedAt": "2026-11-20T09:44:00Z"
+    },
+    {
+      "path": "github/errors/401.json",
+      "host": "github",
+      "resource": "error",
+      "scenario": "errors.401",
+      "sha256": "9f6ef4509c799ee0965ebd127b4de3bec91c42db83f67989202afa3772123e63",
+      "recordedAt": "2026-11-20T09:44:15Z"
+    },
+    {
+      "path": "github/errors/403.json",
+      "host": "github",
+      "resource": "error",
+      "scenario": "errors.403",
+      "sha256": "09770eca9746a599d55878fa552f49a66ebee90e5631b218ce8d414f43cbf27a",
+      "recordedAt": "2026-11-20T09:44:30Z"
+    },
+    {
+      "path": "github/errors/403-rate-limit.json",
+      "host": "github",
+      "resource": "error",
+      "scenario": "errors.403-rate-limit",
+      "sha256": "abf6685c68ad2283060d5732d0e1bbf1575fde65869636a31c06f94227778c54",
+      "recordedAt": "2026-11-20T09:44:45Z"
+    },
+    {
+      "path": "github/errors/409.json",
+      "host": "github",
+      "resource": "error",
+      "scenario": "errors.409",
+      "sha256": "cbf3b2d49c36fbab868940bcb61f31725aadc062dcb1d2ef7fc43cd5a6d630a6",
+      "recordedAt": "2026-11-20T09:45:00Z"
+    },
+    {
+      "path": "github/errors/418.json",
+      "host": "github",
+      "resource": "error",
+      "scenario": "errors.418",
+      "sha256": "7570467c049cd1d3ec56d48fbf15087742e59406afc4abc0f525664d467017bf",
+      "recordedAt": "2026-11-20T09:45:15Z"
+    },
+    {
+      "path": "github/errors/422.json",
+      "host": "github",
+      "resource": "error",
+      "scenario": "errors.422",
+      "sha256": "44ff36a3384198c6a37aebc719dfde8dcd6a6b6ee35e354b70e1af9df287b989",
+      "recordedAt": "2026-11-20T09:45:30Z"
+    },
+    {
+      "path": "github/errors/500.json",
+      "host": "github",
+      "resource": "error",
+      "scenario": "errors.500",
+      "sha256": "72fb58b8c278b2f8e2db7f0230f722f862efe8c6a1e4717a9a42e727ebffc35f",
+      "recordedAt": "2026-11-20T09:45:45Z"
+    },
+    {
+      "path": "github/errors/network.json",
+      "host": "github",
+      "resource": "error",
+      "scenario": "errors.network",
+      "sha256": "704fb19b2dfff44f56dd031b099ec2aee305582b7a2243776b8991499b20bdeb",
+      "recordedAt": "2026-11-20T09:46:00Z"
+    },
+    {
+      "path": "github/errors/timeout.json",
+      "host": "github",
+      "resource": "error",
+      "scenario": "errors.timeout",
+      "sha256": "c3fe5b481c175c96764dd8e1e8d619f2fb2a5c91e14297a0b8e5e968db5aa34e",
+      "recordedAt": "2026-11-20T09:46:15Z"
+    },
+    {
+      "path": "gitlab/repository.get.ok.json",
+      "host": "gitlab",
+      "resource": "repository",
+      "scenario": "repository.get.ok",
+      "sha256": "695cf70e30616a7c02f7f7caff2712c5eecb19fff00efec759907021bfb3c405",
+      "recordedAt": "2026-11-20T09:41:12Z"
+    },
+    {
+      "path": "gitlab/repository.get.not-found.json",
+      "host": "gitlab",
+      "resource": "repository",
+      "scenario": "repository.get.not-found",
+      "sha256": "beb1bc4373f8bd5c189fd67dddb1f35f045c759b224e731760172f11d16df0b1",
+      "recordedAt": "2026-11-20T09:41:30Z"
+    },
+    {
+      "path": "gitlab/repository.get.issues-disabled.json",
+      "host": "gitlab",
+      "resource": "repository",
+      "scenario": "repository.get.issues-disabled",
+      "sha256": "2cae8e3e0809096ac00c5dca28de8c2ff8fe1c116585a09ad48d52c8d10f6278",
+      "recordedAt": "2026-11-20T09:41:45Z"
+    },
+    {
+      "path": "gitlab/pull-request.list.page1.json",
+      "host": "gitlab",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page1",
+      "sha256": "0c943421237e8c775bb8726d5c2fc266c9b4f94dcd2013e15c5f8a1ca3a9e1ca",
+      "recordedAt": "2026-11-20T09:42:00Z"
+    },
+    {
+      "path": "gitlab/pull-request.list.page2.json",
+      "host": "gitlab",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page2",
+      "sha256": "0c685bdbe835c3997bd658ee864424f1790588e6276b0bd9dce0c5d39c55b09d",
+      "recordedAt": "2026-11-20T09:42:15Z"
+    },
+    {
+      "path": "gitlab/pull-request.get.ok.json",
+      "host": "gitlab",
+      "resource": "pull-request",
+      "scenario": "pull-request.get.ok",
+      "sha256": "3ee9b26cf6da77d4f0029b600da7dc1aa3986f2f6524f79b5d1741f3154068b2",
+      "recordedAt": "2026-11-20T09:42:30Z"
+    },
+    {
+      "path": "gitlab/pull-request.merge.ok.json",
+      "host": "gitlab",
+      "resource": "pull-request",
+      "scenario": "pull-request.merge.ok",
+      "sha256": "725cbade6754ddbdb8c480d80a147dda8665f6ad13b5fd9d45cca464aabdf0d1",
+      "recordedAt": "2026-11-20T09:42:45Z"
+    },
+    {
+      "path": "gitlab/issue.get.ok.json",
+      "host": "gitlab",
+      "resource": "issue",
+      "scenario": "issue.get.ok",
+      "sha256": "c99be23d986c1ae27dd47ebb80815cde6a00e7915d277baa09a79b7b7c53b313",
+      "recordedAt": "2026-11-20T09:43:00Z"
+    },
+    {
+      "path": "gitlab/issue.list.page1.json",
+      "host": "gitlab",
+      "resource": "issue",
+      "scenario": "issue.list.page1",
+      "sha256": "261a4a90d25d128c1d3f17d1586f8a6176387e4753582b067cfc58548cf184f3",
+      "recordedAt": "2026-11-20T09:43:15Z"
+    },
+    {
+      "path": "gitlab/issue.create.ok.json",
+      "host": "gitlab",
+      "resource": "issue",
+      "scenario": "issue.create.ok",
+      "sha256": "568ce276ea39183c8b58b68f9a233fdd37e6da1f14222ea9f3cf3b4b7cfa105f",
+      "recordedAt": "2026-11-20T09:43:30Z"
+    },
+    {
+      "path": "gitlab/comment.list.page1.json",
+      "host": "gitlab",
+      "resource": "comment",
+      "scenario": "comment.list.page1",
+      "sha256": "f221f7200a5a5831263f571327b7e33fb32a5a84bbd8b6f5757d5bb77402a9a1",
+      "recordedAt": "2026-11-20T09:43:45Z"
+    },
+    {
+      "path": "gitlab/comment.create.ok.json",
+      "host": "gitlab",
+      "resource": "comment",
+      "scenario": "comment.create.ok",
+      "sha256": "7a018522c97a9598a43cc60fdf313a5dfc5cba1027dc77f334dae0c338944728",
+      "recordedAt": "2026-11-20T09:44:00Z"
+    },
+    {
+      "path": "gitlab/label.list.ok.json",
+      "host": "gitlab",
+      "resource": "label",
+      "scenario": "label.list.ok",
+      "sha256": "4aa9a44710ac20ba23032011fff44f94826d26233915e64a0e85201e1fc66e03",
+      "recordedAt": "2026-11-20T09:44:15Z"
+    },
+    {
+      "path": "gitlab/label.create.ok.json",
+      "host": "gitlab",
+      "resource": "label",
+      "scenario": "label.create.ok",
+      "sha256": "d16c0b7b91a34346b5eaadc428533769c3add1d567f4d00a69f4a1b04c5da649",
+      "recordedAt": "2026-11-20T09:44:30Z"
+    },
+    {
+      "path": "gitlab/errors/404.json",
+      "host": "gitlab",
+      "resource": "error",
+      "scenario": "errors.404",
+      "sha256": "b788cd5dfd15a5472f6934bdff648016797408be5f903c3263340977a97d3873",
+      "recordedAt": "2026-11-20T09:47:00Z"
+    },
+    {
+      "path": "gitlab/errors/401.json",
+      "host": "gitlab",
+      "resource": "error",
+      "scenario": "errors.401",
+      "sha256": "6abc0b0ce8389c189d4fd398cc4913cc81b281d00b9c683e82c7b950e7bb23b1",
+      "recordedAt": "2026-11-20T09:47:15Z"
+    },
+    {
+      "path": "gitlab/errors/403.json",
+      "host": "gitlab",
+      "resource": "error",
+      "scenario": "errors.403",
+      "sha256": "416883adc31c7ea8a1adf9b15d2d2b58c044e9c5e50ea5791eea42ee416cf581",
+      "recordedAt": "2026-11-20T09:47:30Z"
+    },
+    {
+      "path": "gitlab/errors/403-rate-limit.json",
+      "host": "gitlab",
+      "resource": "error",
+      "scenario": "errors.403-rate-limit",
+      "sha256": "d2f37781e5ba1e3199db9629d685ef887ce9d1f80798f7c945270ed2add5f29a",
+      "recordedAt": "2026-11-20T09:47:45Z"
+    },
+    {
+      "path": "gitlab/errors/409.json",
+      "host": "gitlab",
+      "resource": "error",
+      "scenario": "errors.409",
+      "sha256": "bd8c4fd34954dc256b4cca003dccbaacc972ec3da479b3defd84426b6809d245",
+      "recordedAt": "2026-11-20T09:48:00Z"
+    },
+    {
+      "path": "gitlab/errors/418.json",
+      "host": "gitlab",
+      "resource": "error",
+      "scenario": "errors.418",
+      "sha256": "156168589a59b55d72dcb8c4f605c861fbaf3707fbeb9dc35419280bba8edfac",
+      "recordedAt": "2026-11-20T09:48:15Z"
+    },
+    {
+      "path": "gitlab/errors/422.json",
+      "host": "gitlab",
+      "resource": "error",
+      "scenario": "errors.422",
+      "sha256": "d4a6026a2493a79b36bbbbaa01e959687d06352d4475a7059ef4677c627e5821",
+      "recordedAt": "2026-11-20T09:48:30Z"
+    },
+    {
+      "path": "gitlab/errors/500.json",
+      "host": "gitlab",
+      "resource": "error",
+      "scenario": "errors.500",
+      "sha256": "80654eadaa0bc6a6930ec692dec4ffd8910c4244726375924a124a6620ab1d7e",
+      "recordedAt": "2026-11-20T09:48:45Z"
+    },
+    {
+      "path": "gitlab/errors/network.json",
+      "host": "gitlab",
+      "resource": "error",
+      "scenario": "errors.network",
+      "sha256": "7d088c2ab85fe7762e88c4f2b534c1d535514c0021dce10ee90eaece88e6100d",
+      "recordedAt": "2026-11-20T09:49:00Z"
+    },
+    {
+      "path": "gitlab/errors/timeout.json",
+      "host": "gitlab",
+      "resource": "error",
+      "scenario": "errors.timeout",
+      "sha256": "38e2dffcab825e4737827c11e84b81b69af51349d295345364b2157c3dd69112",
+      "recordedAt": "2026-11-20T09:49:15Z"
+    }
+  ]
+}

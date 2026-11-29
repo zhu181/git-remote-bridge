@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "host": "gitlab",
+  "resource": "repository",
+  "scenario": "repository.get.not-found",
+  "recordedAt": "2026-11-20T09:41:30Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://gitlab.com/api/v4",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.private-token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/projects/octo-org%2Fdemo-project",
+      "status": 404,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req-abc-900"
+      },
+      "body": "{\"message\":\"404 Project Not Found\"}",
+      "bodySha256": "cab94e3c65da6f4f2b8d644eaf58967469d25a4761d17370c38feec6d56ccfdc"
+    }
+  ]
+}

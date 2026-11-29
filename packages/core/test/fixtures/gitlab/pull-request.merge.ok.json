@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "host": "gitlab",
+  "resource": "pull-request",
+  "scenario": "pull-request.merge.ok",
+  "recordedAt": "2026-11-20T09:42:45Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://gitlab.com/api/v4",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.private-token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "PUT",
+      "path": "/projects/octo-org%2Fdemo-project/merge_requests/41/merge",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req-abc-6",
+        "x-page": "1",
+        "x-per-page": "2",
+        "x-total": "5",
+        "x-total-pages": "3",
+        "ratelimit": "rate-limit-limit=600, rate-limit-remaining=598, rate-limit-reset=1767225600, rate-limit-observed=1767225590, rate-limit-resource=core"
+      },
+      "body": "{\"id\":900041,\"iid\":41,\"project_id\":7654321,\"state\":\"merged\",\"merged_at\":\"2026-11-18T08:12:00Z\",\"merge_commit_sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"web_url\":\"https://gitlab.example.invalid/octo-org/demo-project/-/merge_requests/41\"}",
+      "bodySha256": "9409a89666c974638bd8c71c353a7d4b3c6d4dbd34c790635d46bbc8a3a809dd"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/octo-org%2Fdemo-project/merge_requests/41",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req-abc-7",
+        "x-page": "1",
+        "x-per-page": "2",
+        "x-total": "5",
+        "x-total-pages": "3",
+        "ratelimit": "rate-limit-limit=600, rate-limit-remaining=598, rate-limit-reset=1767225600, rate-limit-observed=1767225590, rate-limit-resource=core"
+      },
+      "body": "{\"id\":900041,\"iid\":41,\"project_id\":7654321,\"title\":\"Add retry policy\",\"description\":\"Adds the retry policy.\",\"state\":\"merged\",\"draft\":false,\"work_in_progress\":false,\"author\":{\"id\":43,\"username\":\"octo-user\",\"name\":\"Octo User\",\"avatar_url\":null,\"state\":\"active\"},\"assignees\":[{\"id\":43,\"username\":\"octo-user\",\"name\":\"Octo User\"}],\"reviewers\":[],\"labels\":[\"enhancement\"],\"milestone\":null,\"source_branch\":\"feature/fixtures-41\",\"target_branch\":\"main\",\"sha\":\"41414141414141414141414141414141414141414141414141414141414141414141414141414141\",\"diff_refs\":{\"base_sha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"head_sha\":\"41414141414141414141414141414141414141414141414141414141414141414141414141414141\",\"start_sha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},\"created_at\":\"2026-11-10T09:00:00Z\",\"updated_at\":\"2026-11-11T09:00:00Z\",\"closed_at\":null,\"merged_at\":\"2026-11-18T08:12:00Z\",\"merge_user\":{\"id\":43,\"username\":\"octo-user\",\"name\":\"Octo User\",\"avatar_url\":null,\"state\":\"active\"},\"merge_commit_sha\":\"cccccccccccccccccccccccccccccccccccccccc\",\"web_url\":\"https://gitlab.example.invalid/octo-org/demo-project/-/merge_requests/41\",\"user_notes_count\":2,\"discussion_locked\":false}",
+      "bodySha256": "7baf31523509b4f1017267277871101e9b5f36cd17569412c07615329d27d3ce"
+    }
+  ]
+}

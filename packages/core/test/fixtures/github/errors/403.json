@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "host": "github",
+  "resource": "error",
+  "scenario": "errors.403",
+  "recordedAt": "2026-11-20T09:44:30Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://api.github.com",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.authorization",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-github-request-id": "ABC:902"
+      },
+      "body": "{\"message\":\"Resource not accessible by integration\",\"documentation_url\":\"https://docs.github.example.invalid/rest\",\"status\":\"403\"}",
+      "bodySha256": "f9fef6f19302a624567d9e5f473fe29afcd17d7dc0104bffa02cef1594db17f7"
+    }
+  ]
+}

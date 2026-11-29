@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "host": "github",
+  "resource": "error",
+  "scenario": "errors.418",
+  "recordedAt": "2026-11-20T09:45:15Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://api.github.com",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.authorization",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 418,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-github-request-id": "ABC:905"
+      },
+      "body": "{\"message\":\"I'm a teapot\",\"documentation_url\":\"https://docs.github.example.invalid/rest\",\"status\":\"418\"}",
+      "bodySha256": "1b4c7d4cf9c82f2aa43d116ed9001decd21e7789936f86905954f597c166d7c7"
+    }
+  ]
+}

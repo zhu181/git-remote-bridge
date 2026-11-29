@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "host": "gitlab",
+  "resource": "repository",
+  "scenario": "repository.get.ok",
+  "recordedAt": "2026-11-20T09:41:12Z",
+  "recordedBy": "scripts/record-fixtures.ts@0.1.0",
+  "source": {
+    "apiBaseUrl": "https://gitlab.com/api/v4",
+    "account": "octo-org"
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "headers.private-token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/projects/octo-org%2Fdemo-project",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req-abc-1",
+        "x-page": "1",
+        "x-per-page": "2",
+        "x-total": "5",
+        "x-total-pages": "3",
+        "ratelimit": "rate-limit-limit=600, rate-limit-remaining=598, rate-limit-reset=1767225600, rate-limit-observed=1767225590, rate-limit-resource=core"
+      },
+      "body": "{\"id\":7654321,\"name\":\"demo-project\",\"name_with_namespace\":\"octo-org / demo-project\",\"path\":\"demo-project\",\"path_with_namespace\":\"octo-org/demo-project\",\"description\":\"Fixture project\",\"visibility\":\"private\",\"archived\":false,\"forked_from_project\":null,\"default_branch\":\"main\",\"web_url\":\"https://gitlab.example.invalid/octo-org/demo-project\",\"homepage\":\"https://gitlab.example.invalid/octo-org/demo-project\",\"http_url_to_repo\":\"https://gitlab.example.invalid/octo-org/demo-project.git\",\"ssh_url_to_repo\":\"git@gitlab.example.invalid:octo-org/demo-project.git\",\"created_at\":\"2024-03-01T10:00:00Z\",\"last_activity_at\":\"2026-11-18T08:12:00Z\",\"namespace\":{\"id\":42,\"path\":\"octo-org\",\"full_path\":\"octo-org\",\"kind\":\"group\",\"name\":\"Octo Org\",\"web_url\":\"https://gitlab.example.invalid/octo-org\"},\"owner\":{\"id\":42,\"username\":\"octo-org\",\"name\":\"Octo Org\",\"avatar_url\":null,\"web_url\":\"https://gitlab.example.invalid/octo-org\",\"state\":\"active\"},\"issues_enabled\":true,\"merge_requests_enabled\":true,\"wiki_enabled\":false,\"open_issues_count\":4,\"star_count\":12,\"forks_count\":3,\"language\":\"TypeScript\",\"topics\":[\"fixtures\"],\"license\":{\"key\":\"mit\",\"name\":\"MIT License\",\"spdx_id\":\"MIT\"},\"default_branch_protected\":false}",
+      "bodySha256": "d7d05beb56a69010be3c0318842e424b385f7a19079c84267da148ad681110cc"
+    }
+  ]
+}
