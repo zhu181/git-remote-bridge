@@ -24,7 +24,8 @@
           "html_url": "https://github.com/octo/demo/issues/3#issuecomment-4243",
           "issue_url": "https://api.github.com/repos/octo/demo/issues/3"
         }
-      ]
+      ],
+      "bodySha256": "347a34323d3d3719178fef7bb60ceb04c20faf6268f6b5c666b4983cf4145e34"
     },
     {
       "method": "GET",
@@ -57,7 +58,8 @@
           "html_url": "https://github.com/octo/demo/issues/3#issuecomment-4243",
           "issue_url": "https://api.github.com/repos/octo/demo/issues/3"
         }
-      ]
+      ],
+      "bodySha256": "d18aedeb9116a7da65aa88914cfb59e43d129c259674db006fd9fcf82fbc02c5"
     },
     {
       "method": "GET",
@@ -75,7 +77,8 @@
         "updated_at": "2024-01-02T00:00:00Z",
         "html_url": "https://github.com/octo/demo/issues/3#issuecomment-4242",
         "issue_url": "https://api.github.com/repos/octo/demo/issues/3"
-      }
+      },
+      "bodySha256": "0368dc3918c4645e6a05e420e5f400e53b80e0ad0295ef0bd2626e17b043cdce"
     },
     {
       "method": "POST",
@@ -93,7 +96,8 @@
         "updated_at": "2024-01-04T00:00:00Z",
         "html_url": "https://github.com/octo/demo/issues/3#issuecomment-4244",
         "issue_url": "https://api.github.com/repos/octo/demo/issues/3"
-      }
+      },
+      "bodySha256": "de11f4dbd12b481ea7d4f76675e7e7351a0aabccf11f5d9be5db014ece863162"
     },
     {
       "method": "PATCH",
@@ -111,7 +115,8 @@
         "updated_at": "2024-01-05T00:00:00Z",
         "html_url": "https://github.com/octo/demo/issues/3#issuecomment-4242",
         "issue_url": "https://api.github.com/repos/octo/demo/issues/3"
-      }
+      },
+      "bodySha256": "8e24d5fb4a82cf6909e72d941268e67d1cc06e95034f76c3c04be1f2126d0877"
     },
     {
       "method": "GET",
@@ -129,12 +134,14 @@
         "updated_at": "2024-01-02T00:00:00Z",
         "html_url": "https://github.com/octo/demo/issues/3#issuecomment-4242",
         "issue_url": "https://api.github.com/repos/octo/demo/issues/3"
-      }
+      },
+      "bodySha256": "c819804ddba1fca1f97865f15f86543fdf09b20b66141e23da12394405728510"
     },
     {
       "method": "DELETE",
       "path": "/repos/octo/demo/issues/comments/4242",
-      "status": 204
+      "status": 204,
+      "bodySha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
     }
   ]
 }

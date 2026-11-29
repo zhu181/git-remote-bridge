@@ -22,7 +22,8 @@
           "description": "A new feature",
           "default": false
         }
-      ]
+      ],
+      "bodySha256": "c87fc842aa2c5c78a71351e495350ff2df3ec7134549ba4499c992b7cedbb429"
     },
     {
       "method": "GET",
@@ -34,7 +35,8 @@
         "color": "d73a4a",
         "description": "Something is not working",
         "default": true
-      }
+      },
+      "bodySha256": "3ca566d60154dbd691d4044c3c7284bd8c8d2e4b8ae554d8045987c14dbb3472"
     },
     {
       "method": "POST",
@@ -46,7 +48,8 @@
         "color": "0075ca",
         "description": "Documentation only",
         "default": false
-      }
+      },
+      "bodySha256": "e4e06e93af160be00301b8ade5f333296eef5757297825fa76f138382a29b752"
     },
     {
       "method": "PATCH",
@@ -58,7 +61,8 @@
         "color": "d73a4a",
         "description": "A changed description",
         "default": true
-      }
+      },
+      "bodySha256": "7f2248da3d9f064581d17a87e494ceabc129789a0a979b5493d99d181ca6c863"
     },
     {
       "method": "GET",
@@ -70,12 +74,14 @@
         "color": "d73a4a",
         "description": "A changed description",
         "default": true
-      }
+      },
+      "bodySha256": "7f2248da3d9f064581d17a87e494ceabc129789a0a979b5493d99d181ca6c863"
     },
     {
       "method": "DELETE",
       "path": "/repos/octo/demo/labels/bug",
-      "status": 204
+      "status": 204,
+      "bodySha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
     }
   ]
 }

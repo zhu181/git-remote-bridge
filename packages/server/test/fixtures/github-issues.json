@@ -6,7 +6,9 @@
     {
       "method": "GET",
       "path": "/repos/octo/demo/issues",
-      "query": { "page": "2" },
+      "query": {
+        "page": "2"
+      },
       "status": 200,
       "body": [
         {
@@ -16,7 +18,11 @@
           "body": null,
           "state": "open",
           "state_reason": null,
-          "user": { "login": "alice", "id": 11, "type": "User" },
+          "user": {
+            "login": "alice",
+            "id": 11,
+            "type": "User"
+          },
           "assignee": null,
           "assignees": [],
           "labels": [],
@@ -28,7 +34,8 @@
           "comments": 0,
           "locked": false
         }
-      ]
+      ],
+      "bodySha256": "65801b9665568ef5358f58b7ef325a841295353a495fdaf7ec9730e7329efdb2"
     },
     {
       "method": "GET",
@@ -42,10 +49,21 @@
           "body": "It is broken",
           "state": "open",
           "state_reason": null,
-          "user": { "login": "alice", "id": 11, "type": "User" },
+          "user": {
+            "login": "alice",
+            "id": 11,
+            "type": "User"
+          },
           "assignee": null,
           "assignees": [],
-          "labels": [{ "id": 5, "name": "bug", "color": "d73a4a", "default": false }],
+          "labels": [
+            {
+              "id": 5,
+              "name": "bug",
+              "color": "d73a4a",
+              "default": false
+            }
+          ],
           "milestone": null,
           "created_at": "2024-01-01T00:00:00Z",
           "updated_at": "2024-01-02T00:00:00Z",
@@ -61,7 +79,11 @@
           "body": null,
           "state": "open",
           "state_reason": null,
-          "user": { "login": "alice", "id": 11, "type": "User" },
+          "user": {
+            "login": "alice",
+            "id": 11,
+            "type": "User"
+          },
           "assignee": null,
           "assignees": [],
           "labels": [],
@@ -73,7 +95,8 @@
           "comments": 0,
           "locked": false
         }
-      ]
+      ],
+      "bodySha256": "18d7ac70962604409f5caba4a5e771d3a88ca90ff9e159af28e1277fc5e2d86d"
     },
     {
       "method": "GET",
@@ -86,10 +109,21 @@
         "body": "It is broken",
         "state": "open",
         "state_reason": null,
-        "user": { "login": "alice", "id": 11, "type": "User" },
+        "user": {
+          "login": "alice",
+          "id": 11,
+          "type": "User"
+        },
         "assignee": null,
         "assignees": [],
-        "labels": [{ "id": 5, "name": "bug", "color": "d73a4a", "default": false }],
+        "labels": [
+          {
+            "id": 5,
+            "name": "bug",
+            "color": "d73a4a",
+            "default": false
+          }
+        ],
         "milestone": null,
         "created_at": "2024-01-01T00:00:00Z",
         "updated_at": "2024-01-02T00:00:00Z",
@@ -97,7 +131,8 @@
         "html_url": "https://github.com/octo/demo/issues/3",
         "comments": 1,
         "locked": false
-      }
+      },
+      "bodySha256": "aa70f5f6d4f0c3e6de436858178ffc05ef21f9da1f12c1976b9455e6e664dd36"
     },
     {
       "method": "PATCH",
@@ -110,10 +145,21 @@
         "body": "It is broken",
         "state": "open",
         "state_reason": null,
-        "user": { "login": "alice", "id": 11, "type": "User" },
+        "user": {
+          "login": "alice",
+          "id": 11,
+          "type": "User"
+        },
         "assignee": null,
         "assignees": [],
-        "labels": [{ "id": 5, "name": "bug", "color": "d73a4a", "default": false }],
+        "labels": [
+          {
+            "id": 5,
+            "name": "bug",
+            "color": "d73a4a",
+            "default": false
+          }
+        ],
         "milestone": null,
         "created_at": "2024-01-01T00:00:00Z",
         "updated_at": "2024-01-02T00:00:00Z",
@@ -121,7 +167,8 @@
         "html_url": "https://github.com/octo/demo/issues/3",
         "comments": 1,
         "locked": false
-      }
+      },
+      "bodySha256": "aa70f5f6d4f0c3e6de436858178ffc05ef21f9da1f12c1976b9455e6e664dd36"
     },
     {
       "method": "POST",
@@ -134,7 +181,11 @@
         "body": "Reported through the server",
         "state": "open",
         "state_reason": null,
-        "user": { "login": "alice", "id": 11, "type": "User" },
+        "user": {
+          "login": "alice",
+          "id": 11,
+          "type": "User"
+        },
         "assignee": null,
         "assignees": [],
         "labels": [],
@@ -145,12 +196,14 @@
         "html_url": "https://github.com/octo/demo/issues/5",
         "comments": 0,
         "locked": false
-      }
+      },
+      "bodySha256": "cbba6b5e2b7dd517c07e0e880d5f0231f1755bd41ca170186009c04bf213eac9"
     },
     {
       "method": "PUT",
       "path": "/repos/octo/demo/issues/3/lock",
-      "status": 204
+      "status": 204,
+      "bodySha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
     },
     {
       "method": "POST",
@@ -163,7 +216,11 @@
         "body": "It is broken",
         "state": "open",
         "state_reason": null,
-        "user": { "login": "alice", "id": 11, "type": "User" },
+        "user": {
+          "login": "alice",
+          "id": 11,
+          "type": "User"
+        },
         "assignee": null,
         "assignees": [],
         "labels": [],
@@ -174,7 +231,8 @@
         "html_url": "https://github.com/octo/other/issues/3",
         "comments": 1,
         "locked": false
-      }
+      },
+      "bodySha256": "905cccca950bffaf30fc6efc69f036fa94247872916c31a71ba37a79d527e71e"
     }
   ]
 }

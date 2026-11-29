@@ -30,7 +30,9 @@
         "clone_url": "https://github.com/octo/demo.git",
         "ssh_url": "git@github.com:octo/demo.git",
         "language": "TypeScript",
-        "topics": ["cli"],
+        "topics": [
+          "cli"
+        ],
         "stargazers_count": 42,
         "forks_count": 7,
         "watchers_count": 42,
@@ -46,7 +48,8 @@
         "has_issues": true,
         "has_wiki": true,
         "has_discussions": false
-      }
+      },
+      "bodySha256": "38ca0c160165672f654b4c29f9dbb317ebe4cb928dca2dd1cc7b029812d0d531"
     },
     {
       "method": "GET",
@@ -92,7 +95,8 @@
           "has_wiki": true,
           "has_discussions": false
         }
-      ]
+      ],
+      "bodySha256": "0979ccb23b4464fc5a24668cc7687c6c9ee6b62e1542a6fa6f494bd8aaed9d9c"
     },
     {
       "method": "GET",
@@ -122,7 +126,9 @@
           "clone_url": "https://github.com/octo/demo.git",
           "ssh_url": "git@github.com:octo/demo.git",
           "language": "TypeScript",
-          "topics": ["cli"],
+          "topics": [
+            "cli"
+          ],
           "stargazers_count": 42,
           "forks_count": 7,
           "watchers_count": 42,
@@ -175,7 +181,8 @@
           "has_wiki": true,
           "has_discussions": false
         }
-      ]
+      ],
+      "bodySha256": "153274ae0b960fc61d0fa36e57e6d0ad72297e54f5102ffb76939ff11ad97ea3"
     },
     {
       "method": "POST",
@@ -216,7 +223,8 @@
         "has_issues": true,
         "has_wiki": true,
         "has_discussions": false
-      }
+      },
+      "bodySha256": "521f345bd1fe66623f23692b1ead6a49a45822e2072ef48437f9ba6abe7e1ca3"
     },
     {
       "method": "PATCH",
@@ -245,7 +253,9 @@
         "clone_url": "https://github.com/octo/demo.git",
         "ssh_url": "git@github.com:octo/demo.git",
         "language": "TypeScript",
-        "topics": ["cli"],
+        "topics": [
+          "cli"
+        ],
         "stargazers_count": 42,
         "forks_count": 7,
         "watchers_count": 42,
@@ -261,7 +271,8 @@
         "has_issues": true,
         "has_wiki": true,
         "has_discussions": false
-      }
+      },
+      "bodySha256": "a7e8904ceb832d52840694b7885817513d24f9c3202996c1535df205f3531d42"
     },
     {
       "method": "GET",
@@ -290,7 +301,9 @@
         "clone_url": "https://github.com/octo/demo.git",
         "ssh_url": "git@github.com:octo/demo.git",
         "language": "TypeScript",
-        "topics": ["cli"],
+        "topics": [
+          "cli"
+        ],
         "stargazers_count": 42,
         "forks_count": 7,
         "watchers_count": 42,
@@ -306,12 +319,14 @@
         "has_issues": true,
         "has_wiki": true,
         "has_discussions": false
-      }
+      },
+      "bodySha256": "48f9c255b8b9931313fe511676fab9075b6d3d291ca8ddd2031eebe50c19edea"
     },
     {
       "method": "DELETE",
       "path": "/repos/octo/demo",
-      "status": 204
+      "status": 204,
+      "bodySha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
     }
   ]
 }

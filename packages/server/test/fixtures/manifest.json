@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "fixtures": [
+    {
+      "path": "github-comments.json",
+      "sha256": "c4812556cb31550a2b43b671d19b7fcc7681e7baf657f6fda612dd40f1eb190a",
+      "host": "github",
+      "resource": "comment",
+      "scenario": "comments",
+      "recordedAt": "2026-11-29T21:40:00Z"
+    },
+    {
+      "path": "github-issues.json",
+      "sha256": "78783b7b2108242fd2aff93ac4d56ba4094afceaa1c26cd3ece802a5a3e97a9f",
+      "host": "github",
+      "resource": "issue",
+      "scenario": "issues",
+      "recordedAt": "2026-11-29T21:40:00Z"
+    },
+    {
+      "path": "github-labels.json",
+      "sha256": "7fa6a24b181df5645f0be6785e75302dafd2f4767e5b5dc576d0f6678aea48e1",
+      "host": "github",
+      "resource": "label",
+      "scenario": "labels",
+      "recordedAt": "2026-11-29T21:40:00Z"
+    },
+    {
+      "path": "github-pulls.json",
+      "sha256": "e706b00b6a5825da27174651492a7a05ead9588940493e8eddf9abcd8f741b80",
+      "host": "github",
+      "resource": "pull-request",
+      "scenario": "pulls",
+      "recordedAt": "2026-11-29T21:40:00Z"
+    },
+    {
+      "path": "github-repos.json",
+      "sha256": "cbc2606c6800afcfe37524cbdd6fdb5d1db2a3310ed7fbbe892d6a683e3e18a4",
+      "host": "github",
+      "resource": "repository",
+      "scenario": "repos",
+      "recordedAt": "2026-11-29T21:40:00Z"
+    }
+  ]
+}

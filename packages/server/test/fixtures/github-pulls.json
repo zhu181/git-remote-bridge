@@ -54,7 +54,8 @@
           "comments": 0,
           "locked": false
         }
-      ]
+      ],
+      "bodySha256": "ed81de8496f94dee4f615bc58b328a0be87c461e8094392f6154e8c9d1d0aa29"
     },
     {
       "method": "GET",
@@ -165,7 +166,8 @@
           "comments": 0,
           "locked": false
         }
-      ]
+      ],
+      "bodySha256": "e61e80f05044a395cd43a4b21f16e119864a6f691ae1241ffbff949fd0333b26"
     },
     {
       "method": "GET",
@@ -231,7 +233,8 @@
         "html_url": "https://github.com/octo/demo/pull/7",
         "comments": 0,
         "locked": false
-      }
+      },
+      "bodySha256": "818fe30596972026082f1d40cb661e1ecc5f248ef9df1e98837afcd4ad74af9a"
     },
     {
       "method": "PATCH",
@@ -297,7 +300,8 @@
         "html_url": "https://github.com/octo/demo/pull/7",
         "comments": 0,
         "locked": false
-      }
+      },
+      "bodySha256": "818fe30596972026082f1d40cb661e1ecc5f248ef9df1e98837afcd4ad74af9a"
     },
     {
       "method": "PUT",
@@ -307,7 +311,8 @@
         "sha": "abc",
         "merged": true,
         "message": "Merged"
-      }
+      },
+      "bodySha256": "c703015960778639783af1bf740fa416bdd557030dbdd4359f54ad0d8abf5149"
     },
     {
       "method": "POST",
@@ -373,7 +378,8 @@
         "html_url": "https://github.com/octo/demo/pull/7",
         "comments": 0,
         "locked": false
-      }
+      },
+      "bodySha256": "818fe30596972026082f1d40cb661e1ecc5f248ef9df1e98837afcd4ad74af9a"
     }
   ]
 }
