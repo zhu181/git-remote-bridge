@@ -17,7 +17,7 @@ import {
   stringMember,
 } from './params.js';
 import { repoRef } from './repos.js';
-import type { RequestContext, RouteDefinition, RouteResult } from './types.js';
+import type { CommentListOptions, RequestContext, RouteDefinition, RouteResult } from './types.js';
 
 /** The Provider of the request — the routes always need one. */
 function providerOf(ctx: RequestContext) {
@@ -37,6 +37,22 @@ function parentOf(ctx: RequestContext): ItemRef {
   return { kind, number: Number(raw) };
 }
 
+/**
+ * The pagination options of a comment list — chapter 08 §6.2.
+ *
+ * The Provider's `comments.list` takes them (amendment 33); when the request carries neither,
+ * the options object is omitted entirely and the Provider keeps its own defaults.
+ */
+function listOptionsOf(ctx: RequestContext): CommentListOptions | undefined {
+  const limit = limitOf(ctx.query);
+  const cursor = cursorOf(ctx.query);
+  if (limit === undefined && cursor === undefined) return undefined;
+  return {
+    ...(limit === undefined ? {} : { limit }),
+    ...(cursor === undefined ? {} : { cursor }),
+  };
+}
+
 /** `GET /v1/repos/{owner}/{repo}/comments` — chapter 08 §7.5 row 1. */
 export const listCommentsRoute: RouteDefinition = {
   method: 'GET',
@@ -44,11 +60,14 @@ export const listCommentsRoute: RouteDefinition = {
   operation: 'comments.list',
   handler: async (ctx): Promise<RouteResult> => {
     const parent = parentOf(ctx);
-    // `limit` and `cursor` are accepted and validated (chapter 08 §6.2); the Provider's
-    // `comments.list` takes no pagination options, so they cannot be forwarded.
-    limitOf(ctx.query);
-    cursorOf(ctx.query);
-    const page = await providerOf(ctx).comments.list(repoRef(ctx), parent);
+    // `limit` and `cursor` are accepted and validated (chapter 08 §6.2) and forwarded to the
+    // Provider (amendment 33).
+    const options = listOptionsOf(ctx);
+    const provider = providerOf(ctx);
+    const page =
+      options === undefined
+        ? await provider.comments.list(repoRef(ctx), parent)
+        : await provider.comments.list(repoRef(ctx), parent, options);
     return { status: 200, body: serializePage(page) };
   },
 };
@@ -134,9 +153,12 @@ export const listIssueCommentsRoute: RouteDefinition = {
   operation: 'comments.list',
   handler: async (ctx): Promise<RouteResult> => {
     const parent: ItemRef = { kind: 'issue', number: numberParam(ctx.params) };
-    limitOf(ctx.query);
-    cursorOf(ctx.query);
-    const page = await providerOf(ctx).comments.list(repoRef(ctx), parent);
+    const options = listOptionsOf(ctx);
+    const provider = providerOf(ctx);
+    const page =
+      options === undefined
+        ? await provider.comments.list(repoRef(ctx), parent)
+        : await provider.comments.list(repoRef(ctx), parent, options);
     return { status: 200, body: serializePage(page) };
   },
 };

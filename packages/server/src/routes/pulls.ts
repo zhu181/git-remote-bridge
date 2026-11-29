@@ -138,11 +138,14 @@ export const updatePullRoute: RouteDefinition = {
   },
 };
 
-/** `POST /v1/repos/{owner}/{repo}/pulls/{number}/merge` — chapter 08 §7.3 row 5. */
+/** `POST /v1/repos/{owner}/{repo}/pulls/{number}/merge` — chapter 08 §7.3 row 5. Destructive. */
 export const mergePullRoute: RouteDefinition = {
   method: 'POST',
   path: '/v1/repos/{owner}/{repo}/pulls/{number}/merge',
   operation: 'pullRequests.merge',
+  // `pullRequests.merge` is a destructive operation (chapter 04 §7 W13, amendment 38): the
+  // route needs `X-GitRemote-Allow-Destructive: true` like the other destructive routes.
+  destructive: true,
   handler: async (ctx): Promise<RouteResult> => {
     const input: MergePullRequestInput = {};
     if (ctx.body !== undefined) {

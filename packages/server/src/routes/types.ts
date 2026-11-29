@@ -18,6 +18,17 @@ export interface ServerSettings {
   readonly timeoutMs: number | undefined;
 }
 
+/**
+ * The page options of `comments.list` — spec chapter 02 §4.4 (`CommentListOptions`).
+ *
+ * The name is core's, but core does not re-export the interface, so the shape is taken from the
+ * method it is handed to; the two can never drift apart.
+ */
+export type CommentListOptions = NonNullable<Parameters<Provider['comments']['list']>[2]>;
+
+/** The page options of `labels.list` — spec chapter 02 §4.5 (`LabelListOptions`). */
+export type LabelListOptions = NonNullable<Parameters<Provider['labels']['list']>[1]>;
+
 /** Everything a route handler needs. */
 export interface RequestContext {
   /** The id of the request, echoed in the `X-GitRemote-Request-Id` header. */
