@@ -50,6 +50,68 @@ export {
 
 export * from './transport/index.js';
 
+export type {
+  AdapterFactory,
+  CommentProvider,
+  IssueProvider,
+  LabelProvider,
+  Provider,
+  PullRequestProvider,
+  RepoProvider,
+} from './provider/provider.js';
+export { OPERATION_IDS } from './provider/provider.js';
+
+export type {
+  CapabilityCheck,
+  CapabilityDescriptor,
+  CapabilityId,
+  CapabilitySupport,
+  MissingCapabilityBehavior,
+  ProviderCapabilities,
+  RepositoryCapabilities,
+  RepositoryFeatureId,
+} from './provider/capabilities.js';
+export {
+  CAPABILITY_IDS,
+  capabilitiesFor,
+  GITHUB_CAPABILITIES,
+  GITLAB_CAPABILITIES,
+} from './provider/capabilities.js';
+
+export type {
+  ActorSelector,
+  CreateCommentInput,
+  CreateIssueInput,
+  CreateLabelInput,
+  CreatePullRequestInput,
+  CreateRepoInput,
+  IssueListOptions,
+  ItemRef,
+  LabelSelector,
+  ListOrder,
+  MergePullRequestInput,
+  MilestoneSelector,
+  ProviderOptions,
+  PullRequestListOptions,
+  RepoListOptions,
+  UpdateCommentInput,
+  UpdateIssueInput,
+  UpdateLabelInput,
+  UpdatePullRequestInput,
+  UpdateRepoInput,
+} from './provider/types.js';
+
+export {
+  ADAPTERS,
+  placeholderFactory,
+  profileFor,
+  providerFor,
+  registerAdapter,
+  transportFor,
+} from './provider/registry.js';
+
+export type { Bridge } from './provider/bridge.js';
+
 // `RateLimitState` and `TransportErrorKind` are declared in the error taxonomy and re-exported by
 // the transport; the explicit export wins over the two star exports.
 export type { RateLimitState, TransportErrorKind } from './errors/index.js';
