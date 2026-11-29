@@ -103,6 +103,7 @@ export type {
 
 export {
   ADAPTERS,
+  placeholderFactory,
   profileFor,
   providerFor,
   registerAdapter,

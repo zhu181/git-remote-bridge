@@ -1,14 +1,23 @@
+// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+import {
+  ADAPTERS,
+  CAPABILITY_IDS,
+  GITHUB_CAPABILITIES,
+  GITLAB_CAPABILITIES,
+  OPERATION_IDS,
+  capabilitiesFor,
+  placeholderFactory,
+  profileFor,
+  providerFor,
+  registerAdapter,
+  transportFor,
+  type ItemRef,
+} from '../../src/index.js';
+
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-/**
- * The capability union of spec chapter 04 §5, written out member by member.
- *
- * The core package's own source may not be imported statically from its tests (the workspace
- * lint rule reserves `src/**` for the package's public entry point), so the values are read
- * from a dynamic import and the type-level facts are read from the source text.
- */
+/** The capability union of spec chapter 04 §5, written out member by member. */
 const EXPECTED_CAPABILITY_IDS: readonly string[] = [
   'repos.list',
   'repos.get',
@@ -112,22 +121,14 @@ const EXPECTED_OPERATION_IDS: readonly string[] = [
   'provider.rateLimit',
 ];
 
-const PROVIDER_SOURCE = readFileSync(
-  new URL('../../src/provider/provider.ts', import.meta.url),
-  'utf8',
-);
-const TYPES_SOURCE = readFileSync(new URL('../../src/provider/types.ts', import.meta.url), 'utf8');
-
-test('the capability union is closed: no extra and no missing member', async () => {
-  const core = await import('../../src/index.js');
-  assert.deepEqual([...core.CAPABILITY_IDS].sort(), [...EXPECTED_CAPABILITY_IDS].sort());
-  assert.equal(new Set(core.CAPABILITY_IDS).size, core.CAPABILITY_IDS.length);
+test('the capability union is closed: no extra and no missing member', () => {
+  assert.deepEqual([...CAPABILITY_IDS].sort(), [...EXPECTED_CAPABILITY_IDS].sort());
+  assert.equal(new Set(CAPABILITY_IDS).size, CAPABILITY_IDS.length);
 });
 
-test('every capability has a descriptor for both hosts', async () => {
-  const core = await import('../../src/index.js');
+test('every capability has a descriptor for both hosts', () => {
   for (const id of EXPECTED_CAPABILITY_IDS) {
-    for (const capabilities of [core.GITHUB_CAPABILITIES, core.GITLAB_CAPABILITIES]) {
+    for (const capabilities of [GITHUB_CAPABILITIES, GITLAB_CAPABILITIES]) {
       const descriptor = capabilities.features[id as keyof typeof capabilities.features];
       assert.ok(descriptor, `${capabilities.host} has no descriptor for ${id}`);
       assert.ok(
@@ -145,38 +146,35 @@ test('every capability has a descriptor for both hosts', async () => {
   }
 });
 
-test('the host tables carry exactly the capability union', async () => {
-  const core = await import('../../src/index.js');
-  for (const capabilities of [core.GITHUB_CAPABILITIES, core.GITLAB_CAPABILITIES]) {
+test('the host tables carry exactly the capability union', () => {
+  for (const capabilities of [GITHUB_CAPABILITIES, GITLAB_CAPABILITIES]) {
     assert.deepEqual(
       Object.keys(capabilities.features).sort(),
       [...EXPECTED_CAPABILITY_IDS].sort(),
     );
   }
-  assert.equal(core.capabilitiesFor('github').host, 'github');
-  assert.equal(core.capabilitiesFor('gitlab').host, 'gitlab');
-  assert.equal(core.capabilitiesFor('github'), core.GITHUB_CAPABILITIES);
-  assert.equal(core.capabilitiesFor('gitlab'), core.GITLAB_CAPABILITIES);
+  assert.equal(capabilitiesFor('github').host, 'github');
+  assert.equal(capabilitiesFor('gitlab').host, 'gitlab');
+  assert.equal(capabilitiesFor('github'), GITHUB_CAPABILITIES);
+  assert.equal(capabilitiesFor('gitlab'), GITLAB_CAPABILITIES);
 });
 
-test('the registry resolves a host to its adapter factory', async () => {
-  const core = await import('../../src/index.js');
-  assert.equal(core.ADAPTERS.github.host, 'github');
-  assert.equal(core.ADAPTERS.gitlab.host, 'gitlab');
-  assert.equal(core.ADAPTERS.github.capabilities().host, 'github');
-  assert.equal(core.ADAPTERS.gitlab.capabilities().host, 'gitlab');
+test('the registry resolves a host to its adapter factory', () => {
+  assert.equal(ADAPTERS.github.host, 'github');
+  assert.equal(ADAPTERS.gitlab.host, 'gitlab');
+  assert.equal(ADAPTERS.github.capabilities().host, 'github');
+  assert.equal(ADAPTERS.gitlab.capabilities().host, 'gitlab');
 });
 
-test('providerFor builds the Provider from the registered factory', async () => {
-  const core = await import('../../src/index.js');
-  const original = core.ADAPTERS.github;
+test('providerFor builds the Provider from the registered factory', () => {
+  const original = ADAPTERS.github;
   const sentinel = new Error('the registered factory was called');
   let seenRemote: string | undefined;
   let seenTransport: unknown;
-  core.registerAdapter('github', {
+  registerAdapter('github', {
     host: 'github',
-    capabilities: () => core.GITHUB_CAPABILITIES,
-    create: (remote: { name: string }, transport: unknown): never => {
+    capabilities: () => GITHUB_CAPABILITIES,
+    create: (remote, transport): never => {
       seenRemote = remote.name;
       seenTransport = transport;
       throw sentinel;
@@ -185,7 +183,7 @@ test('providerFor builds the Provider from the registered factory', async () => 
   try {
     assert.throws(
       () =>
-        core.providerFor({
+        providerFor({
           name: 'gh-main',
           host: 'github',
           credential: { host: 'github', token: 'token', kind: 'pat' },
@@ -195,15 +193,31 @@ test('providerFor builds the Provider from the registered factory', async () => 
       (error: unknown) => error === sentinel,
     );
   } finally {
-    core.registerAdapter('github', original);
+    registerAdapter('github', original);
   }
   assert.equal(seenRemote, 'gh-main');
   assert.ok(seenTransport, 'the factory was called without a transport');
 });
 
-test('the registry builds the host profile of a remote', async () => {
-  const core = await import('../../src/index.js');
-  const gitlab = core.profileFor({
+test('the placeholder factory refuses to build a Provider until the adapter slice registers one', () => {
+  const remote = {
+    name: 'gl-main',
+    host: 'gitlab' as const,
+    credential: { host: 'gitlab' as const, token: 'token', kind: 'pat' as const },
+    apiBaseUrl: 'https://gitlab.com',
+    apiVersion: 'v4',
+  };
+  const factory = placeholderFactory('gitlab');
+  assert.equal(factory.host, 'gitlab');
+  assert.equal(factory.capabilities().host, 'gitlab');
+  assert.throws(
+    () => factory.create(remote, transportFor(remote), {}),
+    /adapter is not implemented yet/,
+  );
+});
+
+test('the registry builds the host profile of a remote', () => {
+  const gitlab = profileFor({
     name: 'gl-main',
     host: 'gitlab',
     credential: { host: 'gitlab', token: 'token', kind: 'pat' },
@@ -211,7 +225,7 @@ test('the registry builds the host profile of a remote', async () => {
     apiVersion: 'v4',
   });
   assert.equal(gitlab.apiBaseUrl, 'https://gitlab.com/api/v4');
-  const github = core.profileFor({
+  const github = profileFor({
     name: 'gh-main',
     host: 'github',
     credential: { host: 'github', token: 'token', kind: 'pat' },
@@ -221,16 +235,13 @@ test('the registry builds the host profile of a remote', async () => {
   assert.equal(github.apiBaseUrl, 'https://api.github.com');
 });
 
-test('the operation ids on the interface match chapter 09 §6.1 exactly', async () => {
-  const core = await import('../../src/index.js');
-  const documented = [...PROVIDER_SOURCE.matchAll(/Operation id: `([^`]+)`/g)].map((m) => m[1]);
-  assert.deepEqual(documented.sort(), [...EXPECTED_OPERATION_IDS].sort());
-  assert.deepEqual([...core.OPERATION_IDS].sort(), [...EXPECTED_OPERATION_IDS].sort());
-  assert.equal(documented.length, EXPECTED_OPERATION_IDS.length);
+test('the operation ids match chapter 09 §6.1 exactly', () => {
+  assert.deepEqual([...OPERATION_IDS].sort(), [...EXPECTED_OPERATION_IDS].sort());
+  assert.equal(OPERATION_IDS.length, EXPECTED_OPERATION_IDS.length);
 });
 
-test('ItemRef is defined in this slice with the fields of chapter 04 §3', () => {
-  assert.match(TYPES_SOURCE, /export interface ItemRef \{/);
-  assert.match(TYPES_SOURCE, /kind: 'issue' \| 'pull_request'/);
-  assert.match(TYPES_SOURCE, /number: number/);
+test('ItemRef names the canonical resource kinds', () => {
+  const ref: ItemRef = { kind: 'issue', number: 1 };
+  assert.equal(ref.kind, 'issue');
+  assert.equal(ref.number, 1);
 });

@@ -55,10 +55,13 @@ export function transportFor(remote: ResolvedRemote, options: ProviderOptions = 
 }
 
 /**
- * A placeholder factory: it serves the static capability descriptor of its host and refuses to
- * build a Provider until the adapter slice registers the real factory.
+ * The placeholder factory of a host: it serves the static capability descriptor of that host
+ * and refuses to build a Provider until the adapter slice registers the real factory.
+ *
+ * Exported so the refusal can be asserted without depending on the global registry: once
+ * S6/S7 register a real adapter, this factory stays untouched.
  */
-function placeholderFactory(host: HostId): AdapterFactory {
+export function placeholderFactory(host: HostId): AdapterFactory {
   return {
     host,
     capabilities(): ProviderCapabilities {
