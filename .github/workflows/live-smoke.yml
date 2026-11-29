@@ -1,0 +1,87 @@
+name: Live smoke
+
+# Spec chapter 10 §9.2 / chapter 06 §13.2: a scheduled live check that never blocks a pull
+# request. It skips cleanly when the fixture-account secrets are absent.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+    - cron: '23 5 * * 0'
+  workflow_dispatch:
+    inputs:
+      host:
+        description: Which host to smoke
+        type: choice
+        options: [all, github, gitlab]
+        default: all
+      update_fixtures:
+        description: Re-record the selected host's fixtures and upload them as an artifact
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  live-smoke:
+    name: live-smoke
+    runs-on: ubuntu-24.04
+    env:
+      GRB_GITHUB_TOKEN: ${{ secrets.GRB_GITHUB_TOKEN }}
+      GRB_GITLAB_TOKEN: ${{ secrets.GRB_GITLAB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Live adapter tests
+        run: npm run test:live
+      - name: Recorded-fixture drift check
+        run: npm run fixtures:verify-live | tee drift-report.txt
+
+      # Only a manual run with update_fixtures set records; the workflow still never commits.
+      - name: Re-record github fixtures
+        if: inputs.update_fixtures && (inputs.host == 'all' || inputs.host == 'github')
+        run: npm run fixtures:record -- --host=github --all
+      - name: Re-record gitlab fixtures
+        if: inputs.update_fixtures && (inputs.host == 'all' || inputs.host == 'gitlab')
+        run: npm run fixtures:record -- --host=gitlab --all
+      - name: Upload re-recorded fixtures
+        if: inputs.update_fixtures
+        uses: actions/upload-artifact@v4
+        with:
+          name: recorded-fixtures
+          path: packages/*/test/fixtures/**
+          if-no-files-found: error
+
+      # chapter 06 §13.2: a drift failure opens one tracker issue per drifted scenario.
+      - name: Open a tracker issue per drifted scenario
+        if: failure() && hashFiles('drift-report.txt') != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const report = fs.readFileSync('drift-report.txt', 'utf8');
+            const drifted = report
+              .split('\n')
+              .map((line) => /^DRIFT (\S+)\/(.+)\.json$/.exec(line.trim()))
+              .filter((match) => match !== null)
+              .map((match) => ({ host: match[1], scenario: match[2] }));
+            for (const { host, scenario } of drifted) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: `Fixture drift: ${host} ${scenario}`,
+                body: [
+                  `The scheduled live smoke found drift in \`${host}\` scenario \`${scenario}\`.`,
+                  '',
+                  '```',
+                  report,
+                  '```',
+                  '',
+                  `Re-record with: \`npm run fixtures:record -- --host=${host} --scenario=${scenario}\``,
+                ].join('\n'),
+              });
+            }

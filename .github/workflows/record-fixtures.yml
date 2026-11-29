@@ -1,0 +1,60 @@
+name: Record fixtures
+
+# Spec chapter 10 §9.3 / chapter 06 §13.3: manual only, never commits. A maintainer downloads the
+# artifact, reviews it, and commits the recording by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        description: Host to record against
+        type: choice
+        options: [github, gitlab]
+        default: github
+      scenario:
+        description: Scenario id, or "all"
+        type: string
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  record-fixtures:
+    name: record-fixtures
+    runs-on: ubuntu-24.04
+    env:
+      GRB_GITHUB_TOKEN: ${{ secrets.GRB_GITHUB_TOKEN }}
+      GRB_GITLAB_TOKEN: ${{ secrets.GRB_GITLAB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Record the fixture
+        env:
+          HOST: ${{ inputs.host }}
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          if [ "$SCENARIO" = "all" ]; then
+            npm run fixtures:record -- --host="$HOST" --all
+          else
+            npm run fixtures:record -- --host="$HOST" --scenario="$SCENARIO"
+          fi
+      - name: Lint the recorded fixture
+        run: npm run fixtures:lint
+      - name: Collect the changed fixture files
+        run: |
+          mkdir -p recorded-fixtures
+          {
+            git diff --name-only HEAD -- 'packages/*/test/fixtures'
+            git ls-files --others --exclude-standard -- 'packages/*/test/fixtures'
+          } | sort -u | while read -r file; do
+            [ -f "$file" ] && cp --parents "$file" recorded-fixtures/
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recorded-fixtures
+          path: recorded-fixtures/
+          if-no-files-found: error
