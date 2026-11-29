@@ -76,6 +76,8 @@ describe('mapIssue — chapter 02 §5.3 / worked example §7.1', () => {
         },
       ],
       milestone: null,
+      dueOn: null,
+      isInternal: false,
       createdAt: '2026-06-01T10:00:00Z',
       updatedAt: '2026-06-02T11:00:00Z',
       closedAt: null,

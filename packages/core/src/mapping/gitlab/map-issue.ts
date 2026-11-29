@@ -40,6 +40,8 @@ export interface GitLabIssueDto {
   closed_by?: GitLabUserDto | null;
   web_url?: string;
   user_notes_count?: number;
+  due_date?: string | null;
+  confidential?: boolean | null;
   discussion_locked?: boolean | null;
   references?: { full?: string; short?: string };
   [key: string]: unknown;
@@ -81,6 +83,9 @@ export function mapIssue(
     assignees: (dto.assignees ?? []).map((a) => mapGitLabActor(a)),
     labels: resolveGitLabLabels(dto.labels ?? [], project.fullName, options?.labels),
     milestone: mapGitLabMilestone(dto.milestone, project.fullName),
+    // Amendment 41 — `due_date` and `confidential` are the canonical pair.
+    dueOn: dto.due_date ?? null,
+    isInternal: dto.confidential === true,
     createdAt: gitlabTimestamp(dto.created_at) ?? '',
     updatedAt: gitlabTimestamp(dto.updated_at) ?? '',
     closedAt: gitlabTimestamp(dto.closed_at),

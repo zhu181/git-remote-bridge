@@ -323,6 +323,55 @@ describe('GitHubAdapter — issues', () => {
     assert.equal(transport.calls.length, 1); // only the repository probe, no issue write
   });
 
+  it('rejects dueOn before sending anything — amendment 41', async () => {
+    const { adapter, transport } = adapterFor(
+      withRepo({ method: 'POST', path: '/x', status: 200, body: JSON.stringify(issueDto) }),
+    );
+    await assert.rejects(
+      () => adapter.issues.create('zhu181/git-remote-bridge', { title: 'x', dueOn: '2026-05-18' }),
+      (err: unknown) => {
+        assert.ok(err instanceof CapabilityUnsupportedError);
+        assert.equal(err.capability, 'issues.dueDate');
+        assert.equal(err.reason, 'field');
+        assert.equal(err.field, 'dueOn');
+        assert.equal(err.operation, 'issues.create');
+        return true;
+      },
+    );
+    assert.equal(transport.calls.length, 1); // only the repository probe, no issue write
+  });
+
+  it('rejects dueOn on update before sending anything — amendment 41', async () => {
+    const { adapter, transport } = adapterFor(
+      withRepo({ method: 'PATCH', path: '/x', status: 200, body: JSON.stringify(issueDto) }),
+    );
+    await assert.rejects(
+      () => adapter.issues.update('zhu181/git-remote-bridge', 4, { dueOn: '2026-05-18' }),
+      (err: unknown) => {
+        assert.ok(err instanceof CapabilityUnsupportedError);
+        assert.equal(err.capability, 'issues.dueDate');
+        assert.equal(err.field, 'dueOn');
+        assert.equal(err.operation, 'issues.update');
+        return true;
+      },
+    );
+    assert.equal(transport.calls.length, 1); // only the repository probe, no issue write
+  });
+
+  it('maps a GitHub issue to dueOn null and isInternal false — amendment 41', async () => {
+    const { adapter } = adapterFor(
+      withRepo({
+        method: 'GET',
+        path: '/repos/zhu181/git-remote-bridge/issues/4',
+        status: 200,
+        body: JSON.stringify(issueDto),
+      }),
+    );
+    const issue = await adapter.issues.get('zhu181/git-remote-bridge', 4);
+    assert.equal(issue.dueOn, null);
+    assert.equal(issue.isInternal, false);
+  });
+
   it('lists issues through the repository endpoint and filters pull requests out', async () => {
     const { adapter } = adapterFor(
       withRepo({
@@ -616,6 +665,44 @@ describe('GitHubAdapter — labels and comments', () => {
     });
     assert.equal(label.color, 'FF0000');
     assert.equal(label.uid, 'zhu181/git-remote-bridge#labels/bug');
+  });
+
+  it('sends default only when the caller supplied it — amendment 42', async () => {
+    const { adapter, transport } = adapterFor([
+      {
+        method: 'POST',
+        path: '/repos/zhu181/git-remote-bridge/labels',
+        status: 201,
+        body: JSON.stringify({ id: 1, name: 'bug', color: 'FF0000', default: false }),
+      },
+      {
+        method: 'POST',
+        path: '/repos/zhu181/git-remote-bridge/labels',
+        status: 201,
+        body: JSON.stringify({ id: 2, name: 'wontfix', color: 'FF0000', default: true }),
+      },
+    ]);
+    const withoutDefault = await adapter.labels.create('zhu181/git-remote-bridge', {
+      name: 'bug',
+      color: '#ff0000',
+    });
+    assert.deepEqual(JSON.parse(bodyOf(transport.calls[0])), {
+      name: 'bug',
+      color: 'FF0000',
+    });
+
+    const withDefault = await adapter.labels.create('zhu181/git-remote-bridge', {
+      name: 'wontfix',
+      color: '#ff0000',
+      default: true,
+    });
+    assert.deepEqual(JSON.parse(bodyOf(transport.calls[1])), {
+      name: 'wontfix',
+      color: 'FF0000',
+      default: true,
+    });
+    assert.equal(withoutDefault.default, false);
+    assert.equal(withDefault.default, true);
   });
 
   it('derives the comment parent from the issue_url last segment', async () => {

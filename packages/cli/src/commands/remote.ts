@@ -9,11 +9,11 @@ import {
   HOST_DEFAULTS,
   RemoteNotFoundError,
   resolveRemote,
+  writeConfigFile,
   type RemoteEntry,
 } from '@git-remote-bridge/core';
 
 import type { CliContext } from '../context.js';
-import { writeConfigFile } from '../config/discovery.js';
 import { validationError } from '../errors.js';
 import { renderKeyValue } from '../output/render.js';
 import type { CommandDef } from './types.js';

@@ -103,9 +103,7 @@ export const LABEL_COMMANDS: readonly CommandDef[] = [
       if (color !== undefined) input.color = normalizeColor(color);
       const description = ctx.flag('description');
       if (description !== undefined) input.description = description;
-      if (ctx.bool('default')) {
-        ctx.warn('--default is not part of the provider interface and was ignored');
-      }
+      if (ctx.bool('default')) input.default = true;
       const label = await ctx.provider().labels.create(repoString(repo), input);
       if (ctx.json) {
         ctx.printJson(label);

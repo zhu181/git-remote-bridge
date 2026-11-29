@@ -202,6 +202,20 @@ const cases: readonly Case[] = [
     argv: ['label', 'create', 'zhu181/git-remote-bridge', '--name', 'bug', '--color', '#d73a4a'],
   },
   {
+    // amendment 42 — --default reaches the provider, GitHub's labels.create sends it
+    name: 'label-create-default',
+    argv: [
+      'label',
+      'create',
+      'zhu181/git-remote-bridge',
+      '--name',
+      'bug',
+      '--color',
+      '#d73a4a',
+      '--default',
+    ],
+  },
+  {
     name: 'label-update',
     argv: ['label', 'update', 'zhu181/git-remote-bridge', 'bug', '--description', 'A new text'],
   },

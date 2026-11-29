@@ -302,8 +302,8 @@ export const GITHUB_CAPABILITIES: ProviderCapabilities = {
     'issues.lock': supported,
     'issues.transfer': supported,
     'issues.closeReason': supported,
-    'issues.dueDate': supported,
-    'issues.internal': unsupported('GitHub has no confidential issues'),
+    'issues.dueDate': unsupported('GitHub has no issue due date', ['Issue.dueOn']),
+    'issues.internal': unsupported('GitHub has no confidential issues', ['Issue.isInternal']),
     'issues.types': partial(
       'org-level IssueType objects; not part of the v1 canonical model, the type is not sent',
     ),

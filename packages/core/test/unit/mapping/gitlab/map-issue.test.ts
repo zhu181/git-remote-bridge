@@ -88,6 +88,8 @@ test('mapIssue maps the full issue; Issue.number is the iid (spec 02 §5.3)', ()
     createdAt: '2026-03-01T09:00:00.000Z',
     updatedAt: '2026-03-02T09:00:00.000Z',
     closedAt: null,
+    dueOn: null,
+    isInternal: false,
     closedBy: {
       id: '',
       uid: '',
@@ -143,6 +145,16 @@ test('mapIssue keeps the raw string labels in the raw payload', () => {
   assert.deepEqual(issue.raw?.payload, DTO);
   const labels = issue.raw?.payload['labels'];
   assert.deepEqual(labels, ['bug', 'unlisted']);
+});
+
+test('mapIssue maps due_date and confidential to dueOn and isInternal (amendment 41)', () => {
+  const issue = mapIssue({ ...DTO, due_date: '2026-05-18', confidential: true }, PROJECT);
+  assert.equal(issue.dueOn, '2026-05-18');
+  assert.equal(issue.isInternal, true);
+
+  const plain = mapIssue(DTO, PROJECT);
+  assert.equal(plain.dueOn, null);
+  assert.equal(plain.isInternal, false);
 });
 
 test('mapIssue reports locked and defaults missing fields', () => {
