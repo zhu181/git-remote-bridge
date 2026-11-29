@@ -106,7 +106,7 @@ export interface ErrorContext {
   host?: HostId;
   /** The remote that was in effect. Absent only for config-level failures. */
   remote?: string;
-  /** Provider operation id, e.g. 'pullRequest.merge'. Absent for config-level failures. */
+  /** Provider operation id, e.g. 'pullRequests.merge'. Absent for config-level failures. */
   operation?: string;
   /** HTTP status returned by the host. Absent when no response was received. */
   status?: number;
@@ -220,7 +220,7 @@ The credential is valid but lacks the right on this resource: 403 that is not a 
 - `status`: 403.
 - `details`: `{ requiredPermission?: string }` — the bridge's best guess, e.g. `'write:issues'` for
   GitHub, `'maintainer'` for GitLab. Omitted when unknown.
-- Message: `permission denied by github on "zhu181/git-remote-bridge" (operation pullRequest.merge)`.
+- Message: `permission denied by github on "zhu181/git-remote-bridge" (operation pullRequests.merge)`.
 
 ### 3.4 `RateLimitError`
 
@@ -252,14 +252,51 @@ sending.
 
 ### 3.6 `CapabilityUnsupportedError`
 
-The requested operation is not supported by the host behind this remote. Raised **before** any
-request is sent, per ADR candidate G (`01-vocabulary-and-adrs.md`).
+The requested operation — or a required canonical field of it — is not supported by the host behind
+this remote. Raised **before** any request is sent, per ADR candidate G
+(`01-vocabulary-and-adrs.md`) and `04-provider-interface.md` §5.3 / §9.
 
-- `status`: absent. `host`: present (the host that lacks the capability).
-- `details`: `{ capability: string, operation: string }` — e.g.
-  `{ capability: 'pullRequest.draft', operation: 'pullRequest.create' }`.
-- Message: `github does not support capability "pullRequest.draft" (operation pullRequest.create)`.
-- `retryable`: false — retrying the same host will never help.
+The class shape is **fixed by `04-provider-interface.md` §9** and is repeated here verbatim so that
+the two sections cannot drift:
+
+```ts
+export class CapabilityUnsupportedError extends BridgeError {
+  readonly name = 'CapabilityUnsupportedError';
+  /** The capability that is missing. */
+  readonly capability: CapabilityId;
+  /** The host that lacks it. */
+  readonly host: HostId;
+  /** Why it is missing. */
+  readonly reason: 'unsupported' | 'disabled' | 'field';
+  /** The canonical field at fault, when reason === 'field'. */
+  readonly field?: string;
+  /** Where the limitation applies: 'host' (always) or 'repository' (runtime). */
+  readonly scope: 'host' | 'repository';
+  /** The descriptor's note, repeated for a human reader. */
+  readonly note?: string;
+}
+```
+
+- `status`: absent. `host`: always present (the host that lacks the capability). `retryable`: false
+  — retrying the same host will never help.
+- `code`: `'unsupported_capability'`.
+- `reason` values:
+  - `'unsupported'` — the Host does not have the capability at all
+    (e.g. `pullRequests.mergeRebase` on GitLab, `issues.lock` on GitLab).
+  - `'disabled'` — the capability exists but the operation is destructive and
+    `allowDestructive` is false (`04-provider-interface.md` §11 A9: `pullRequests.merge`,
+    `repos.delete`, `labels.delete`, `comments.delete`).
+  - `'field'` — a required canonical field cannot be represented on this Host
+    (e.g. `CreateIssueInput.isInternal` on GitHub → `capability 'issues.internal'`,
+    `field 'isInternal'`).
+- `scope`: `'host'` for a static capability, `'repository'` for a repository-scoped feature that
+  is off (`04-provider-interface.md` §5.2, e.g. issues disabled on a GitLab project).
+- Message: `github does not support capability "issues.internal" (reason: field, field: isInternal)`.
+- `note`: the capability descriptor's human note, e.g. `GitLab has no rebase merge.`
+
+**Wire shape.** The class fields are surfaced on the wire as top-level keys of `error`:
+`capability`, `capabilityReason` (`reason`), `capabilityScope` (`scope`), and — when present —
+`details.field` and `details.note` (see §9.1).
 
 ### 3.7 `HostUnavailableError`
 
@@ -584,62 +621,138 @@ Common to **every** operation (plus the two addressing families of §3.13–§3.
 
 ### 6.1 Operation ids
 
-The operation ids are the stable names used in `error.operation`. They are the same ids the
-Provider interface uses (`issue #6` is expected to adopt these; if it renames one, it must update
-this table in the same change).
+The operation ids are the stable names used in `error.operation`. They follow the dotted
+`provider.group.method` form and are **the same names** the Provider interface and the capability
+ids use in `04-provider-interface.md` (§4 and §5), so a capability id and an operation id are
+spelled the same way when they name the same thing.
 
-| Operation id | Signature (informative) | Extra classes beyond the common set |
-|---|---|---|
-| `repository.get` | `get(ref: string): Promise<Repo>` | — |
-| `repository.list` | `list(options?: ListOptions): Promise<Page<Repo>>` | — |
-| `pullRequest.get` | `get(ref: string, number: number): Promise<PullRequest>` | `ConflictError` (rare: host reports a state conflict on a read) |
-| `pullRequest.list` | `list(ref: string, options?: ListOptions): Promise<Page<PullRequest>>` | — |
-| `pullRequest.create` | `create(ref: string, input: PullRequestCreate): Promise<PullRequest>` | `ConflictError` (branch already exists), `ValidationError` (title/body) |
-| `pullRequest.merge` | `merge(ref: string, number: number, options?: MergeOptions): Promise<PullRequest>` | `ConflictError` (already merged / not mergeable / branch protection) |
-| `issue.get` | `get(ref: string, number: number): Promise<Issue>` | — |
-| `issue.list` | `list(ref: string, options?: ListOptions): Promise<Page<Issue>>` | — |
-| `issue.create` | `create(ref: string, input: IssueCreate): Promise<Issue>` | `ConflictError` (duplicate marker), `ValidationError` (title empty) |
-| `issue.update` | `update(ref: string, number: number, patch: IssueUpdate): Promise<Issue>` | `ConflictError` (closed-then-reopened races) |
-| `comment.list` | `list(ref: string, number: number, options?: ListOptions): Promise<Page<Comment>>` | — |
-| `comment.create` | `create(ref: string, number: number, input: CommentCreate): Promise<Comment>` | `ValidationError` (empty body), `ConflictError` (parent closed/locked) |
-| `label.list` | `list(ref: string, options?: ListOptions): Promise<Page<Label>>` | — |
-| `label.create` | `create(ref: string, input: LabelCreate): Promise<Label>` | `ConflictError` (label already exists), `ValidationError` (invalid color) |
-| `capabilities.get` | `capabilities(): Promise<Capabilities>` | — (never fails with a host error; reads the local matrix) |
-| `rateLimit.get` | `rateLimit(): Promise<RateLimitState>` | — (reads the local tracker; never makes a request) |
+The Provider of `04-provider-interface.md` §4 is the authority for the surface; this section
+re-lists it only to name its errors. `Provider` (`04` §4) exposes `repos`, `pullRequests`,
+`issues`, `comments`, `labels`, plus the three provider-level calls `capabilities()`,
+`repositoryCapabilities(repo)` and `rateLimit()`.
+
+| Operation id | Provider member (`04` §4) | Signature | Extra classes beyond the common set |
+|---|---|---|---|
+| `repos.get` | `repos.get` | `get(repo: string): Promise<Repo>` | — |
+| `repos.list` | `repos.list` | `list(options?: RepoListOptions): Promise<Page<Repo>>` | — |
+| `repos.create` | `repos.create` | `create(input: CreateRepoInput): Promise<Repo>` | `ConflictError` (name already taken), `ValidationError` (invalid name / visibility) |
+| `repos.update` | `repos.update` | `update(repo: string, input: UpdateRepoInput): Promise<Repo>` | — |
+| `repos.archive` | `repos.archive` | `archive(repo: string): Promise<Repo>` | `ConflictError` (already archived) |
+| `repos.unarchive` | `repos.unarchive` | `unarchive(repo: string): Promise<Repo>` | `ConflictError` (not archived) |
+| `repos.delete` | `repos.delete` | `delete(repo: string): Promise<void>` | `CapabilityUnsupportedError` (`reason: 'disabled'` without `allowDestructive`), `PermissionError` (GitLab Maintainer) |
+| `pullRequests.get` | `pullRequests.get` | `get(repo: string, number: number): Promise<PullRequest>` | — |
+| `pullRequests.list` | `pullRequests.list` | `list(repo: string, options?): Promise<Page<PullRequest>>` | — |
+| `pullRequests.create` | `pullRequests.create` | `create(repo: string, input): Promise<PullRequest>` | `ConflictError` (source branch equals target), `ValidationError` (title empty / unknown branch) |
+| `pullRequests.update` | `pullRequests.update` | `update(repo: string, number: number, input): Promise<PullRequest>` | `ValidationError` (unknown branch) |
+| `pullRequests.merge` | `pullRequests.merge` | `merge(repo: string, number: number, input?): Promise<PullRequest>` | `ConflictError` (already merged, not mergeable, branch protection), `CapabilityUnsupportedError` (`reason: 'disabled'` without `allowDestructive`; `reason: 'unsupported'` for `mergeRebase` on GitLab) |
+| `pullRequests.close` | `pullRequests.close` | `close(repo: string, number: number): Promise<PullRequest>` | `ConflictError` (already closed) |
+| `pullRequests.reopen` | `pullRequests.reopen` | `reopen(repo: string, number: number): Promise<PullRequest>` | `ConflictError` (already open) |
+| `pullRequests.requestReviewers` | `pullRequests.requestReviewers` | `(repo, number, reviewers: ActorSelector[]): Promise<PullRequest>` | `ValidationError` (unknown account) |
+| `pullRequests.setLabels` | `pullRequests.setLabels` | `(repo, number, labels: LabelSelector[]): Promise<PullRequest>` | `ValidationError` (unknown label) |
+| `pullRequests.setAssignees` | `pullRequests.setAssignees` | `(repo, number, assignees: ActorSelector[]): Promise<PullRequest>` | `ValidationError` (unknown account) |
+| `pullRequests.setMilestone` | `pullRequests.setMilestone` | `(repo, number, milestone: MilestoneSelector \| null): Promise<PullRequest>` | `ValidationError` (unknown milestone) |
+| `issues.get` | `issues.get` | `get(repo: string, number: number): Promise<Issue>` | — |
+| `issues.list` | `issues.list` | `list(repo: string, options?): Promise<Page<Issue>>` | — |
+| `issues.create` | `issues.create` | `create(repo: string, input): Promise<Issue>` | `ValidationError` (title empty), `ConflictError` (duplicate marker) |
+| `issues.update` | `issues.update` | `update(repo: string, number: number, input): Promise<Issue>` | `ValidationError` (unknown label / milestone / account) |
+| `issues.close` | `issues.close` | `close(repo: string, number: number, reason?): Promise<Issue>` | `ConflictError` (already closed) |
+| `issues.reopen` | `issues.reopen` | `reopen(repo: string, number: number): Promise<Issue>` | `ConflictError` (already open) |
+| `issues.lock` | `issues.lock` | `lock(repo: string, number: number, locked: boolean): Promise<Issue>` | `CapabilityUnsupportedError` (GitLab has no set-lock API, `04` §6) |
+| `issues.transfer` | `issues.transfer` | `transfer(repo: string, number: number, toRepo: string): Promise<Issue>` | `ValidationError` (target repository does not exist), `ConflictError` (target not permitted), `CapabilityUnsupportedError` (cross-namespace transfer on GitLab) |
+| `issues.setLabels` | `issues.setLabels` | `(repo, number, labels: LabelSelector[]): Promise<Issue>` | `ValidationError` (unknown label) |
+| `issues.setAssignees` | `issues.setAssignees` | `(repo, number, assignees: ActorSelector[]): Promise<Issue>` | `ValidationError` (unknown account) |
+| `issues.setMilestone` | `issues.setMilestone` | `(repo, number, milestone: MilestoneSelector \| null): Promise<Issue>` | `ValidationError` (unknown milestone) |
+| `comments.list` | `comments.list` | `list(repo: string, parent: ItemRef): Promise<Page<Comment>>` | — |
+| `comments.get` | `comments.get` | `get(repo: string, commentId: string): Promise<Comment>` | — |
+| `comments.create` | `comments.create` | `create(repo: string, parent: ItemRef, input): Promise<Comment>` | `ValidationError` (empty body), `ConflictError` (parent locked / discussion closed), `CapabilityUnsupportedError` (`comments.internal` on GitHub) |
+| `comments.update` | `comments.update` | `update(repo: string, commentId: string, input): Promise<Comment>` | `ValidationError` (empty body) |
+| `comments.delete` | `comments.delete` | `delete(repo: string, commentId: string): Promise<void>` | `CapabilityUnsupportedError` (`reason: 'disabled'` without `allowDestructive`) |
+| `labels.list` | `labels.list` | `list(repo: string): Promise<Page<Label>>` | — |
+| `labels.get` | `labels.get` | `get(repo: string, label: LabelSelector): Promise<Label>` | — |
+| `labels.create` | `labels.create` | `create(repo: string, input): Promise<Label>` | `ConflictError` (label already exists), `ValidationError` (invalid color) |
+| `labels.update` | `labels.update` | `update(repo: string, label: LabelSelector, input): Promise<Label>` | `ValidationError` (invalid color) |
+| `labels.delete` | `labels.delete` | `delete(repo: string, label: LabelSelector): Promise<void>` | `CapabilityUnsupportedError` (`reason: 'disabled'` without `allowDestructive`) |
+| `provider.capabilities` | `capabilities()` | `capabilities(): ProviderCapabilities` | — (local, synchronous, no I/O) |
+| `provider.repositoryCapabilities` | `repositoryCapabilities()` | `repositoryCapabilities(repo: string): Promise<RepositoryCapabilities>` | `NotFoundError` (the repository does not exist) |
+| `provider.rateLimit` | `rateLimit()` | `rateLimit(): RateLimitState` | — (local, synchronous, no I/O) |
 
 `ListOptions` is `{ cursor?: string, limit?: number, state?: 'open' | 'closed' | 'all' }` — the
-cursor is opaque (`01-vocabulary-and-adrs.md` §1.4).
+cursor is opaque (`01-vocabulary-and-adrs.md` §1.4). The exact option shapes are `04`'s
+(`RepoListOptions`, `PullRequestListOptions`, `IssueListOptions`); the error contract does not
+depend on them.
+
+**Divergence note.** `04-provider-interface.md` §4 binds one Provider to one Remote, so its
+operations take **no** remote parameter (`04` §11 assumption A1). The `remote` field of the error
+is therefore always the Provider's remote, and no operation id needs a remote qualifier.
 
 ### 6.2 Operation → class matrix (complete)
 
-`C` = common set above. Blank cells are impossible; a cell listing `C` plus a name means the class
-is the only non-common one.
+`C` = the common set of §6. An em dash means the class is **impossible** for that operation.
 
 | Operation | NotFound | Auth | Permission | RateLimit | InvalidInput | Capability | HostUnavailable | Network | Timeout | Conflict | Upstream | Internal |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `repository.get` | C | C | C | C | C | C | C | C | C | — | C | C |
-| `repository.list` | — | C | C | C | C | C | C | C | C | — | C | C |
-| `pullRequest.get` | C | C | C | C | C | C | C | C | C | C | C | C |
-| `pullRequest.list` | — | C | C | C | C | C | C | C | C | — | C | C |
-| `pullRequest.create` | C | C | C | C | C | C | C | C | C | C | C | C |
-| `pullRequest.merge` | C | C | C | C | C | C | C | C | C | C | C | C |
-| `issue.get` | C | C | C | C | C | C | C | C | C | — | C | C |
-| `issue.list` | — | C | C | C | C | C | C | C | C | — | C | C |
-| `issue.create` | C | C | C | C | C | C | C | C | C | C | C | C |
-| `issue.update` | C | C | C | C | C | C | C | C | C | C | C | C |
-| `comment.list` | C | C | C | C | C | C | C | C | C | — | C | C |
-| `comment.create` | C | C | C | C | C | C | C | C | C | C | C | C |
-| `label.list` | C | C | C | C | C | C | C | C | C | — | C | C |
-| `label.create` | C | C | C | C | C | C | C | C | C | C | C | C |
-| `capabilities.get` | — | — | — | — | C | — | — | — | — | — | — | C |
-| `rateLimit.get` | — | — | — | — | C | — | — | — | — | — | — | C |
+| `repos.get` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `repos.list` | — | C | C | C | C | C | C | C | C | — | C | C |
+| `repos.create` | — | C | C | C | C | C | C | C | C | C | C | C |
+| `repos.update` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `repos.archive` | C | C | C | C | C | C | C | C | C | C | C | C |
+| `repos.unarchive` | C | C | C | C | C | C | C | C | C | C | C | C |
+| `repos.delete` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `pullRequests.get` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `pullRequests.list` | — | C | C | C | C | C | C | C | C | — | C | C |
+| `pullRequests.create` | C | C | C | C | C | C | C | C | C | C | C | C |
+| `pullRequests.update` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `pullRequests.merge` | C | C | C | C | C | C | C | C | C | C | C | C |
+| `pullRequests.close` | C | C | C | C | C | C | C | C | C | C | C | C |
+| `pullRequests.reopen` | C | C | C | C | C | C | C | C | C | C | C | C |
+| `pullRequests.requestReviewers` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `pullRequests.setLabels` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `pullRequests.setAssignees` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `pullRequests.setMilestone` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `issues.get` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `issues.list` | — | C | C | C | C | C | C | C | C | — | C | C |
+| `issues.create` | C | C | C | C | C | C | C | C | C | C | C | C |
+| `issues.update` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `issues.close` | C | C | C | C | C | C | C | C | C | C | C | C |
+| `issues.reopen` | C | C | C | C | C | C | C | C | C | C | C | C |
+| `issues.lock` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `issues.transfer` | C | C | C | C | C | C | C | C | C | C | C | C |
+| `issues.setLabels` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `issues.setAssignees` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `issues.setMilestone` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `comments.list` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `comments.get` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `comments.create` | C | C | C | C | C | C | C | C | C | C | C | C |
+| `comments.update` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `comments.delete` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `labels.list` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `labels.get` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `labels.create` | C | C | C | C | C | C | C | C | C | C | C | C |
+| `labels.update` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `labels.delete` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `provider.capabilities` | — | — | — | — | C | — | — | — | — | — | — | C |
+| `provider.repositoryCapabilities` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `provider.rateLimit` | — | — | — | — | C | — | — | — | — | — | — | C |
 
-Note on `repository.list`: it lists repositories visible to the credential, so a `NotFoundError`
-cannot occur (an empty list is the answer); every other list operation addresses one repository,
-so `NotFoundError` applies there.
+Notes on the matrix:
 
-Note on `capabilities.get` / `rateLimit.get`: they are local reads and therefore can only fail with
-`ValidationError` (bad arguments) or `InternalError`.
+- **`NotFoundError`** applies to every operation that addresses one resource. It does **not**
+  apply to `repos.list` and `issues.list` (they list what the credential can see; an empty page is
+  the answer) and not to `repos.create` (the repository does not exist yet).
+- **`ConflictError`** is only possible where the host can report a state conflict: creating a
+  repository or a label that already exists, merging an unmergeable pull request, archiving an
+  already-archived repository, closing an already-closed issue, creating an issue with a duplicate
+  marker, commenting on a locked discussion.
+- **`CapabilityUnsupportedError`** is in the common set because *any* operation may be refused by
+  the capability matrix (`04` §6) — as `reason: 'unsupported'` (the host lacks it), `reason:
+  'disabled'` (a destructive operation without `allowDestructive`), or `reason: 'field'` (a
+  required canonical field the host cannot represent). The specific rows above name the
+  capabilities that are known to be refused.
+- **`ValidationError`** is in the common set because any operation may be refused locally by the
+  bridge's argument checks, and by the host with 400/422.
+- **`provider.capabilities` and `provider.rateLimit`** are local, synchronous reads: they can only
+  fail with `ValidationError` (bad arguments) or `InternalError`.
+- **`provider.repositoryCapabilities`** makes one request, so it carries the full host-side set.
 
 ### 6.3 Which class wins when several apply
 
