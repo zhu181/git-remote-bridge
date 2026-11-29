@@ -60,7 +60,7 @@ export { BridgeError, ErrorCode, ErrorContext, ErrorPayload, toErrorPayload, isB
 export {
   // operation-time classes
   NotFoundError, AuthError, PermissionError, RateLimitError, ValidationError,
-  CapabilityError, HostUnavailableError, NetworkError, TimeoutError,
+  CapabilityUnsupportedError, HostUnavailableError, NetworkError, TimeoutError,
   ConflictError, UpstreamError, InternalError,
   // addressing / configuration classes
   ConfigNotFoundError, ConfigInvalidError, RemoteNotFoundError, AmbiguousRemoteError,
@@ -173,7 +173,7 @@ Twenty classes in two families: **operation-time** (§3.1–§3.12) and **addres
 | 3.3 | `PermissionError` | `permission_denied` | false | 77 | 403 |
 | 3.4 | `RateLimitError` | `rate_limited` | **true** | 75 | 429 |
 | 3.5 | `ValidationError` | `invalid_input` | false | 2 | 400 |
-| 3.6 | `CapabilityError` | `unsupported_capability` | false | 78 | 501 |
+| 3.6 | `CapabilityUnsupportedError` | `unsupported_capability` | false | 78 | 501 |
 | 3.7 | `HostUnavailableError` | `host_unavailable` | **true** | 70 | 502 |
 | 3.8 | `NetworkError` | `network_error` | see §4.9 | 70 | 502 |
 | 3.9 | `TimeoutError` | `timeout` | false | 124 | 504 |
@@ -250,7 +250,7 @@ sending.
 - Local validation (bridge-side, e.g. a malformed `--account` value, an empty body) also uses this
   class with `status` absent — it is the same client mistake either way.
 
-### 3.6 `CapabilityError`
+### 3.6 `CapabilityUnsupportedError`
 
 The requested operation is not supported by the host behind this remote. Raised **before** any
 request is sent, per ADR candidate G (`01-vocabulary-and-adrs.md`).
@@ -399,7 +399,7 @@ A URL-form reference names a different host than the selected remote (P3).
 |---|---|
 | `NotFoundError`, `AuthError`, `PermissionError`, `RateLimitError`, `ValidationError`, `ConflictError`, `HostUnavailableError`, `UpstreamError` | `from-host.ts` / `from-transport.ts`, i.e. from a host response |
 | `NetworkError`, `TimeoutError` | `from-transport.ts`, from a socket failure or a client-side timeout |
-| `CapabilityError` | the Adapter's capability check, **before** the request is sent |
+| `CapabilityUnsupportedError` | the Adapter's capability check, **before** the request is sent |
 | `ValidationError` (local variant) | argument parsing / the bridge's own pre-flight checks, before the request is sent |
 | `ConfigNotFoundError`, `ConfigInvalidError` | the config loader (`03-remote-addressing.md` §2) |
 | `RemoteNotFoundError`, `AmbiguousRemoteError` | remote selection (`03-remote-addressing.md` §8.1) |
@@ -509,7 +509,7 @@ const RETRIABLE_SOCKET_CODES = new Set([
 Same list as `05-transport.md` §7.1 `retryErrorCodes`. A socket code in the set → `retryable: true`;
 otherwise → `false` (e.g. `ENOTFOUND` means the host name does not exist; retrying will not help).
 
-### 4.10 `CapabilityError` and the capability matrix
+### 4.10 `CapabilityUnsupportedError` and the capability matrix
 
 The Adapter declares its capabilities (ADR candidate G). Before executing an operation the
 dispatcher asks the Adapter:
@@ -518,7 +518,7 @@ dispatcher asks the Adapter:
 interface CapabilityCheck { supported: boolean; reason?: string }
 ```
 
-If not supported → `CapabilityError` with `details.capability` = the capability id and
+If not supported → `CapabilityUnsupportedError` with `details.capability` = the capability id and
 `details.operation` = the operation id. No HTTP request is made. The capability ids are the
 operation ids of §6 plus their capability flags (e.g. `pullRequest.draft`,
 `label.create`, `pullRequest.merge`); the matrix itself is owned by issue #6.
@@ -576,7 +576,7 @@ common classes plus the classes in its row; the "common" column applies to every
 Common to **every** operation (plus the two addressing families of §3.13–§3.20):
 
 - `ValidationError` (local, e.g. a bad argument)
-- `CapabilityError` (the operation is not supported by this host)
+- `CapabilityUnsupportedError` (the operation is not supported by this host)
 - `AuthError`, `PermissionError`, `RateLimitError`
 - `NotFoundError` (the repository the operation addresses does not exist)
 - `HostUnavailableError`, `NetworkError`, `TimeoutError`, `UpstreamError`
@@ -678,7 +678,7 @@ Rules:
   a line is never printed with an empty value.
 - **T3** `raw` is **never** printed in text mode. `details` is printed only for the classes where
   it is the actionable content: `ValidationError` prints one `  <field>: <message>` line per
-  field; `CapabilityError` prints `  capability: <id>`; `AmbiguousRemoteError` prints one
+  field; `CapabilityUnsupportedError` prints `  capability: <id>`; `AmbiguousRemoteError` prints one
   `  candidate: <name> (<host>, <account>)` line per candidate; `RemoteNotFoundError` prints
   `  configured: <name>` lines.
 - **T4** `hint` is a single actionable line. It exists for:
@@ -687,7 +687,7 @@ Rules:
   - `RateLimitError`: `hint: retry after 42s`
   - `RepoHostMismatchError`: `hint: run with --remote gl-main`
   - `RemoteNotFoundError` / `AmbiguousRemoteError`: `hint: run "grb remote list"`
-  - `CapabilityError`: `hint: see "grb capabilities" for what this host supports`
+  - `CapabilityUnsupportedError`: `hint: see "grb capabilities" for what this host supports`
 - **T5** `InternalError` prints `grb: internal_error: internal error in <operation>` and **no**
   stack trace. The stack goes to the log at `error` level (`05-transport.md` §9.1).
 - **T6** Nothing secret is printed: no token, no header value, no unredacted URL
@@ -712,7 +712,7 @@ Complete table. `0` is success.
 | 70 | upstream failure | `HostUnavailableError`, `NetworkError`, `UpstreamError` |
 | 75 | rate limited | `RateLimitError` |
 | 77 | authentication / authorization failure | `AuthError`, `PermissionError` |
-| 78 | unsupported capability | `CapabilityError` |
+| 78 | unsupported capability | `CapabilityUnsupportedError` |
 | 124 | timeout | `TimeoutError` |
 
 Notes:
@@ -751,7 +751,7 @@ Notes:
 | `RateLimitError` | `rate_limited` | 75 | 429 |
 | `AuthError` | `auth_failed` | 77 | 401 |
 | `PermissionError` | `permission_denied` | 77 | 403 |
-| `CapabilityError` | `unsupported_capability` | 78 | 501 |
+| `CapabilityUnsupportedError` | `unsupported_capability` | 78 | 501 |
 | `TimeoutError` | `timeout` | 124 | 504 |
 
 ---
@@ -800,7 +800,7 @@ Identical in value to §7.3's HTTP column. Rules:
 | `ConfigInvalidError` | 500 | `config_invalid` |
 | `CredentialHostMismatchError` | 500 | `credential_host_mismatch` |
 | `InternalError` | 500 | `internal_error` |
-| `CapabilityError` | 501 | `unsupported_capability` |
+| `CapabilityUnsupportedError` | 501 | `unsupported_capability` |
 | `HostUnavailableError` | 502 | `host_unavailable` |
 | `NetworkError` | 502 | `network_error` |
 | `UpstreamError` | 502 | `upstream_error` |
@@ -991,7 +991,7 @@ try {
 | `NotFoundError` | false | The resource is not there. |
 | `ValidationError` | false | Fix the input. |
 | `ConflictError` | false | Re-read the resource and decide. |
-| `CapabilityError` | false | Use a different host or operation. |
+| `CapabilityUnsupportedError` | false | Use a different host or operation. |
 | `UpstreamError` | false | Report it; the bridge cannot classify the response. |
 | `InternalError` | false | Report it; it is a bug. |
 | addressing/config classes | false | Fix the local setup. |
@@ -1020,7 +1020,7 @@ Rows are tests an implementer writes.
 | 11 | Socket `ENOTFOUND` | `NetworkError`, `retryable false` |
 | 12 | Client timeout | `TimeoutError`, `details.timeoutMs 30000`, exit 124, HTTP 504 |
 | 13 | Non-JSON body on a JSON endpoint | `UpstreamError`, `status` present, `raw` = truncated text |
-| 14 | Adapter capability check fails | `CapabilityError`, **no HTTP request recorded** |
+| 14 | Adapter capability check fails | `CapabilityUnsupportedError`, **no HTTP request recorded** |
 | 15 | Unknown remote name | `RemoteNotFoundError`, exit 64, HTTP 404, `details.configured` lists names |
 | 16 | Two remotes match a host filter | `AmbiguousRemoteError`, `details.candidates` has both |
 | 17 | Missing token env var | `CredentialNotFoundError`, exit 69, HTTP 401 |
