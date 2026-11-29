@@ -112,6 +112,19 @@ export {
 
 export type { Bridge } from './provider/bridge.js';
 
+/**
+ * The GitHub adapter (slice S6). Loading this module registers the factory with the adapter
+ * registry, so `providerFor` builds real GitHub providers; the GitLab entry stays the S5
+ * placeholder until slice S7 registers its own.
+ */
+export {
+  decodeCursor,
+  encodeCursor,
+  GitHubAdapter,
+  githubAdapterFactory,
+} from './adapters/github/index.js';
+export * from './mapping/github/index.js';
+
 // `RateLimitState` and `TransportErrorKind` are declared in the error taxonomy and re-exported by
 // the transport; the explicit export wins over the two star exports.
 export type { RateLimitState, TransportErrorKind } from './errors/index.js';
