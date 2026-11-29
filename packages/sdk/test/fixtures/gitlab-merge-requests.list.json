@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "host": "gitlab",
+  "scenario": "pullRequest.list.ok",
+  "recordedBy": "packages/sdk/test/fixtures (recorded exchange, chapter 06 §4.2)",
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/projects/acme%2Fplatform%2Fweb/merge_requests",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": "[\n  {\n    \"id\": 30001,\n    \"iid\": 7,\n    \"project_id\": 55,\n    \"title\": \"Canonical model: field-level mapping\",\n    \"description\": \"Map the host DTOs onto the canonical model.\",\n    \"state\": \"opened\",\n    \"created_at\": \"2026-06-01T10:00:00.000Z\",\n    \"updated_at\": \"2026-06-02T11:00:00.000Z\",\n    \"merged_at\": null,\n    \"closed_at\": null,\n    \"target_branch\": \"main\",\n    \"source_branch\": \"feature/canonical-model\",\n    \"upvotes\": 0,\n    \"downvotes\": 0,\n    \"author\": {\n      \"id\": 11,\n      \"username\": \"zhu181\",\n      \"name\": \"Zhu\",\n      \"state\": \"active\",\n      \"avatar_url\": null,\n      \"web_url\": \"https://gitlab.com/zhu181\"\n    },\n    \"assignees\": [],\n    \"reviewers\": [],\n    \"source_project_id\": 55,\n    \"target_project_id\": 55,\n    \"labels\": [],\n    \"draft\": false,\n    \"work_in_progress\": false,\n    \"milestone\": null,\n    \"merge_when_pipeline_succeeds\": false,\n    \"merge_status\": \"can_be_merged\",\n    \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"web_url\": \"https://gitlab.com/acme/platform/web/-/merge_requests/7\",\n    \"references\": {\n      \"short\": \"#7\",\n      \"relative\": \"!7\",\n      \"full\": \"acme/platform/web!7\"\n    }\n  },\n  {\n    \"id\": 30002,\n    \"iid\": 8,\n    \"project_id\": 55,\n    \"title\": \"Provider surface: capability discovery\",\n    \"description\": null,\n    \"state\": \"merged\",\n    \"created_at\": \"2026-05-01T09:00:00.000Z\",\n    \"updated_at\": \"2026-05-02T09:30:00.000Z\",\n    \"merged_at\": \"2026-05-02T09:30:00.000Z\",\n    \"closed_at\": \"2026-05-02T09:30:00.000Z\",\n    \"target_branch\": \"main\",\n    \"source_branch\": \"feature/provider-surface\",\n    \"author\": {\n      \"id\": 12,\n      \"username\": \"acme-dev\",\n      \"name\": \"Acme Dev\",\n      \"state\": \"active\",\n      \"avatar_url\": null,\n      \"web_url\": \"https://gitlab.com/acme-dev\"\n    },\n    \"assignees\": [],\n    \"reviewers\": [],\n    \"labels\": [],\n    \"draft\": false,\n    \"work_in_progress\": false,\n    \"milestone\": null,\n    \"merge_commit_sha\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n    \"web_url\": \"https://gitlab.com/acme/platform/web/-/merge_requests/8\",\n    \"references\": {\n      \"short\": \"#8\",\n      \"relative\": \"!8\",\n      \"full\": \"acme/platform/web!8\"\n    }\n  }\n]",
+      "bodySha256": "b9068e370bb9c289a0ae0fd31ce4b66610fa685a1db14d959283a7aef65d7c1c"
+    }
+  ]
+}
