@@ -23,8 +23,13 @@ import { sanitizeFixtureText } from './sanitize.js';
 
 interface Manifest {
   version?: number;
-  files?: Record<string, string>;
-  fixtures?: Array<{ path: string; host: string; scenario: string; sha256: string }>;
+  fixtures?: Array<{
+    path: string;
+    host: string;
+    resource: string;
+    scenario: string;
+    sha256: string;
+  }>;
 }
 
 const SECRET_PATTERNS: RegExp[] = [
@@ -58,15 +63,16 @@ function sha256(content: string): string {
 
 const manifestPath = path.join(FIXTURES_DIR, 'manifest.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest;
-const manifestFiles = manifest.files ?? {};
+const pins = new Map((manifest.fixtures ?? []).map((entry) => [entry.path, entry.sha256]));
 const fixtureFiles = listJsonFiles(FIXTURES_DIR).filter((file) => file !== manifestPath);
 
 describe('the fixture corpus', () => {
-  it('pins every fixture file in the manifest', () => {
+  it('pins every fixture file in the fixtures array of the manifest', () => {
     assert.ok(fixtureFiles.length > 0, 'the corpus must not be empty');
+    assert.ok(pins.size > 0, 'manifest.json must pin every fixture in its fixtures array');
     for (const file of fixtureFiles) {
       const relative = path.relative(FIXTURES_DIR, file).split(path.sep).join('/');
-      const expected = manifestFiles[relative];
+      const expected = pins.get(relative);
       assert.ok(expected !== undefined, `${relative} is not listed in manifest.json`);
       assert.equal(
         sha256(readFileSync(file, 'utf8')),
@@ -74,7 +80,7 @@ describe('the fixture corpus', () => {
         `${relative} does not match its hash`,
       );
     }
-    for (const relative of Object.keys(manifestFiles)) {
+    for (const relative of pins.keys()) {
       assert.ok(
         listJsonFiles(FIXTURES_DIR).includes(path.join(FIXTURES_DIR, relative)),
         `manifest.json lists ${relative}, which does not exist`,
@@ -83,11 +89,6 @@ describe('the fixture corpus', () => {
   });
 
   it('lists every fixture in the manifest of chapter 06 §4.2', () => {
-    const listed = new Set((manifest.fixtures ?? []).map((entry) => entry.path));
-    for (const file of fixtureFiles) {
-      const relative = path.relative(FIXTURES_DIR, file).split(path.sep).join('/');
-      assert.ok(listed.has(relative), `manifest.json does not list ${relative}`);
-    }
     for (const entry of manifest.fixtures ?? []) {
       const file = path.join(FIXTURES_DIR, entry.path);
       assert.equal(
@@ -95,6 +96,8 @@ describe('the fixture corpus', () => {
         entry.sha256,
         `${entry.path} does not match its hash`,
       );
+      assert.equal(entry.host, JSON.parse(readFileSync(file, 'utf8')).host);
+      assert.equal(entry.scenario, JSON.parse(readFileSync(file, 'utf8')).scenario);
     }
   });
 

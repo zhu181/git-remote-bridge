@@ -2,9 +2,10 @@
 //
 // Every fixture directory of the workspace (`packages/*/test/fixtures`) is linted; no
 // fixture file escapes the checks. The checks are:
-//   1. manifest pinning          — every fixture file is listed in the manifest of its
-//                                   fixture directory with its sha256, and every listed file
-//                                   exists with that hash;
+//   1. manifest pinning          — the `fixtures` array of chapter 06 §4.2 is the single index:
+//                                   every fixture file on disk is listed in it with its sha256
+//                                   (a file that is not listed is an orphan), and every listed
+//                                   entry points at a file that exists with that hash;
 //   2. per-body checksums        — every exchange carries a `bodySha256` that matches its body;
 //   3. secret scan               — no token-shaped or private-key-shaped strings, no real e-mail;
 //   4. sanitizer idempotency     — re-sanitizing a fixture in memory reproduces it byte-for-byte
@@ -101,26 +102,47 @@ for (const fixturesDir of fixtureDirs) {
   const isCorpus = await exists(scenariosPath);
 
   if (!(await exists(manifestPath))) {
-    failures.push(`manifest pinning: ${relativeDir} has no manifest.json`);
+    failures.push(
+      `manifest pinning: ${relativeDir} has no manifest.json — add one with ` +
+        '{"version":1,"fixtures":[{"path","host","resource","scenario","sha256","recordedAt"}]} ' +
+        'listing every .json file of the directory with its sha256; ' +
+        '`npm run fixtures:record` generates it (chapter 06 §4.2)',
+    );
     continue;
   }
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as {
     version?: number;
-    files?: Record<string, string>;
-    fixtures?: Array<Record<string, unknown>>;
+    fixtures?: Array<{ path?: string; sha256?: string } & Record<string, unknown>>;
   };
-  const manifestFiles = manifest.files ?? {};
 
   const fixtureFiles = (await listFixtureFiles(fixturesDir)).filter(
     (file) => file !== manifestPath,
   );
 
-  // 1. manifest pinning
+  // 1. manifest pinning — the `fixtures` array is the index, so there is one source of truth.
+  const pins = new Map<string, string>();
+  for (const entry of Array.isArray(manifest.fixtures) ? manifest.fixtures : []) {
+    const relative = entry.path === undefined ? undefined : String(entry.path);
+    const digest = entry.sha256 === undefined ? undefined : String(entry.sha256);
+    if (relative === undefined || digest === undefined) {
+      failures.push(
+        `manifest pinning: ${relativeDir}/manifest.json has a fixture entry without a path and a sha256`,
+      );
+      continue;
+    }
+    if (pins.has(relative)) {
+      failures.push(`manifest pinning: ${relativeDir}/manifest.json lists ${relative} twice`);
+      continue;
+    }
+    pins.set(relative, digest);
+  }
   for (const file of fixtureFiles) {
     const relative = path.relative(fixturesDir, file).split(path.sep).join('/');
-    const expected = manifestFiles[relative];
+    const expected = pins.get(relative);
     if (expected === undefined) {
-      failures.push(`manifest pinning: ${relativeDir}/${relative} is not listed in manifest.json`);
+      failures.push(
+        `manifest pinning: ${relativeDir}/${relative} is not listed in the fixtures array of manifest.json`,
+      );
       continue;
     }
     const actual = sha256(await readFile(file, 'utf8'));
@@ -130,22 +152,11 @@ for (const fixturesDir of fixtureDirs) {
       );
     }
   }
-  for (const relative of Object.keys(manifestFiles)) {
+  for (const [relative] of pins) {
     if (!(await exists(path.join(fixturesDir, relative)))) {
       failures.push(
         `manifest pinning: ${relativeDir}/manifest.json lists ${relative}, which does not exist`,
       );
-    }
-  }
-
-  // The chapter 06 §4.2 manifest of the core corpus also lists every fixture in full.
-  if (isCorpus && Array.isArray(manifest.fixtures)) {
-    const listed = new Set(manifest.fixtures.map((entry) => String(entry['path'])));
-    for (const file of fixtureFiles) {
-      const relative = path.relative(fixturesDir, file).split(path.sep).join('/');
-      if (!listed.has(relative)) {
-        failures.push(`manifest pinning: ${relativeDir}/manifest.json does not list ${relative}`);
-      }
     }
   }
 
