@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+package-lock.json
+graphify-out/
+
+# Prose owned by other slices; not reformatted by the toolchain.
+docs/
+README.md
+GLOSSARY.md
+AGENTS.md
