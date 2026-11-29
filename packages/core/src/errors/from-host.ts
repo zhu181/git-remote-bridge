@@ -96,21 +96,21 @@ export function fromHostError(input: HostErrorInput): BridgeError {
     }
     return new PermissionError(permissionMessage(input.host, undefined, input.operation), {
       ...base,
-      details: requestIdDetails ?? {},
+      ...(requestIdDetails === undefined ? {} : { details: requestIdDetails }),
     });
   }
 
   if (status === 404) {
     return new NotFoundError(notFoundMessage('resource', input.path), {
       ...base,
-      details: requestIdDetails ?? {},
+      ...(requestIdDetails === undefined ? {} : { details: requestIdDetails }),
     });
   }
 
   if (status === 409) {
     return new ConflictError(conflictMessage(), {
       ...base,
-      details: requestIdDetails ?? {},
+      ...(requestIdDetails === undefined ? {} : { details: requestIdDetails }),
     });
   }
 
@@ -141,7 +141,7 @@ export function fromHostError(input: HostErrorInput): BridgeError {
   // Every other status — other 4xx, and a 2xx whose body could not be classified (R4).
   return new UpstreamError(upstreamMessage(input.host, status), {
     ...base,
-    details: requestIdDetails ?? {},
+    ...(requestIdDetails === undefined ? {} : { details: requestIdDetails }),
   });
 }
 

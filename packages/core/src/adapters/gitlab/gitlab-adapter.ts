@@ -23,8 +23,9 @@ import {
   NotFoundError,
   ValidationError,
   fromHostError,
+  fromTransportError,
 } from '../../errors/index.js';
-import type { BridgeError } from '../../errors/index.js';
+import type { BridgeError, TransportErrorLike } from '../../errors/index.js';
 import type {
   ActorSelector,
   CommentListOptions,
@@ -149,6 +150,11 @@ export function decodeCursor(cursor: string): CursorPayload {
  */
 export function projectRef(repo: string): string {
   return /^\d+$/.test(repo) ? repo : encodeURIComponent(repo);
+}
+
+/** True for a failure the transport raised — spec chapter 05 §8. */
+function isTransportFailure(err: unknown): err is TransportErrorLike {
+  return err instanceof Error && 'kind' in err;
 }
 
 /**
@@ -422,12 +428,37 @@ export class GitLabAdapter implements Provider {
     }
   }
 
-  private async request<T>(req: HttpRequest): Promise<T> {
-    const response = await this.transport.request({
-      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
-      ...req,
-    });
+  /**
+   * Send one request and translate every failure — spec chapter 05 §8 and chapter 09 §5.
+   *
+   * The transport turns a non-2xx response into a `TransportError` once it has stopped
+   * retrying, so the structural path is the one that runs in production. Both paths end in the
+   * same table: `fromTransportError` hands a response failure to `fromHostError`, which is where
+   * chapter 09 §5's rules (a 403 by body, the host request id) live.
+   */
+  private async send(req: HttpRequest): Promise<HttpResponse> {
+    let response: HttpResponse;
+    try {
+      response = await this.transport.request({
+        ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
+        ...req,
+      });
+    } catch (err) {
+      if (isTransportFailure(err)) {
+        throw fromTransportError(err, {
+          host: 'gitlab',
+          remote: this.remote,
+          ...(req.operation === undefined ? {} : { operation: req.operation }),
+        });
+      }
+      throw err;
+    }
     if (response.status >= 400) throw this.hostError(req, response);
+    return response;
+  }
+
+  private async request<T>(req: HttpRequest): Promise<T> {
+    const response = await this.send(req);
     // A 204 (or any empty body) carries no JSON — the write succeeded, there is nothing to map.
     if (response.body.length === 0) return undefined as T;
     return response.json<T>();
@@ -657,11 +688,7 @@ export class GitLabAdapter implements Provider {
       query,
       operation: 'repos.list',
     };
-    const response = await this.transport.request({
-      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
-      ...req,
-    });
-    if (response.status >= 400) throw this.hostError(req, response);
+    const response = await this.send(req);
     const dtos = response.json<GitLabRepositoryDto[]>();
     const text = options?.query?.toLowerCase();
     const items = dtos
@@ -793,11 +820,7 @@ export class GitLabAdapter implements Provider {
       query,
       operation: 'pullRequests.list',
     };
-    const response = await this.transport.request({
-      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
-      ...req,
-    });
-    if (response.status >= 400) throw this.hostError(req, response);
+    const response = await this.send(req);
     const dtos = response.json<GitLabMergeRequestDto[]>();
     const labels = await this.labelsFor(
       repo,
@@ -1004,11 +1027,7 @@ export class GitLabAdapter implements Provider {
       query,
       operation: 'issues.list',
     };
-    const response = await this.transport.request({
-      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
-      ...req,
-    });
-    if (response.status >= 400) throw this.hostError(req, response);
+    const response = await this.send(req);
     const dtos = response.json<GitLabIssueDto[]>();
     const labels = await this.labelsFor(
       repo,
@@ -1156,11 +1175,7 @@ export class GitLabAdapter implements Provider {
       query: { per_page: page.perPage, page: page.page, sort: 'asc', order_by: 'created_at' },
       operation: 'comments.list',
     };
-    const response = await this.transport.request({
-      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
-      ...req,
-    });
-    if (response.status >= 400) throw this.hostError(req, response);
+    const response = await this.send(req);
     // A 204 (or any empty body) carries no JSON — an empty list, there is nothing to map.
     const dtos = response.body.length === 0 ? [] : response.json<GitLabNoteDto[]>();
     const raw = this.rawOptions();
@@ -1243,11 +1258,7 @@ export class GitLabAdapter implements Provider {
       query: { per_page: page.perPage, page: page.page },
       operation: 'labels.list',
     };
-    const response = await this.transport.request({
-      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
-      ...req,
-    });
-    if (response.status >= 400) throw this.hostError(req, response);
+    const response = await this.send(req);
     // A 204 (or any empty body) carries no JSON — an empty list, there is nothing to map.
     const dtos = response.body.length === 0 ? [] : response.json<GitLabLabelDto[]>();
     const index = new Map<string, Label>();

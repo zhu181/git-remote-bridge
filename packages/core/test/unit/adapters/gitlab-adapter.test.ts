@@ -477,7 +477,17 @@ test('an unmatched request fails with ENOMATCH, never the network', async () => 
   const { adapter: gitlab } = adapter([
     { method: 'GET', path: '/projects/other%2Frepo', status: 200, body: PROJECT },
   ]);
-  await assert.rejects(() => gitlab.repos.get('acme/platform'), /no recorded exchange/);
+  // The recorded transport reports the miss as a transport failure of kind 'network'; the
+  // adapter's single translation point turns it into the canonical class, so it no longer
+  // escapes raw (chapter 05 §8 / chapter 09 §4.3).
+  await assert.rejects(
+    () => gitlab.repos.get('acme/platform'),
+    (err: Error & { name?: string; details?: { code?: string } }) => {
+      assert.equal(err.name, 'NetworkError');
+      assert.equal(err.details?.code, 'ENOMATCH');
+      return true;
+    },
+  );
 });
 
 test('repositoryCapabilities reports the project flags (spec 04 §5.2)', async () => {
