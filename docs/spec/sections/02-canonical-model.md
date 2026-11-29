@@ -524,7 +524,7 @@ on both hosts).
   but they are different *types* and are never compared across types. A URI form that is
   unambiguous on both hosts is `<repo>#<number>` for issues and `<repo>!<number>` for pull
   requests; the `!` form is GitLab's own MR notation and is adopted for the CLI's
-  cross-host `--number` selector (see `09-cli.md`).
+  cross-host `--number` selector (see `07-cli.md`).
 - **GitHub `node_id` is not canonical.** It is an opaque GraphQL global id; it is carried in
   `raw` only.
 

@@ -51,7 +51,7 @@ Path conventions below: GitHub = `https://api.github.com`, GitLab = `https://<ho
 | Diff-anchored comments | `GET/POST /repos/{owner}/{repo}/pulls/{n}/comments`; replies `POST .../comments/{id}/replies`; cross-repo list `GET /repos/{owner}/{repo}/pulls/comments` | Draft: `POST /projects/:id/merge_requests/:iid/draft_notes`; published via `POST .../notes` | No in-file diff-comment resource on GitLab; only draft notes + `position` on notes |
 | Reviews | `GET/POST /repos/{owner}/{repo}/pulls/{n}/reviews`; submit `POST .../reviews/{id}/events`; `PUT/DELETE .../reviews/{id}`; dismiss `PUT .../reviews/{id}/dismissals`; GraphQL `PullRequestReview.state` = `PENDING|APPROVED|CHANGES_REQUESTED|COMMENTED|DISMISSED` | `POST /projects/:id/merge_requests/:iid/approve`; `POST .../unapprove`; `PUT .../reset_approvals`; `GET .../approvals`; `GET .../approval_state`; rules `GET/POST/PUT/DELETE /projects/:id/approval_rules`, `GET/POST /projects/:id/approvals`; group rules `GET /groups/:id/approval_rules` | GitHub = per-reviewer *states* incl. "request changes"; GitLab = approval *count* + server-side rules. GitHub has no rule engine; GitLab has no "request changes" state |
 | Reviewers | `GET/POST/DELETE /repos/{owner}/{repo}/pulls/{n}/requested_reviewers` (+ `.../requested_reviewers/rerequest`); `requested_teams` | `GET /projects/:id/merge_requests/:iid/reviewers`; `reviewer_ids` on create/update; `POST .../participants` | GitHub separates *requested* from *submitted* reviewers; GitLab merges into `reviewers` |
-| Labels | `POST/DELETE /repos/{owner}/{repo}/issues/{n}/labels`; repo label CRUD `GET/POST /repos/{owner}/{repo}/labels` | `labels` string array on `PUT .../merge_requests/:iid`; `GET/POST /api/projects/:id/labels`; `GET/POST /api/group_labels`; global `GET /api/labels` | GitLab labels are objects with `id`, `name`, `color`, `description` scoped to project/group/global — scoping must be modelled |
+| Labels | `POST/DELETE /repos/{owner}/{repo}/issues/{n}/labels`; repo label CRUD `GET/POST /repos/{owner}/{repo}/labels` | `labels` string array on `PUT .../merge_requests/:iid`; `GET/POST /projects/:id/labels`; `GET/POST /groups/:id/labels`; global `GET /labels` | GitLab labels are objects with `id`, `name`, `color`, `description` scoped to project/group/global — scoping must be modelled. GitLab carries labels as plain strings on issue/MR payloads; GitHub carries label objects |
 | Assignees | `assignees` array; `POST/DELETE .../issues/{n}/assignees`; `GET /repos/{owner}/{repo}/assignees` | `assignees` array; `assignee_ids` on write; `assignee` deprecated | — |
 | CI / status | `GET /repos/{owner}/{repo}/commits/{ref}/status` (+`/statuses`), `POST .../statuses/{sha}` (legacy commit statuses); `GET .../commits/{ref}/check-runs`, `POST /repos/{owner}/{repo}/check-runs`, `GET .../check-suites/{id}/check-runs`, `POST .../check-suites/{id}/rerequest`; Actions `GET .../actions/runs` (+ `/jobs`) | Pipelines `GET /projects/:id/pipelines`, `GET /projects/:id/merge_requests/:iid/pipelines`, `POST .../pipelines`; `head_pipeline` on the MR object; external status checks (Premium) `GET /projects/:id/merge_requests/:iid/status_checks`, `POST .../status_check_responses`, `POST .../status_checks/{id}/retry` | GitHub Checks API is a distinct required-check concept; GitLab's analogue is pipelines (+ Premium external status checks). No structural 1:1 |
 | Draft | `draft: true` on create/update; GraphQL `isDraft` | `draft: true`; legacy `work_in_progress`; title prefix `Draft:` | Equivalent concept, different field names |
@@ -71,10 +71,10 @@ Path conventions below: GitHub = `https://api.github.com`, GitLab = `https://<ho
 | Update | `PATCH /repos/{owner}/{repo}/issues/{issue_number}` (`title`, `body`, `state`, `state_reason`, `labels`, `assignees`, `milestone`) | `PUT /projects/:id/issues/:iid` (`title`, `description`, `state_event`, `labels`, `assignee_ids`, `milestone_id`, `due_date`, `confidential`, `discussion_locked`, `weight`) | — |
 | Close / reopen | `state=closed` / `state=open` + `state_reason` (`completed`, `not_planned`, `reopened`, `duplicate`) | `state_event=close` / `state_event=reopen`; `closed_at` | GitHub has a reason taxonomy; GitLab has none |
 | Comments | `GET/POST /repos/{owner}/{repo}/issues/{n}/comments` | `GET/POST /projects/:id/issues/:iid/notes`; threaded `.../discussions` | See §4 |
-| Labels | `POST/DELETE /repos/{owner}/{repo}/issues/{n}/labels`; repo label CRUD `/repos/{owner}/{repo}/labels` | `labels` array on write; `GET/POST /api/projects/:id/labels`, `GET/POST /api/group_labels`, `GET /api/labels` | GitLab labels are addressable objects with ids; GitHub labels are repo-scoped |
+| Labels | `POST/DELETE /repos/{owner}/{repo}/issues/{n}/labels`; repo label CRUD `/repos/{owner}/{repo}/labels` | `labels` array on write; `GET/POST /projects/:id/labels`, `GET/POST /groups/:id/labels`, `GET /labels` | GitLab labels are addressable objects with ids; GitHub labels are repo-scoped. **Envelope differs**: GitHub issue/PR payloads carry label *objects* (`{id,name,color,description}`) and address labels by *name* (`/labels/{name}`); GitLab carries labels as plain *strings* and addresses them by numeric *id*. GitLab colors are `#`-prefixed, GitHub's are bare 6-hex. GitLab adds `promote`, `subscribe`/`unsubscribe`, `include_ancestor_groups` (default `true`) and `archived` (flag 18.3, GA 18.10); GitHub has `archived_at`/`archived_by` |
 | Assignees | `assignees` array; `POST/DELETE .../issues/{n}/assignees`; `GET /repos/{owner}/{repo}/assignees` | `assignees` array; `assignee_ids`; `assignee` deprecated | — |
-| Milestones | `GET/POST /repos/{owner}/{repo}/milestones`; `PUT/DELETE .../milestones/{number}`; `milestone` on issue | `GET/POST /api/milestones`, `GET/POST /api/group_milestones`; `milestone_id` | GitLab milestones are group- or project-level objects with `iid` |
-| Cross-references | `GET /repos/{owner}/{repo}/issues/{n}/timeline`; GraphQL `Issue.closingIssuesReferences`, `Issue.closedByPullRequestsReferences`, `Issue.relatedPullRequests` | `GET /projects/:id/issues/:iid/related_merge_requests`; `GET .../closed_by`; `GET /projects/:id/issues/:iid/closed_by`; `GET /api/issue_links` | GitHub: "PR closes issue" is a first-class relation; GitLab: related + closed-by lists |
+| Milestones | `GET/POST /repos/{owner}/{repo}/milestones`; `PUT/DELETE .../milestones/{number}`; `milestone` on issue | `GET/POST /projects/:id/milestones` (+ `/:milestone_id`, `/issues`, `/merge_requests`, `/promote`, `/burndown_events`); group milestones at `GET/POST /groups/:id/milestones`; `milestone_id` on issue/MR | GitLab milestones are project- or group-scoped objects with `iid`; the instance-wide `/api/milestones` and `/api/group_milestones` paths do not exist in GitLab v4 |
+| Cross-references | `GET /repos/{owner}/{repo}/issues/{n}/timeline`; GraphQL `Issue.closingIssuesReferences`, `Issue.closedByPullRequestsReferences`, `Issue.relatedPullRequests` | `GET /projects/:id/issues/:iid/related_merge_requests`; `GET .../closed_by`; `GET /projects/:id/issues/:iid/closed_by`; instance-wide `GET /issue_links` | GitHub: "PR closes issue" is a first-class relation; GitLab: related + closed-by lists |
 | Types / hierarchy | `issue_type` (`IssueType`), `parent`, `subIssues`, `sub_issues_summary`, `issue_field_values`; REST `GET/POST/DELETE .../issues/{n}/sub_issues`, `.../relates_to`, `.../dependencies/blocked_by` | `issue_type` ∈ {`issue`, `task`, `incident`, `test_case`}, `epic_id`, `iteration_id` (Premium), `weight`, `health_status` (Ultimate), `severity` | Different taxonomies: GitHub = IssueType + sub-issue graph; GitLab = work-item types + separate Epics resource + iterations |
 | Numbering space | Issues **and** PRs share one per-repo counter; a PR *is* an issue (issue payload has `pull_request`) | Issues and MRs have **separate** counters; an MR is never an issue. UI refs: `#iid` vs `!iid` | Structural: GitHub `#123` may be an issue or a PR → bridge must carry a resource-type discriminator |
 | Cross-project view | Not available | `GET /issues` (Premium for full scope; `scope=all` may 400 on GitLab.com) | — |
@@ -101,11 +101,11 @@ Path conventions below: GitHub = `https://api.github.com`, GitLab = `https://<ho
 
 | Aspect | GitHub | GitLab | Gap |
 |---|---|---|---|
-| Token kinds | Classic PAT, fine-grained PAT, OAuth App access token, GitHub App installation token, GitHub App user token, `GITHUB_TOKEN` (Actions), OAuth client id/secret | PAT, project access token, group access token, instance/group/project "application" access token (`/api/applications/`), OAuth 2.0 token, CI/CD job token, deploy token, impersonation token, service account, runner tokens | GitLab has more token kinds; GitHub's project-scoped analogue is the GitHub App installation token |
+| Token kinds | Classic PAT, fine-grained PAT, OAuth App access token, GitHub App installation token, GitHub App user token, `GITHUB_TOKEN` (Actions), OAuth client id/secret | PAT, project access token, group access token, instance/group/project "application" access token (`/applications/`), OAuth 2.0 token, CI/CD job token, deploy token, impersonation token, service account, runner tokens | GitLab has more token kinds; GitHub's project-scoped analogue is the GitHub App installation token |
 | Header | `Authorization: Bearer <token>` (or `token <token>`); app credentials via Basic auth on `POST /applications/{client_id}/token` | `PRIVATE-TOKEN: <token>`, `Authorization: Bearer <token>`, or `?private_token=` query param | Different header conventions; GitLab's query-param form is a leak risk |
 | Classic scopes | `repo` (with sub-scopes `repo:status`, `repo_deployment`, `public_repo`, `repo:invite`, `security_events`), `read:org`/`write:org`/`admin:org`, `admin:repo_hook`/`write:repo_hook`/`read:repo_hook`, `admin:org_hook`, `gist`, `workflow`, `notifications`, `user`, `delete_repo`, `project`, `admin:public_key`; scopes introspected via `X-OAuth-Scopes` / `X-Accepted-OAuth-Scopes` response headers | PAT scopes: `api`, `read_api`, `read_user`, `read_repository`, `write_repository`, `create_runner`, `manage_runner`, `ai_features`, `k8s_proxy`, `self_rotate`, `manage_terraform_state` | GitHub scopes are resource-oriented and hierarchical; GitLab scopes are verb-oriented and pair with **roles** |
 | Fine-grained permissions | Repository permissions: `administration`, `actions`, `attestations`, `contents`, `deployments`, `environments`, `issues`, `metadata`, `pull_requests`, `repository_hooks`, `secret_scanning_alerts`, `security_events`, `statuses`, `workflows`, `pages`, `custom properties` (`repository_custom_properties`), `dependabot alerts` (`vulnerability_alerts`), `repository_advisories`, `secrets`, `variables`, `repository_creation`. Organization: `members`, `organization_hooks`, `organization_projects`, `organization_administration`, `organization_custom_org_roles`, `organization_secrets`, `organization_agents`… User: `emails`, `followers`, `gists`, `keys`, `profile`, `starring`, `watching`, `blocking`, `interaction_limits`, `private_repository_invitations`, `issue_types`, `issue_fields`. No `discussions` permission appears on the current page | No per-endpoint permission model; authorization = PAT scope **and** role (`access_level`) **and** project/group membership | GitHub = resource × verb matrix; GitLab = scope × role. Bridge must map an "intent" to both shapes |
-| Apps | GitHub App: permission set + installation (repos/orgs/users); installation access token; app-wide webhooks; `GET /user/installations`, `GET /user/installations/{id}/repositories` | "Applications" (`/api/applications/`), project/group access tokens (bot users), service accounts | GitLab's "app" concept is much weaker than a GitHub App |
+| Apps | GitHub App: permission set + installation (repos/orgs/users); installation access token; app-wide webhooks; `GET /user/installations`, `GET /user/installations/{id}/repositories` | “Applications” (`/applications/`), project/group access tokens (bot users), service accounts | GitLab's "app" concept is much weaker than a GitHub App |
 | OAuth | OAuth Apps (authorization code flow); scopes shown on the consent screen | OAuth 2.0 authorization code flow **with PKCE**; exact redirect-URI match; confidential and public apps | GitLab supports PKCE; GitHub OAuth App PKCE support — **UNVERIFIED** |
 | Token lifetime / expiry | PATs can expire; org PAT management via `POST /user/personal-access-token-requests`, `/orgs/{org}/personal-access-tokens`; expiry introspection API surface — **UNVERIFIED** | PATs have `expires_at`; GitLab.com enforces a max lifetime (expiry default setting, 365 days — **UNVERIFIED** exact default); non-expiring allowed on Self-Managed | — |
 | SAML SSO | Classic PATs need explicit authorization: `403` + `X-GitHub-SSO` header containing an authorize URL; partial results reported via `X-GitHub-SSO: partial-results; organizations=…` | Premium feature; not covered by the pages read here | — |
@@ -183,3 +183,53 @@ The repo already contains a canonical model and provider interface. The factual 
 - `docs/spec/sections/04-provider-interface.md` — Provider interface (4), repositories (4.1), pull requests (4.2), issues (4.3), comments (4.4), labels (4.5), capability model (5), capability matrix v1 GitHub vs GitLab (6), field-level unrepresentable fields (6.1), canonical -> host write mapping (7.1-7.2). §1-§8 of this brief feed 4.x, 5.x, 6 and 7.2.
 - `docs/spec/sections/07-cli.md` (4.4 pagination flags) — relevant to §6.
 - `docs/spec/sections/09-errors.md` — relevant to §8 (error normalization); note the file is currently modified in the working tree (pre-existing, not touched by this research).
+
+---
+
+## 9. Second pass — additional verified host gaps
+
+A second research pass (GitHub OpenAPI `2026-03-10` + GitLab v4 docs) compared against §1–§8 of
+this brief and surfaced the following gaps that the earlier sections do not cover. These are
+verified against primary documentation.
+
+1. **Milestone scoping (correction).** GitLab milestones are **project-scoped** at
+   `GET/POST /projects/:id/milestones` (plus `/:milestone_id`, `/issues`, `/merge_requests`,
+   `/promote`, `/burndown_events`) and **group-scoped** at `GET/POST /groups/:id/milestones`.
+   The instance-wide `/api/milestones` and `/api/group_milestones` paths do not exist in GitLab v4.
+2. **Label envelope.** GitLab issue/MR payloads carry labels as plain **string names**; GitHub
+   carries label **objects**. GitLab colors are `#`-prefixed; GitHub's are bare 6-hex. GitHub
+   addresses labels by **name** (`/labels/{name}`), GitLab by numeric **id**. GitLab adds
+   `promote`, `subscribe`/`unsubscribe`, `include_ancestor_groups` (default `true`) and
+   `archived` (flag 18.3, GA 18.10); GitHub has `archived_at`/`archived_by`.
+3. **Issue locking.** GitHub has `PUT/DELETE /repos/{owner}/{repo}/issues/{n}/lock` with a
+   `lock_reason` enum (`off-topic`, `too heated`, `resolved`, `spam`) and `active_lock_reason`.
+   GitLab has only a `discussion_locked` boolean — no lock endpoint.
+4. **Watching / subscription.** GitHub subscribes at repository level
+   (`PUT/DELETE /repos/{owner}/{repo}/subscription`, `/user/subscriptions`). GitLab exposes
+   per-resource `subscribed` booleans plus `POST .../subscribe` / `.../unsubscribe`.
+5. **GitLab-only concepts with no GitHub counterpart.** Issue clone
+   (`POST /projects/:id/issues/:iid/clone`), time tracking (`time_stats`, `add_spent_time`),
+   `_links.closed_as_duplicate_of`, project `custom_attributes`, and the MR→issue direction
+   `GET /projects/:id/merge_requests/:iid/related_issues` (the earlier section lists only the
+   issue→MR direction).
+6. **Issue type modelling.** GitHub's `type` is an org-level **IssueType object**
+   (`id`, `node_id`, `name`, `color`; `GET/POST/DELETE /orgs/{org}/issue-types`,
+   `/user/issue-types`). GitLab's `type` is the literal string `ISSUE`, with `issue_type` as a flat
+   enum and `severity` as a separate field.
+7. **List/filter semantics.** GitLab supports `not[...]` negation, `labels=Any|None`,
+   `milestone_id=Upcoming|Started`, `my_reaction_emoji`, `iids[]`, `non_archived` and a rich
+   `order_by`. GitHub has none of these.
+8. **Write asymmetries.** GitHub `PATCH .../pulls/{n}` **cannot** set `labels`, `assignees` or
+   `reviewers` (those go through the issue endpoints); it offers an atomic
+   `PUT .../issues/{n}/labels` replace-all; and it can create a PR and its issue in one `POST`
+   (body parameter `issue`). GitLab instead exposes `labels`, `add_labels` and `remove_labels` on
+   the issue/MR `PUT`, and has no combined create.
+9. **Branch protection.** GitHub's `required_approving_review_count`, `dismiss_stale_reviews`,
+   `required_conversation_resolution` and `strict` have no single GitLab counterpart — they are
+   split across `only_allow_merge_if_all_discussions_are_resolved`, `reset_approvals` and
+   approval rules.
+10. **GitLab payload fields with no GitHub analogue.** `imported`/`imported_from`,
+    `merge_requests_count`, `upvotes`/`downvotes`, `user_notes_count`, `squash_commit_sha`,
+    `has_conflicts`, `blocking_discussions_resolved`, `merge_user` (`merged_by` deprecated in
+    14.7), and `author.bot` (19.5). Deprecation timelines also differ (`merge_status` 15.6,
+    `approvals_before_merge` 16.0, `wip` → `draft` 19.0).

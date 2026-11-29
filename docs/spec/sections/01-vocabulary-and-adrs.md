@@ -328,9 +328,9 @@ records. The coordinator accepts, amends, or rejects each one; accepted ones bec
 
 ## 3. Assumptions made
 
-1. The canonical type for a Repository is spelled `Repository` in code, with `Repo` accepted as an
-   abbreviation only in prose and CLI output headers — this does not contradict the shared
-   context's shorthand "Repo".
+1. The canonical **code** type for a Repository is spelled `Repo` (`02-canonical-model.md` §2.7);
+   the prose term is "Repository", and `Repository` is *not* a type name in v1. The shared
+   context's shorthand "Repo" and the canonical model agree.
 2. Canonical model names use singular PascalCase (`PullRequest`, `Comment`, `Label`); the CLI uses
    kebab-case nouns (`pull-request`), consistent with the CLI-noun rule in §1.3.
 3. The canonical `State` vocabulary is `open` | `closed` for Issue and Pull Request, plus `merged`
