@@ -7,7 +7,7 @@ import type { CreateLabelInput, UpdateLabelInput } from '@git-remote-bridge/core
 import { serializePage } from '../serialize.js';
 import { bodyOf, cursorOf, limitOf, stringMember } from './params.js';
 import { repoRef } from './repos.js';
-import type { RequestContext, RouteDefinition, RouteResult } from './types.js';
+import type { LabelListOptions, RequestContext, RouteDefinition, RouteResult } from './types.js';
 
 /** The Provider of the request — the routes always need one. */
 function providerOf(ctx: RequestContext) {
@@ -21,17 +21,36 @@ function labelOf(ctx: RequestContext): string {
   return ctx.params['label'] ?? '';
 }
 
+/**
+ * The pagination options of a label list — chapter 08 §6.2.
+ *
+ * The Provider's `labels.list` takes them (amendment 33); when the request carries neither,
+ * the options object is omitted entirely and the Provider keeps its own defaults.
+ */
+function listOptionsOf(ctx: RequestContext): LabelListOptions | undefined {
+  const limit = limitOf(ctx.query);
+  const cursor = cursorOf(ctx.query);
+  if (limit === undefined && cursor === undefined) return undefined;
+  return {
+    ...(limit === undefined ? {} : { limit }),
+    ...(cursor === undefined ? {} : { cursor }),
+  };
+}
+
 /** `GET /v1/repos/{owner}/{repo}/labels` — chapter 08 §7.6 row 1. */
 export const listLabelsRoute: RouteDefinition = {
   method: 'GET',
   path: '/v1/repos/{owner}/{repo}/labels',
   operation: 'labels.list',
   handler: async (ctx): Promise<RouteResult> => {
-    // `limit` and `cursor` are accepted and validated (chapter 08 §6.2); the Provider's
-    // `labels.list` takes no pagination options, so they cannot be forwarded.
-    limitOf(ctx.query);
-    cursorOf(ctx.query);
-    const page = await providerOf(ctx).labels.list(repoRef(ctx));
+    // `limit` and `cursor` are accepted and validated (chapter 08 §6.2) and forwarded to the
+    // Provider (amendment 33).
+    const options = listOptionsOf(ctx);
+    const provider = providerOf(ctx);
+    const page =
+      options === undefined
+        ? await provider.labels.list(repoRef(ctx))
+        : await provider.labels.list(repoRef(ctx), options);
     return { status: 200, body: serializePage(page) };
   },
 };
