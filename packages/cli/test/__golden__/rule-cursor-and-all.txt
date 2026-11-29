@@ -1,0 +1,6 @@
+exit 2
+
+grb: invalid_input: --cursor and --all cannot be used together
+  retryable: no
+  cursor: --cursor cannot be combined with --all
+  all: --all cannot be combined with --cursor

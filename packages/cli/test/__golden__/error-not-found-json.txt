@@ -1,0 +1,16 @@
+{
+  "error": {
+    "code": "not_found",
+    "class": "NotFoundError",
+    "message": "pull request 12 not found on github",
+    "retryable": false,
+    "host": "github",
+    "remote": "gh-main",
+    "operation": "pullRequests.get",
+    "status": 404,
+    "details": {
+      "resource": "pull_request",
+      "uid": "zhu181/git-remote-bridge!12"
+    }
+  }
+}

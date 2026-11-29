@@ -1,0 +1,6 @@
+grb: host_unavailable: github is not reachable
+  host: github
+  remote: gh-main
+  operation: repos.get
+  status: 502
+  retryable: yes

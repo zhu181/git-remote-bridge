@@ -1,0 +1,15 @@
+{
+  "error": {
+    "code": "auth_failed",
+    "class": "AuthError",
+    "message": "the credential was rejected",
+    "retryable": false,
+    "host": "github",
+    "remote": "gh-main",
+    "operation": "repos.get",
+    "status": 401,
+    "details": {
+      "credentialSource": "env:GITHUB_TOKEN"
+    }
+  }
+}

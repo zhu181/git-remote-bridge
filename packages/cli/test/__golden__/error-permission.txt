@@ -1,0 +1,7 @@
+grb: permission_denied: the credential may not delete repositories
+  host: github
+  remote: gh-main
+  operation: repos.delete
+  status: 403
+  retryable: no
+  hint: the credential lacks write access to this resource

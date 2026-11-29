@@ -1,0 +1,13 @@
+exit 69
+{
+  "error": {
+    "code": "config_invalid",
+    "class": "ConfigInvalidError",
+    "message": "the config file is not valid JSON: <config>",
+    "retryable": false,
+    "details": {
+      "path": "<config>",
+      "reason": "the file is not valid JSON"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "error": {
+    "code": "unsupported_capability",
+    "class": "CapabilityUnsupportedError",
+    "message": "gitlab does not support issues.transfer",
+    "retryable": false,
+    "host": "gitlab",
+    "remote": "gl-main",
+    "operation": "issues.transfer",
+    "details": {},
+    "capability": "issues.transfer",
+    "capabilityReason": "unsupported",
+    "capabilityScope": "host"
+  }
+}

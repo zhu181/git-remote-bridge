@@ -1,0 +1,41 @@
+{
+  "id": "R_1",
+  "uid": "R_1",
+  "host": "github",
+  "name": "git-remote-bridge",
+  "fullName": "zhu181/git-remote-bridge",
+  "owner": {
+    "id": "1",
+    "uid": "U_1",
+    "login": "zhu181",
+    "name": "Leo",
+    "avatarUrl": null,
+    "kind": "user",
+    "url": "https://github.com/zhu181"
+  },
+  "description": "A bridge between git hosting services",
+  "visibility": "public",
+  "defaultBranch": "main",
+  "isFork": false,
+  "isArchived": false,
+  "isDisabled": false,
+  "isTemplate": false,
+  "url": "https://github.com/zhu181/git-remote-bridge",
+  "homepage": null,
+  "cloneUrl": "https://github.com/zhu181/git-remote-bridge.git",
+  "sshUrl": "git@github.com:zhu181/git-remote-bridge.git",
+  "language": "TypeScript",
+  "topics": [
+    "git",
+    "bridge"
+  ],
+  "stars": 42,
+  "forks": 3,
+  "watchers": null,
+  "openIssues": 5,
+  "license": null,
+  "createdAt": "2026-01-02T03:04:05Z",
+  "updatedAt": "2026-02-03T04:05:06Z",
+  "pushedAt": "2026-02-03T04:05:06Z",
+  "defaultBranchProtected": null
+}

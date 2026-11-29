@@ -1,0 +1,6 @@
+grb: rate_limited: the rate limit is exhausted
+  host: github
+  remote: gh-main
+  operation: repos.list
+  status: 403
+  retryable: yes

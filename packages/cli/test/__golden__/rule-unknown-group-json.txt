@@ -1,0 +1,14 @@
+exit 2
+{
+  "error": {
+    "code": "invalid_input",
+    "class": "ValidationError",
+    "message": "unknown command 'nope'",
+    "retryable": false,
+    "details": {
+      "fields": {
+        "command": "unknown command 'nope'"
+      }
+    }
+  }
+}

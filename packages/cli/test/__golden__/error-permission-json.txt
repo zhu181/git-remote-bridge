@@ -1,0 +1,15 @@
+{
+  "error": {
+    "code": "permission_denied",
+    "class": "PermissionError",
+    "message": "the credential may not delete repositories",
+    "retryable": false,
+    "host": "github",
+    "remote": "gh-main",
+    "operation": "repos.delete",
+    "status": 403,
+    "details": {
+      "requiredPermission": "admin"
+    }
+  }
+}

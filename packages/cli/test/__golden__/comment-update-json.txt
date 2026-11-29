@@ -1,0 +1,33 @@
+{
+  "id": "C_1",
+  "uid": "C_1",
+  "host": "github",
+  "repo": {
+    "host": "github",
+    "id": "R_1",
+    "uid": "R_1",
+    "fullName": "zhu181/git-remote-bridge",
+    "url": "https://github.com/zhu181/git-remote-bridge"
+  },
+  "parent": {
+    "kind": "issue",
+    "number": 7,
+    "uid": "I_1"
+  },
+  "author": {
+    "id": "1",
+    "uid": "U_1",
+    "login": "zhu181",
+    "name": "Leo",
+    "avatarUrl": null,
+    "kind": "user",
+    "url": "https://github.com/zhu181"
+  },
+  "body": "A new comment",
+  "createdAt": "2026-02-02T12:00:00Z",
+  "updatedAt": "2026-02-04T09:00:00Z",
+  "url": "https://github.com/zhu181/git-remote-bridge/issues/7#issuecomment-1",
+  "isSystem": false,
+  "isInternal": false,
+  "inReplyToId": null
+}

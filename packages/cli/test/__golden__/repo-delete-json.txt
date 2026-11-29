@@ -1,0 +1,6 @@
+{
+  "deleted": {
+    "repo": "zhu181/git-remote-bridge",
+    "host": "github"
+  }
+}

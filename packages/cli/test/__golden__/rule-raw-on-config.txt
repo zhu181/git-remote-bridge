@@ -1,0 +1,5 @@
+exit 2
+
+grb: invalid_input: --raw does not apply to config commands
+  retryable: no
+  raw: --raw does not apply to config commands

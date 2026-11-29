@@ -1,0 +1,6 @@
+exit 2
+
+grb: invalid_input: label delete is a destructive operation
+  retryable: no
+  yes: --yes is required
+  hint: destructive operation: re-run with --yes to confirm

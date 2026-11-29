@@ -1,0 +1,7 @@
+{
+  "removed": {
+    "name": "gl-main",
+    "host": "gitlab",
+    "account": "zhu181"
+  }
+}

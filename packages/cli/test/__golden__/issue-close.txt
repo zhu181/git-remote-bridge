@@ -1,0 +1,20 @@
+closed issue #7 zhu181/git-remote-bridge#7
+
+number          7
+title           The CLI does not print the token
+state           closed
+stateReason     completed
+author          zhu181
+assignees       zhu181
+labels          bug
+milestone       -
+dueOn           -
+isInternal      -
+createdAt       2026-02-01T10:00:00Z
+updatedAt       2026-02-02T11:00:00Z
+closedAt        2026-02-03T00:00:00Z
+closedBy        -
+commentsCount   1
+locked          no
+url             https://github.com/zhu181/git-remote-bridge/issues/7
+uid             I_1

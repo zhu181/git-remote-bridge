@@ -1,0 +1,5 @@
+exit 77
+warning: --token places the credential in your shell history; prefer --token-env
+grb: auth_failed: the host refused <redacted>
+  retryable: no
+  hint: check the token for this host

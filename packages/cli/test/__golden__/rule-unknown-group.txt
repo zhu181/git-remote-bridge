@@ -1,0 +1,5 @@
+exit 2
+grb: invalid_input: unknown command 'nope'
+  retryable: no
+  command: unknown command 'nope'
+  hint: usage: grb [global flags] <group> <command> [args] [flags]

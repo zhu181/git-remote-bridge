@@ -1,0 +1,3 @@
+{
+  "defaultRemote": "gh-main"
+}

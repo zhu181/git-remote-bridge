@@ -1,0 +1,5 @@
+exit 2
+grb: invalid_input: --remote and --host cannot be used together
+  retryable: no
+  remote: --remote cannot be combined with --host
+  host: --host cannot be combined with --remote

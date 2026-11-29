@@ -1,0 +1,6 @@
+grb: not_found: pull request 12 not found on github
+  host: github
+  remote: gh-main
+  operation: pullRequests.get
+  status: 404
+  retryable: no

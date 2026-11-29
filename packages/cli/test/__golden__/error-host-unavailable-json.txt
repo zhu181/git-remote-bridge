@@ -1,0 +1,15 @@
+{
+  "error": {
+    "code": "host_unavailable",
+    "class": "HostUnavailableError",
+    "message": "github is not reachable",
+    "retryable": true,
+    "host": "github",
+    "remote": "gh-main",
+    "operation": "repos.get",
+    "status": 502,
+    "details": {
+      "attempts": 2
+    }
+  }
+}

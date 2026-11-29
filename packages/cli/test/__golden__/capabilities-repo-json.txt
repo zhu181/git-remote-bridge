@@ -1,0 +1,31 @@
+{
+  "host": "github",
+  "features": {
+    "repos.list": {
+      "support": "supported",
+      "whenUnsupported": "error"
+    },
+    "repos.get": {
+      "support": "supported",
+      "whenUnsupported": "error"
+    }
+  },
+  "repository": {
+    "host": "github",
+    "repo": "zhu181/git-remote-bridge",
+    "features": {
+      "issues": true,
+      "pullRequests": true,
+      "labels": true,
+      "milestones": true,
+      "discussions": false,
+      "wiki": false
+    },
+    "unavailable": [
+      {
+        "feature": "discussions",
+        "reason": "not enabled"
+      }
+    ]
+  }
+}

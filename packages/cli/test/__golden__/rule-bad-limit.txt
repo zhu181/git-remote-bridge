@@ -1,0 +1,4 @@
+exit 2
+grb: invalid_input: --limit must be at least 1
+  retryable: no
+  limit: --limit must be at least 1

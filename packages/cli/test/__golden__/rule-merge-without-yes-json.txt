@@ -1,0 +1,14 @@
+exit 2
+{
+  "error": {
+    "code": "invalid_input",
+    "class": "ValidationError",
+    "message": "pull-request merge is a destructive operation",
+    "retryable": false,
+    "details": {
+      "fields": {
+        "yes": "--yes is required"
+      }
+    }
+  }
+}

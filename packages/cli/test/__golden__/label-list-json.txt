@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "id": "L_1",
+      "uid": "L_1",
+      "name": "bug",
+      "color": "d73a4a",
+      "description": "Something is not working",
+      "default": false
+    }
+  ],
+  "cursor": null
+}

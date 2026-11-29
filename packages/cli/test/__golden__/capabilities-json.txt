@@ -1,0 +1,13 @@
+{
+  "host": "github",
+  "features": {
+    "repos.list": {
+      "support": "supported",
+      "whenUnsupported": "error"
+    },
+    "repos.get": {
+      "support": "supported",
+      "whenUnsupported": "error"
+    }
+  }
+}

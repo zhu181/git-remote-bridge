@@ -1,0 +1,74 @@
+{
+  "items": [
+    {
+      "id": "PR_1",
+      "uid": "PR_1",
+      "host": "github",
+      "repo": {
+        "host": "github",
+        "id": "R_1",
+        "uid": "R_1",
+        "fullName": "zhu181/git-remote-bridge",
+        "url": "https://github.com/zhu181/git-remote-bridge"
+      },
+      "number": 12,
+      "title": "Add the CLI",
+      "body": "The CLI slice.",
+      "state": "open",
+      "isDraft": false,
+      "author": {
+        "id": "1",
+        "uid": "U_1",
+        "login": "zhu181",
+        "name": "Leo",
+        "avatarUrl": null,
+        "kind": "user",
+        "url": "https://github.com/zhu181"
+      },
+      "assignees": [
+        {
+          "id": "1",
+          "uid": "U_1",
+          "login": "zhu181",
+          "name": "Leo",
+          "avatarUrl": null,
+          "kind": "user",
+          "url": "https://github.com/zhu181"
+        }
+      ],
+      "reviewers": [],
+      "labels": [
+        {
+          "id": "L_1",
+          "uid": "L_1",
+          "name": "bug",
+          "color": "d73a4a",
+          "description": "Something is not working",
+          "default": false
+        }
+      ],
+      "milestone": null,
+      "sourceRef": "feature/cli",
+      "sourceSha": "a1b2c3d",
+      "sourceRepo": {
+        "host": "github",
+        "id": "R_1",
+        "uid": "R_1",
+        "fullName": "zhu181/git-remote-bridge",
+        "url": "https://github.com/zhu181/git-remote-bridge"
+      },
+      "targetRef": "main",
+      "targetSha": "e4f5a6b",
+      "createdAt": "2026-02-01T10:00:00Z",
+      "updatedAt": "2026-02-02T11:00:00Z",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommitSha": null,
+      "url": "https://github.com/zhu181/git-remote-bridge/pull/12",
+      "commentsCount": 2,
+      "locked": false
+    }
+  ],
+  "cursor": null
+}

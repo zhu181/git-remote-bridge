@@ -1,0 +1,2 @@
+NUMBER  STATE  TITLE        AUTHOR  SOURCE       TARGET  LABELS  UPDATED
+12      open   Add the CLI  zhu181  feature/cli  main    bug     2026-02-02

@@ -1,0 +1,6 @@
+{
+  "deleted": {
+    "id": "C_1",
+    "host": "github"
+  }
+}

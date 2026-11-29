@@ -1,0 +1,7 @@
+grb: auth_failed: the credential was rejected
+  host: github
+  remote: gh-main
+  operation: repos.get
+  status: 401
+  retryable: no
+  hint: check the token for remote "gh-main" (env:GITHUB_TOKEN)

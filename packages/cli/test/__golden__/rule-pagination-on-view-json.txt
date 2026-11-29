@@ -1,0 +1,14 @@
+exit 2
+{
+  "error": {
+    "code": "invalid_input",
+    "class": "ValidationError",
+    "message": "--limit applies to list commands only",
+    "retryable": false,
+    "details": {
+      "fields": {
+        "limit": "--limit applies to list commands only"
+      }
+    }
+  }
+}

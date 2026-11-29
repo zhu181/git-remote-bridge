@@ -1,0 +1,20 @@
+created issue #7 zhu181/git-remote-bridge#7
+
+number          7
+title           A bug
+state           open
+stateReason     -
+author          zhu181
+assignees
+labels
+milestone       -
+dueOn           -
+isInternal      -
+createdAt       2026-02-04T09:00:00Z
+updatedAt       2026-02-02T11:00:00Z
+closedAt        -
+closedBy        -
+commentsCount   1
+locked          no
+url             https://github.com/zhu181/git-remote-bridge/issues/7
+uid             I_1

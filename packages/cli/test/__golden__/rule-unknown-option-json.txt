@@ -1,0 +1,9 @@
+exit 2
+{
+  "error": {
+    "code": "invalid_input",
+    "class": "ValidationError",
+    "message": "unknown option '--nope'",
+    "retryable": false
+  }
+}

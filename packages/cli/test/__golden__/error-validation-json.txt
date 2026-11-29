@@ -1,0 +1,13 @@
+{
+  "error": {
+    "code": "invalid_input",
+    "class": "ValidationError",
+    "message": "--limit must be at least 1",
+    "retryable": false,
+    "details": {
+      "fields": {
+        "limit": "--limit must be at least 1"
+      }
+    }
+  }
+}

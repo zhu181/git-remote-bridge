@@ -1,0 +1,22 @@
+{
+  "error": {
+    "code": "remote_ambiguous",
+    "class": "AmbiguousRemoteError",
+    "message": "several remotes use host 'github'",
+    "retryable": false,
+    "details": {
+      "candidates": [
+        {
+          "name": "gh-main",
+          "host": "github",
+          "account": "zhu181"
+        },
+        {
+          "name": "gh-other",
+          "host": "github",
+          "account": "other"
+        }
+      ]
+    }
+  }
+}

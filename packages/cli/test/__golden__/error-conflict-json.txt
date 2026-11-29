@@ -1,0 +1,15 @@
+{
+  "error": {
+    "code": "conflict",
+    "class": "ConflictError",
+    "message": "label bug already exists",
+    "retryable": false,
+    "host": "github",
+    "remote": "gh-main",
+    "operation": "labels.create",
+    "status": 422,
+    "details": {
+      "reason": "a label named bug already exists"
+    }
+  }
+}

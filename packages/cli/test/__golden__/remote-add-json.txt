@@ -1,0 +1,8 @@
+{
+  "added": {
+    "name": "gh-new",
+    "host": "github",
+    "account": "zhu181",
+    "credentialSource": "env:GITHUB_TOKEN"
+  }
+}

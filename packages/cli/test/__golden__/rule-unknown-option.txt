@@ -1,0 +1,4 @@
+exit 2
+grb: invalid_input: unknown option '--nope'
+  retryable: no
+  hint: usage: grb repo list [flags]
