@@ -13,7 +13,7 @@
   "scripts": {
     "build": "tsc -b tsconfig.json",
     "build:clean": "tsc -b tsconfig.json --clean",
-    "typecheck": "tsc -b tsconfig.json",
+    "typecheck": "tsc -b tsconfig.json && tsc -p tsconfig.test.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
