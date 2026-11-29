@@ -477,13 +477,14 @@ test('an unmatched request fails with ENOMATCH, never the network', async () => 
   const { adapter: gitlab } = adapter([
     { method: 'GET', path: '/projects/other%2Frepo', status: 200, body: PROJECT },
   ]);
-  // The recorded transport reports the miss as a transport failure of kind 'network'; the
-  // adapter's single translation point turns it into the canonical class, so it no longer
-  // escapes raw (chapter 05 §8 / chapter 09 §4.3).
+  // The transport failure is translated into the canonical taxonomy — same contract as GitHub
+  // (chapter 06 §9.2/§10); the miss is a 'network' failure, and the recorded-exchange text
+  // survives in the message and in the details (chapter 05 §8 / chapter 09 §4.3).
   await assert.rejects(
     () => gitlab.repos.get('acme/platform'),
     (err: Error & { name?: string; details?: { code?: string } }) => {
       assert.equal(err.name, 'NetworkError');
+      assert.match(err.message, /ENOMATCH/);
       assert.equal(err.details?.code, 'ENOMATCH');
       return true;
     },

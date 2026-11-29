@@ -72,7 +72,12 @@ describe('the GitLab issue adapter', () => {
     assert.equal(calls.length, 1);
     assert.equal(calls[0]?.method, 'GET');
     assert.equal(calls[0]?.path, `${PROJECT_PATH}/issues/42/notes`);
-    assert.deepEqual(calls[0]?.query, { per_page: 30, sort: 'asc', order_by: 'created_at' });
+    assert.deepEqual(calls[0]?.query, {
+      per_page: 30,
+      page: 1,
+      sort: 'asc',
+      order_by: 'created_at',
+    });
     assert.equal(page.items.length, 2);
     assert.equal(page.cursor, undefined);
     for (const comment of page.items) {

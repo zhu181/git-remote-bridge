@@ -20,7 +20,7 @@ describe('the GitLab label adapter', () => {
     assert.equal(calls.length, 1);
     assert.equal(calls[0]?.method, 'GET');
     assert.equal(calls[0]?.path, `${PROJECT_PATH}/labels`);
-    assert.deepEqual(calls[0]?.query, { per_page: 100 });
+    assert.deepEqual(calls[0]?.query, { per_page: 100, page: 1 });
     assert.equal(page.items.length, 2);
     assert.deepEqual(
       page.items.map((item) => item.name),

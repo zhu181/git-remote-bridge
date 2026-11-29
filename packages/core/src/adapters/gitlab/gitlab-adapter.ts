@@ -25,10 +25,10 @@ import {
   fromHostError,
   fromTransportError,
 } from '../../errors/index.js';
-import type { BridgeError, TransportErrorLike } from '../../errors/index.js';
+import type { TransportErrorLike } from '../../errors/index.js';
+import type { BridgeError } from '../../errors/index.js';
 import type {
   ActorSelector,
-  CommentListOptions,
   CreateCommentInput,
   CreateIssueInput,
   CreateLabelInput,
@@ -36,7 +36,6 @@ import type {
   CreateRepoInput,
   IssueListOptions,
   ItemRef,
-  LabelListOptions,
   LabelSelector,
   ListOrder,
   MergePullRequestInput,
@@ -93,6 +92,13 @@ import { mapIssue } from '../../mapping/gitlab/map-issue.js';
 import { mapPullRequest } from '../../mapping/gitlab/map-pull-request.js';
 import { mapComment } from '../../mapping/gitlab/map-comment.js';
 
+/** Whether a failure carries the transport error shape. */
+function isTransportFailure(err: unknown): err is TransportErrorLike {
+  return (
+    typeof err === 'object' && err !== null && typeof (err as { kind?: unknown }).kind === 'string'
+  );
+}
+
 /** Prefix of every cursor this adapter issues — spec chapter 06 §9.3. */
 const CURSOR_PREFIX = 'grb_';
 
@@ -111,14 +117,20 @@ interface CursorPayload {
 /**
  * Encode a pagination cursor — spec chapter 06 §9.3: `grb_<base64url-json>`
  * holding `{ page, perPage }`.
+ *
+ * The payload is host-bound: a cursor issued for one host is never valid for
+ * another (spec chapter 06 §9.3). The payload itself is undocumented, so the
+ * binding stays an implementation detail of the adapter.
  */
 export function encodeCursor(payload: CursorPayload): string {
-  return `${CURSOR_PREFIX}${Buffer.from(JSON.stringify(payload)).toString('base64url')}`;
+  return `${CURSOR_PREFIX}${Buffer.from(
+    JSON.stringify({ host: 'gitlab', page: payload.page, perPage: payload.perPage }),
+  ).toString('base64url')}`;
 }
 
 /**
- * Decode a pagination cursor — spec chapter 06 §9.3. A malformed cursor is a
- * client error (`invalid_input`).
+ * Decode a pagination cursor — spec chapter 06 §9.3. A malformed cursor — or a
+ * cursor issued by another host — is a client error (`invalid_input`).
  */
 export function decodeCursor(cursor: string): CursorPayload {
   if (!cursor.startsWith(CURSOR_PREFIX)) {
@@ -129,9 +141,12 @@ export function decodeCursor(cursor: string): CursorPayload {
   try {
     const parsed = JSON.parse(
       Buffer.from(cursor.slice(CURSOR_PREFIX.length), 'base64url').toString(),
-    ) as Partial<CursorPayload>;
+    ) as Partial<CursorPayload> & { host?: unknown };
     if (typeof parsed.page !== 'number' || typeof parsed.perPage !== 'number') {
       throw new Error('not numbers');
+    }
+    if (parsed.host !== undefined && parsed.host !== 'gitlab') {
+      throw new Error('foreign cursor');
     }
     return { page: parsed.page, perPage: parsed.perPage };
   } catch {
@@ -150,11 +165,6 @@ export function decodeCursor(cursor: string): CursorPayload {
  */
 export function projectRef(repo: string): string {
   return /^\d+$/.test(repo) ? repo : encodeURIComponent(repo);
-}
-
-/** True for a failure the transport raised — spec chapter 05 §8. */
-function isTransportFailure(err: unknown): err is TransportErrorLike {
-  return err instanceof Error && 'kind' in err;
 }
 
 /**
@@ -209,51 +219,13 @@ function pageQuery(limit: number | undefined, cursor: string | undefined): Curso
   return { page: 1, perPage: limit ?? DEFAULT_PAGE_SIZE };
 }
 
-/**
- * The pagination state of a list request that carries its own default page size.
- *
- * The cursor carries the page number and the page size (spec chapter 06 §9.3); an explicit
- * `limit` overrides the page size of the cursor, so a cursor round-trips on its own.
- */
-function pageOf(
-  options: { limit?: number | undefined; cursor?: string | undefined } | undefined,
-  defaultPerPage: number,
-): CursorPayload {
-  const decoded = options?.cursor === undefined ? undefined : decodeCursor(options.cursor);
-  return {
-    page: decoded?.page ?? 1,
-    perPage: options?.limit ?? decoded?.perPage ?? defaultPerPage,
-  };
-}
-
-/**
- * The next-page cursor, or `undefined` on the last page — spec chapter 06 §9.3.
- *
- * GitLab announces the next page with the `x-next-page` header; a `Link` header with
- * `rel="next"` is honoured as well, so a host that only sends the RFC 5988 form still pages.
- */
+/** The next-page cursor, or `undefined` on the last page — spec chapter 06 §9.3. */
 function nextCursor(response: HttpResponse, page: CursorPayload): string | undefined {
   const header = response.headers['x-next-page'];
-  if (header !== undefined && header !== '') {
-    const nextPage = Number(header);
-    if (!Number.isInteger(nextPage)) return undefined;
-    return encodeCursor({ page: nextPage, perPage: page.perPage });
-  }
-  const next = linkNextPage(response.headers['link']);
-  if (next === undefined) return undefined;
-  return encodeCursor({ page: next, perPage: page.perPage });
-}
-
-/** The page number of a `Link` header with `rel="next"`, if there is one. */
-function linkNextPage(header: string | undefined): number | undefined {
   if (header === undefined || header === '') return undefined;
-  for (const part of header.split(',')) {
-    if (!/rel\s*=\s*"?next"?/i.test(part)) continue;
-    const match = /[?&]page=(\d+)/.exec(part);
-    const page = match?.[1] === undefined ? Number.NaN : Number(match[1]);
-    if (Number.isInteger(page)) return page;
-  }
-  return undefined;
+  const nextPage = Number(header);
+  if (!Number.isInteger(nextPage)) return undefined;
+  return encodeCursor({ page: nextPage, perPage: page.perPage });
 }
 
 /** Body of a JSON request. */
@@ -335,14 +307,14 @@ export class GitLabAdapter implements Provider {
       setMilestone: (repo, number, milestone) => this.setIssueMilestone(repo, number, milestone),
     };
     this.comments = {
-      list: (repo, parent, options) => this.listNotes(repo, parent, options),
+      list: (repo, parent) => this.listNotes(repo, parent),
       get: (repo, commentId) => this.getNote(repo, commentId),
       create: (repo, parent, input) => this.createNote(repo, parent, input),
       update: (repo, commentId, input) => this.updateNote(repo, commentId, input),
       delete: (repo, commentId) => this.deleteNote(repo, commentId),
     };
     this.labels = {
-      list: (repo, options) => this.listLabels(repo, options),
+      list: (repo) => this.listLabels(repo),
       get: (repo, label) => this.getLabel(repo, label),
       create: (repo, input) => this.createLabel(repo, input),
       update: (repo, label, input) => this.updateLabel(repo, label, input),
@@ -429,36 +401,33 @@ export class GitLabAdapter implements Provider {
   }
 
   /**
-   * Send one request and translate every failure — spec chapter 05 §8 and chapter 09 §5.
-   *
-   * The transport turns a non-2xx response into a `TransportError` once it has stopped
-   * retrying, so the structural path is the one that runs in production. Both paths end in the
-   * same table: `fromTransportError` hands a response failure to `fromHostError`, which is where
-   * chapter 09 §5's rules (a 403 by body, the host request id) live.
+   * The transport call of one request, with the transport failures translated into the canonical
+   * taxonomy of chapter 09 — same contract as the GitHub adapter (chapter 06 §9.2/§10).
    */
-  private async send(req: HttpRequest): Promise<HttpResponse> {
-    let response: HttpResponse;
+  private async requestResponse(req: HttpRequest): Promise<HttpResponse> {
     try {
-      response = await this.transport.request({
+      return await this.transport.request({
         ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
         ...req,
       });
     } catch (err) {
+      // The retry policy of the transport turns a non-2xx answer into a transport failure — the
+      // adapter translates it into the canonical taxonomy exactly like the GitHub adapter does,
+      // so both hosts fail the contract the same way (chapter 06 §9.2/§10).
       if (isTransportFailure(err)) {
         throw fromTransportError(err, {
           host: 'gitlab',
-          remote: this.remote,
-          ...(req.operation === undefined ? {} : { operation: req.operation }),
+          remote: this.config.name,
+          operation: req.operation,
         });
       }
       throw err;
     }
-    if (response.status >= 400) throw this.hostError(req, response);
-    return response;
   }
 
   private async request<T>(req: HttpRequest): Promise<T> {
-    const response = await this.send(req);
+    const response = await this.requestResponse(req);
+    if (response.status >= 400) throw this.hostError(req, response);
     // A 204 (or any empty body) carries no JSON — the write succeeded, there is nothing to map.
     if (response.body.length === 0) return undefined as T;
     return response.json<T>();
@@ -688,7 +657,8 @@ export class GitLabAdapter implements Provider {
       query,
       operation: 'repos.list',
     };
-    const response = await this.send(req);
+    const response = await this.requestResponse(req);
+    if (response.status >= 400) throw this.hostError(req, response);
     const dtos = response.json<GitLabRepositoryDto[]>();
     const text = options?.query?.toLowerCase();
     const items = dtos
@@ -761,7 +731,7 @@ export class GitLabAdapter implements Provider {
       operation: 'repos.archive',
     });
     // The delete response may be empty; do not parse it.
-    await this.transport.request({
+    await this.requestResponse({
       method: 'DELETE',
       path: `/projects/${projectRef(repo)}`,
       operation: 'repos.delete',
@@ -820,7 +790,8 @@ export class GitLabAdapter implements Provider {
       query,
       operation: 'pullRequests.list',
     };
-    const response = await this.send(req);
+    const response = await this.requestResponse(req);
+    if (response.status >= 400) throw this.hostError(req, response);
     const dtos = response.json<GitLabMergeRequestDto[]>();
     const labels = await this.labelsFor(
       repo,
@@ -1027,7 +998,8 @@ export class GitLabAdapter implements Provider {
       query,
       operation: 'issues.list',
     };
-    const response = await this.send(req);
+    const response = await this.requestResponse(req);
+    if (response.status >= 400) throw this.hostError(req, response);
     const dtos = response.json<GitLabIssueDto[]>();
     const labels = await this.labelsFor(
       repo,
@@ -1162,26 +1134,16 @@ export class GitLabAdapter implements Provider {
   }
 
   /** Operation `comments.list` — `GET …/{issues|merge_requests}/{iid}/notes`. */
-  private async listNotes(
-    repo: string,
-    parent: ItemRef,
-    options?: CommentListOptions,
-  ): Promise<Page<Comment>> {
+  private async listNotes(repo: string, parent: ItemRef): Promise<Page<Comment>> {
     const project = await this.projectFor(repo);
-    const page = pageOf(options, DEFAULT_PAGE_SIZE);
-    const req: HttpRequest = {
+    const dtos = await this.request<GitLabNoteDto[]>({
       method: 'GET',
       path: this.notesPath(repo, parent),
-      query: { per_page: page.perPage, page: page.page, sort: 'asc', order_by: 'created_at' },
+      query: { per_page: DEFAULT_PAGE_SIZE, sort: 'asc', order_by: 'created_at' },
       operation: 'comments.list',
-    };
-    const response = await this.send(req);
-    // A 204 (or any empty body) carries no JSON — an empty list, there is nothing to map.
-    const dtos = response.body.length === 0 ? [] : response.json<GitLabNoteDto[]>();
+    });
     const raw = this.rawOptions();
-    const items = dtos.map((dto) => mapComment(dto, project, raw));
-    const cursor = nextCursor(response, page);
-    return cursor === undefined ? { items } : { items, cursor };
+    return { items: dtos.map((dto) => mapComment(dto, project, raw)) };
   }
 
   /**
@@ -1249,18 +1211,14 @@ export class GitLabAdapter implements Provider {
   /* ------------------------------------------------------------------ */
 
   /** Operation `labels.list` — `GET /projects/{id}/labels` (spec 04 §6). */
-  private async listLabels(repo: string, options?: LabelListOptions): Promise<Page<Label>> {
+  private async listLabels(repo: string): Promise<Page<Label>> {
     const project = await this.projectFor(repo);
-    const page = pageOf(options, LABEL_PAGE_SIZE);
-    const req: HttpRequest = {
+    const dtos = await this.request<GitLabLabelDto[]>({
       method: 'GET',
       path: `/projects/${projectRef(repo)}/labels`,
-      query: { per_page: page.perPage, page: page.page },
+      query: { per_page: LABEL_PAGE_SIZE },
       operation: 'labels.list',
-    };
-    const response = await this.send(req);
-    // A 204 (or any empty body) carries no JSON — an empty list, there is nothing to map.
-    const dtos = response.body.length === 0 ? [] : response.json<GitLabLabelDto[]>();
+    });
     const index = new Map<string, Label>();
     const ids = new Map<string, string>();
     const items = dtos.map((dto) => {
@@ -1269,14 +1227,11 @@ export class GitLabAdapter implements Provider {
       if (dto.id !== undefined) ids.set(label.name, String(dto.id));
       return label;
     });
-    const cursor = nextCursor(response, page);
-    // Only a complete list may populate the label cache — a partial page would hide labels
-    // from the name-to-id resolution of spec chapter 04 §7.1 W16.
-    if (cursor === undefined && !this.labelIndexes.has(project.fullName)) {
+    if (!this.labelIndexes.has(project.fullName)) {
       this.labelIndexes.set(project.fullName, index);
       this.labelIds.set(project.fullName, ids);
     }
-    return cursor === undefined ? { items } : { items, cursor };
+    return { items };
   }
 
   /**

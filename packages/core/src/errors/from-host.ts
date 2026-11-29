@@ -66,7 +66,9 @@ export interface HostErrorInput {
  */
 export function fromHostError(input: HostErrorInput): BridgeError {
   const hostCode = extractHostCode(input.host, input.body);
-  const raw = input.body !== undefined ? input.body : input.rawText;
+  // `raw` is the payload as received — the bytes, when the caller has them. The parsed body is
+  // for classification only (`extractHostCode`, R3/R5), so `body` never becomes `raw`.
+  const raw = input.rawText ?? input.body;
   const base: ErrorContext = {
     host: input.host,
     remote: input.remote,
