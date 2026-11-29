@@ -265,3 +265,21 @@ test('global flags work after the positional', async () => {
   assert.equal(result.code, 0);
   assert.match(result.stdout, /fullName/);
 });
+
+// Amendment 42 — `label create --default` reaches the provider instead of being dropped.
+test('label create --default reaches the provider', async () => {
+  const result = await run(
+    ['label', 'create', 'zhu181/git-remote-bridge', '--name', 'bug', '--default', '--json'],
+    deps,
+  );
+  assert.equal(result.code, 0, result.stderr);
+  const label = JSON.parse(result.stdout) as { default: boolean };
+  assert.equal(label.default, true);
+  assert.equal(result.stderr.includes('not part of the provider interface'), false);
+
+  const without = await run(
+    ['label', 'create', 'zhu181/git-remote-bridge', '--name', 'bug', '--json'],
+    deps,
+  );
+  assert.equal(JSON.parse(without.stdout).default, false);
+});

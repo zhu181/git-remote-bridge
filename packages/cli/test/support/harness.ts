@@ -185,6 +185,8 @@ export const issue: Issue = {
   assignees: [actor],
   labels: [label],
   milestone: null,
+  dueOn: null,
+  isInternal: false,
   createdAt: '2026-02-01T10:00:00Z',
   updatedAt: '2026-02-02T11:00:00Z',
   closedAt: null,
@@ -564,14 +566,15 @@ export function fakeProvider(options: FakeProviderOptions = {}): Provider {
         return currentLabel;
       },
       async create(name: string, input) {
-        record(`labels.create:${name}:${input.name}`);
+        record(`labels.create:${name}:${input.name}:default=${input.default === true}`);
         currentLabel = {
           id: 'L_2',
           uid: 'L_2',
           name: input.name,
           color: input.color ?? null,
           description: input.description ?? null,
-          default: false,
+          // amendment 42 — GitHub is the only host with default labels, so the fake is GitHub-shaped
+          default: input.default === true,
         };
         return currentLabel;
       },

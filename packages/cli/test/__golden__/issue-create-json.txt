@@ -25,6 +25,8 @@
   "assignees": [],
   "labels": [],
   "milestone": null,
+  "dueOn": null,
+  "isInternal": false,
   "createdAt": "2026-02-04T09:00:00Z",
   "updatedAt": "2026-02-02T11:00:00Z",
   "closedAt": null,

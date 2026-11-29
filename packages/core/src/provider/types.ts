@@ -289,6 +289,8 @@ export interface CreateLabelInput {
   /** Hex color WITHOUT the leading '#', e.g. "d73a4a". */
   color?: string;
   description?: string | null;
+  /** Make the label one of the host's default labels (GitHub only). */
+  default?: boolean;
 }
 
 /** Input of `labels.update` — spec chapter 04 §4.5. */

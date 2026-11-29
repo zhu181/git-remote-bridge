@@ -86,9 +86,6 @@ export function pullRequestPairs(pr: PullRequest): Pair[] {
  * The `issue view` block.
  */
 export function issuePairs(issue: Issue): Pair[] {
-  // The canonical model of chapter 04 has no due date and no internal flag; the host payload
-  // may carry them, so they are read defensively and shown as `-` when the host does not.
-  const extra = issue as unknown as { dueOn?: string | null; isInternal?: boolean | null };
   return [
     ['number', issue.number],
     ['title', issue.title],
@@ -98,8 +95,8 @@ export function issuePairs(issue: Issue): Pair[] {
     ['assignees', logins(issue.assignees)],
     ['labels', labelNames(issue.labels)],
     ['milestone', milestoneTitle(issue.milestone)],
-    ['dueOn', extra.dueOn],
-    ['isInternal', extra.isInternal],
+    ['dueOn', issue.dueOn],
+    ['isInternal', issue.isInternal],
     ['createdAt', issue.createdAt],
     ['updatedAt', issue.updatedAt],
     ['closedAt', issue.closedAt],

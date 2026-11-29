@@ -159,6 +159,25 @@ test('the host tables carry exactly the capability union', () => {
   assert.equal(capabilitiesFor('gitlab'), GITLAB_CAPABILITIES);
 });
 
+test('amendments 41/42/44: the three new features carry the host asymmetry', () => {
+  const github = GITHUB_CAPABILITIES.features;
+  const gitlab = GITLAB_CAPABILITIES.features;
+
+  assert.equal(github['issues.dueDate'].support, 'unsupported');
+  assert.equal(github['issues.dueDate'].whenUnsupported, 'error');
+  assert.deepEqual(github['issues.dueDate'].unrepresentableFields, ['Issue.dueOn']);
+  assert.equal(github['issues.internal'].support, 'unsupported');
+  assert.equal(github['issues.internal'].whenUnsupported, 'error');
+  assert.deepEqual(github['issues.internal'].unrepresentableFields, ['Issue.isInternal']);
+  assert.equal(github['labels.default'].support, 'supported');
+
+  assert.equal(gitlab['issues.dueDate'].support, 'supported');
+  assert.equal(gitlab['issues.internal'].support, 'supported');
+  assert.equal(gitlab['labels.default'].support, 'unsupported');
+  assert.equal(gitlab['labels.default'].whenUnsupported, 'error');
+  assert.deepEqual(gitlab['labels.default'].unrepresentableFields, ['Label.default']);
+});
+
 test('the registry resolves a host to its adapter factory', () => {
   assert.equal(ADAPTERS.github.host, 'github');
   assert.equal(ADAPTERS.gitlab.host, 'gitlab');

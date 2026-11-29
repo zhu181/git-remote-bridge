@@ -326,6 +326,65 @@ test('labels.get accepts a numeric selector and labels.update writes the fields'
   });
 });
 
+test('issues.create maps dueOn to due_date and isInternal to confidential — amendment 41', async () => {
+  const { adapter: gitlab, transport } = adapter([
+    { method: 'POST', path: '/projects/acme%2Fplatform/issues', status: 201, body: ISSUE },
+    { method: 'GET', path: '/projects/acme%2Fplatform', status: 200, body: PROJECT },
+    {
+      method: 'GET',
+      path: '/projects/acme%2Fplatform/labels',
+      query: { per_page: 100 },
+      status: 200,
+      body: LABELS,
+    },
+  ]);
+  const issue = await gitlab.issues.create('acme/platform', {
+    title: 'Crash on save',
+    dueOn: '2026-05-18',
+    isInternal: true,
+  });
+  assert.deepEqual(JSON.parse(String(transport.calls[0]?.body)), {
+    title: 'Crash on save',
+    description: '',
+    due_date: '2026-05-18',
+    confidential: true,
+  });
+  assert.equal(issue.dueOn, null); // the recorded issue carries none, so the map yields null
+  assert.equal(issue.isInternal, false);
+});
+
+test('issues.update clears due_date when dueOn is null — amendment 41', async () => {
+  const { adapter: gitlab, transport } = adapter([
+    { method: 'PUT', path: '/projects/acme%2Fplatform/issues/7', status: 200, body: ISSUE },
+    { method: 'GET', path: '/projects/acme%2Fplatform/issues/7', status: 200, body: ISSUE },
+    { method: 'GET', path: '/projects/acme%2Fplatform', status: 200, body: PROJECT },
+    {
+      method: 'GET',
+      path: '/projects/acme%2Fplatform/labels',
+      query: { per_page: 100 },
+      status: 200,
+      body: LABELS,
+    },
+  ]);
+  await gitlab.issues.update('acme/platform', 7, { dueOn: null, isInternal: false });
+  assert.deepEqual(JSON.parse(String(transport.calls[0]?.body)), {
+    due_date: '',
+    confidential: false,
+  });
+});
+
+test('labels.create ignores default — amendment 42', async () => {
+  const { adapter: gitlab, transport } = adapter([
+    { method: 'POST', path: '/projects/acme%2Fplatform/labels', status: 201, body: LABELS[0] },
+  ]);
+  await gitlab.labels.create('acme/platform', { name: 'bug', color: 'd73a4a', default: true });
+  assert.deepEqual(JSON.parse(String(transport.calls[0]?.body)), {
+    name: 'bug',
+    color: '#D73A4A',
+    description: '',
+  });
+});
+
 test('labels.delete needs allowDestructive', async () => {
   const { adapter: gitlab, transport } = adapter([]);
   await assert.rejects(() => gitlab.labels.delete('acme/platform', '11'), /allowDestructive/);

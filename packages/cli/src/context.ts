@@ -9,8 +9,10 @@
 import {
   CredentialNotFoundError,
   ValidationError,
+  discoverConfigPath,
   providerFor,
   type BridgeConfig,
+  type ConfigEnv,
   type HostId,
   type LoadConfigOptions,
   type Provider,
@@ -26,11 +28,13 @@ import {
 import { loadConfig, resolveRemote } from '@git-remote-bridge/sdk';
 
 import type { FlagValue } from './args.js';
-import { discoverConfigPath, type CliEnv } from './config/discovery.js';
 import { ANSI, type ColorMode } from './output/color.js';
 import { booleanFlag, listFlag, numberFlag, stringFlag } from './output/format.js';
 import { collectSecrets, redactSecrets } from './output/redact.js';
 import { renderJson, renderKeyValue, renderTable, type Column } from './output/render.js';
+
+/** The environment the CLI reads its variables from. */
+export type CliEnv = ConfigEnv;
 
 /** The I/O the CLI writes to. */
 export interface CliIo {

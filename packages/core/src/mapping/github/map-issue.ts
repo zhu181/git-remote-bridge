@@ -143,6 +143,9 @@ export function mapIssue(dto: GithubIssueDto, ctx: GithubRepoContext): Issue {
     assignees: mapIssueAssignees(dto.assignees, dto.assignee),
     labels: mapIssueLabels(dto.labels, { owner, name }),
     milestone: mapMilestone(dto.milestone ?? null, { owner, name }),
+    // Amendment 41 — GitHub issues carry neither a due date nor internal visibility.
+    dueOn: null,
+    isInternal: false,
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,
     closedAt: dto.closed_at ?? null,

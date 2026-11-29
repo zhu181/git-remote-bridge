@@ -6,13 +6,15 @@
  * empty config.
  *
  * Platform note: spec chapter 10 §2 requires `packages/core/src/config/` to stay free of Node
- * built-in *imports*. The file access below therefore reaches the platform through the
- * `process.getBuiltinModule` global instead of a static `node:fs` import, which keeps the module
- * free of `import` statements for Node built-ins while still being able to read a file.
+ * built-in *imports*. The file access therefore reaches the platform through
+ * `./platform.js`, which wraps the `process.getBuiltinModule` global instead of a static
+ * `node:fs` import. The discovery order of §2.1 is `candidateConfigPaths`, which the CLI
+ * imports instead of carrying its own copy of it (chapter 03 §8.3).
  */
 
 import { ConfigInvalidError, ConfigNotFoundError } from '../errors/index.js';
 
+import { currentDirectory, currentPlatform, fileSystem, osApi, pathApi } from './platform.js';
 import { MAX_CONFIG_BYTES, validateConfig, type BridgeConfig } from './schema.js';
 
 /** The environment the loader reads variables from. */
@@ -29,76 +31,6 @@ export interface LoadConfigOptions {
 /* -------------------------------------------------------------------------- */
 /* platform access (no Node built-in imports)                                 */
 /* -------------------------------------------------------------------------- */
-
-interface FileSystemLike {
-  readFileSync(path: string, encoding: 'utf8'): string;
-  existsSync(path: string): boolean;
-  statSync(path: string): { mode: number };
-}
-
-interface PathLike {
-  join(...parts: string[]): string;
-  isAbsolute(path: string): boolean;
-}
-
-interface OsLike {
-  homedir(): string;
-}
-
-function builtin<T>(id: string): T | undefined {
-  const proc = (
-    globalThis as {
-      process?: { getBuiltinModule?: (moduleId: string) => unknown };
-    }
-  ).process;
-  const get = proc?.getBuiltinModule;
-  if (typeof get !== 'function') return undefined;
-  return get.call(proc, id) as T | undefined;
-}
-
-function fileSystem(): FileSystemLike {
-  const fs = builtin<FileSystemLike>('node:fs');
-  if (!fs) {
-    throw new ConfigInvalidError('cannot read the config file: no file system available', {
-      details: { reason: 'no file system available' },
-    });
-  }
-  return fs;
-}
-
-function pathApi(): PathLike {
-  const path = builtin<PathLike>('node:path');
-  if (!path) {
-    throw new ConfigInvalidError('cannot resolve the config path: no path utilities available', {
-      details: { reason: 'no path utilities available' },
-    });
-  }
-  return path;
-}
-
-function osApi(): OsLike | undefined {
-  return builtin<OsLike>('node:os');
-}
-
-/** The current working directory, used to resolve relative config paths. */
-function currentDirectory(): string {
-  const proc = (
-    globalThis as {
-      process?: { cwd?: () => string };
-    }
-  ).process;
-  return typeof proc?.cwd === 'function' ? proc.cwd() : '.';
-}
-
-/** The platform id, used to skip the POSIX permission check on Windows (§2.2). */
-function currentPlatform(): string {
-  const proc = (
-    globalThis as {
-      process?: { platform?: string };
-    }
-  ).process;
-  return proc?.platform ?? '';
-}
 
 /** Resolve a path against the current working directory when it is relative (§2.1). */
 export function absolutePath(target: string): string {
@@ -147,13 +79,19 @@ function warn(message: string): void {
 /* discovery                                                                   */
 /* -------------------------------------------------------------------------- */
 
-/** §2.1 — the config file paths that are probed, in order. */
-function candidatePaths(options: LoadConfigOptions): string[] {
-  const env = options.env ?? {};
+/**
+ * §2.1 — the config file paths that are probed, in order.
+ *
+ * An explicit path (or `GRB_CONFIG`) is the only candidate; otherwise the order of §2.1 is
+ * `$XDG_CONFIG_HOME/git-remote-bridge/config.json` → `~/.config/git-remote-bridge/config.json`
+ * → `~/.git-remote-bridge.json`. The CLI imports this function instead of repeating the order
+ * (chapter 03 §8.3).
+ */
+export function candidateConfigPaths(env: ConfigEnv, explicit?: string): string[] {
   const path = pathApi();
 
-  if (options.configPath !== undefined && options.configPath.length > 0) {
-    return [absolutePath(options.configPath)];
+  if (explicit !== undefined && explicit.length > 0) {
+    return [absolutePath(explicit)];
   }
 
   const grbConfig = env['GRB_CONFIG'];
@@ -170,6 +108,21 @@ function candidatePaths(options: LoadConfigOptions): string[] {
   candidates.push(path.join(home, '.config', 'git-remote-bridge', 'config.json'));
   candidates.push(path.join(home, '.git-remote-bridge.json'));
   return [...new Set(candidates)];
+}
+
+/**
+ * The config file a caller would use: the first candidate of §2.1 that exists, or the first
+ * candidate when none does (the path a write would target).
+ *
+ * The CLI resolves its write target with this; the loader uses `candidateConfigPaths` and
+ * reports the absence instead (chapter 03 §2.1).
+ */
+export function discoverConfigPath(env: ConfigEnv, explicit?: string): string {
+  const candidates = candidateConfigPaths(env, explicit);
+  const fs = fileSystem();
+  const found = candidates.find((candidate) => fs.existsSync(candidate));
+  if (found !== undefined) return found;
+  return candidates[0] as string;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -192,7 +145,7 @@ export function emptyConfig(): BridgeConfig {
 export function loadConfig(options: LoadConfigOptions = {}): BridgeConfig {
   const env = options.env ?? {};
   const explicit = options.configPath ?? env['GRB_CONFIG'];
-  const paths = candidatePaths(options);
+  const paths = candidateConfigPaths(env, options.configPath);
   const fs = fileSystem();
 
   const found = paths.find((candidate) => fs.existsSync(candidate));

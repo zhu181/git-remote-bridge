@@ -4,7 +4,15 @@
  * The CLI, the HTTP server and the SDK all resolve remotes through these helpers.
  */
 
-export { loadConfig, type LoadConfigOptions } from './load.js';
+export {
+  candidateConfigPaths,
+  discoverConfigPath,
+  loadConfig,
+  type ConfigEnv,
+  type LoadConfigOptions,
+} from './load.js';
+
+export { writeConfigFile } from './write.js';
 
 export { resolveRemote, resolveRepoRef } from './resolve.js';
 

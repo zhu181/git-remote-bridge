@@ -41,6 +41,10 @@ export interface Issue {
   labels: Label[];
   /** Milestone, or null. */
   milestone: MilestoneRef | null;
+  /** "YYYY-MM-DD" due date, or null when the host has none (GitHub: always null). */
+  dueOn: string | null;
+  /** True for an issue only project members may see. Always false on GitHub. */
+  isInternal: boolean;
   /** Creation timestamp. */
   createdAt: IsoDateTime;
   /** Last update timestamp. */

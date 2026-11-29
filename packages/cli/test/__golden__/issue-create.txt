@@ -9,7 +9,7 @@ assignees
 labels
 milestone       -
 dueOn           -
-isInternal      -
+isInternal      no
 createdAt       2026-02-04T09:00:00Z
 updatedAt       2026-02-02T11:00:00Z
 closedAt        -

@@ -1066,7 +1066,9 @@ class GitHubIssues implements IssueProvider {
     if (input.isInternal === true) {
       this.adapter.rejectField('issues.internal', 'isInternal', 'issues.create');
     }
-    if (input.dueOn !== undefined) this.adapter.warnDropped('issues.create', 'dueOn');
+    if (input.dueOn !== undefined) {
+      this.adapter.rejectField('issues.dueDate', 'dueOn', 'issues.create');
+    }
     const dto = await this.adapter.sendJson<GithubIssueDto>(
       'POST',
       `/repos/${ref.owner}/${ref.name}/issues`,
@@ -1098,7 +1100,9 @@ class GitHubIssues implements IssueProvider {
     if (input.isInternal === true) {
       this.adapter.rejectField('issues.internal', 'isInternal', 'issues.update');
     }
-    if (input.dueOn !== undefined) this.adapter.warnDropped('issues.update', 'dueOn');
+    if (input.dueOn !== undefined) {
+      this.adapter.rejectField('issues.dueDate', 'dueOn', 'issues.update');
+    }
     await this.adapter.sendJson(
       'PATCH',
       `/repos/${ref.owner}/${ref.name}/issues/${number}`,
@@ -1404,6 +1408,7 @@ class GitHubLabels implements LabelProvider {
           ? {}
           : { color: GitHubAdapter.color(input.color) }),
         ...(input.description === undefined ? {} : { description: input.description }),
+        ...(input.default === undefined ? {} : { default: input.default }),
       },
       'labels.create',
     );
