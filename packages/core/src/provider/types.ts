@@ -63,6 +63,40 @@ export interface ListOrder {
 }
 
 /* -------------------------------------------------------------------------- */
+/* §4.4 — comments                                                             */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Options of `comments.list` — spec chapter 04 §4.4.
+ *
+ * The HTTP contract of chapter 08 §7.5 lists `limit` and `cursor` for the comments route, so
+ * the provider has to carry them (amendment 33).
+ */
+export interface CommentListOptions {
+  /** Page size. Default 30; hosts clamp to their own maximum. */
+  limit?: number;
+  /** Cursor from a previous page. */
+  cursor?: Cursor;
+}
+
+/* -------------------------------------------------------------------------- */
+/* §4.5 — labels                                                               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Options of `labels.list` — spec chapter 04 §4.5.
+ *
+ * The HTTP contract of chapter 08 §7.6 lists `limit` and `cursor` for the labels route
+ * (amendment 33).
+ */
+export interface LabelListOptions {
+  /** Page size. Default 30; hosts clamp to their own maximum. */
+  limit?: number;
+  /** Cursor from a previous page. */
+  cursor?: Cursor;
+}
+
+/* -------------------------------------------------------------------------- */
 /* §4.1 — repositories                                                         */
 /* -------------------------------------------------------------------------- */
 

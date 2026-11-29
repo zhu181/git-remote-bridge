@@ -26,6 +26,7 @@ import type { HttpTransport } from '../transport/index.js';
 import type { ProviderCapabilities, RepositoryCapabilities } from './capabilities.js';
 import type {
   ActorSelector,
+  CommentListOptions,
   CreateCommentInput,
   CreateIssueInput,
   CreateLabelInput,
@@ -33,6 +34,7 @@ import type {
   CreateRepoInput,
   IssueListOptions,
   ItemRef,
+  LabelListOptions,
   LabelSelector,
   MergePullRequestInput,
   MilestoneSelector,
@@ -320,7 +322,7 @@ export interface CommentProvider {
    *
    * Operation id: `comments.list`.
    */
-  list(repo: string, parent: ItemRef): Promise<Page<Comment>>;
+  list(repo: string, parent: ItemRef, options?: CommentListOptions): Promise<Page<Comment>>;
 
   /**
    * GET /repos/{owner}/{repo}/issues/comments/{id} ·
@@ -364,7 +366,7 @@ export interface LabelProvider {
    *
    * Operation id: `labels.list`.
    */
-  list(repo: string): Promise<Page<Label>>;
+  list(repo: string, options?: LabelListOptions): Promise<Page<Label>>;
 
   /**
    * GET /repos/{owner}/{repo}/labels/{name} · GET /projects/{id}/labels/{id}

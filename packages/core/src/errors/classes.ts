@@ -27,23 +27,33 @@ import type { HostId } from '../model/index.js';
 /* -------------------------------------------------------------------------- */
 
 /** §3.1 — the addressed resource does not exist. */
-export type NotFoundDetails = {
+/**
+ * The host's request id, carried in the details of every host failure — spec chapter 08 §8.1
+ * (`details.hostRequestId`). It is the id the host put in its response, not one the bridge
+ * invented, so it can be quoted in a support request.
+ */
+export type HostRequestDetails = {
+  /** The host's request id, when the host sent one. */
+  hostRequestId?: string;
+};
+
+export type NotFoundDetails = HostRequestDetails & {
   resource?: 'repository' | 'pull_request' | 'issue' | 'comment' | 'label';
   uid?: string;
 };
 
 /** §3.2 — the host rejected the credential. */
-export type AuthDetails = {
+export type AuthDetails = HostRequestDetails & {
   credentialSource?: string;
 };
 
 /** §3.3 — the credential is valid but lacks the right on this resource. */
-export type PermissionDetails = {
+export type PermissionDetails = HostRequestDetails & {
   requiredPermission?: string;
 };
 
 /** §3.4 — the host refused the request for quota reasons. */
-export type RateLimitDetails = {
+export type RateLimitDetails = HostRequestDetails & {
   limit?: number;
   remaining?: number;
   /** ISO 8601 UTC string. */
@@ -51,7 +61,7 @@ export type RateLimitDetails = {
 };
 
 /** §3.5 — the request was rejected as malformed, or locally before sending. */
-export type ValidationDetails = {
+export type ValidationDetails = HostRequestDetails & {
   /** Field path to human message. */
   fields?: Record<string, string>;
 };
@@ -65,24 +75,24 @@ export type CapabilityUnsupportedDetails = {
 };
 
 /** §3.7 — the host answered with a server-side failure or was down. */
-export type HostUnavailableDetails = {
+export type HostUnavailableDetails = HostRequestDetails & {
   /** How many transport attempts were made. */
   attempts: number;
 };
 
 /** §3.8 — the request never reached the host. */
-export type NetworkDetails = {
+export type NetworkDetails = HostRequestDetails & {
   /** The socket code, e.g. 'ECONNRESET'. */
   code?: string;
 };
 
 /** §3.9 — the request exceeded the per-request timeout. */
-export type TimeoutDetails = {
+export type TimeoutDetails = HostRequestDetails & {
   timeoutMs: number;
 };
 
 /** §3.10 — the request conflicts with the current state of the resource. */
-export type ConflictDetails = {
+export type ConflictDetails = HostRequestDetails & {
   reason?: string;
 };
 

@@ -76,6 +76,10 @@ export function fromHostError(input: HostErrorInput): BridgeError {
     raw,
   };
 
+  // The host's request id travels in the error details — spec chapter 08 §8.1 (`details.hostRequestId`).
+  const requestIdDetails =
+    input.requestId !== undefined ? { hostRequestId: input.requestId } : undefined;
+
   const status = input.status;
 
   if (status === 401) {
@@ -87,25 +91,34 @@ export function fromHostError(input: HostErrorInput): BridgeError {
       return new RateLimitError(rateLimitMessage(input.host, input.retryAfterMs), {
         ...base,
         retryAfterMs: input.retryAfterMs,
-        details: rateLimitDetails(input.rateLimit),
+        details: { ...requestIdDetails, ...rateLimitDetails(input.rateLimit) },
       });
     }
-    return new PermissionError(permissionMessage(input.host, undefined, input.operation), base);
+    return new PermissionError(permissionMessage(input.host, undefined, input.operation), {
+      ...base,
+      details: requestIdDetails ?? {},
+    });
   }
 
   if (status === 404) {
-    return new NotFoundError(notFoundMessage('resource', input.path), base);
+    return new NotFoundError(notFoundMessage('resource', input.path), {
+      ...base,
+      details: requestIdDetails ?? {},
+    });
   }
 
   if (status === 409) {
-    return new ConflictError(conflictMessage(), base);
+    return new ConflictError(conflictMessage(), {
+      ...base,
+      details: requestIdDetails ?? {},
+    });
   }
 
   if (status === 400 || status === 422) {
     const fields = validationFields(input.host, input.body);
     return new ValidationError(validationMessage(input.operation, firstFieldMessage(fields)), {
       ...base,
-      details: fields !== undefined ? { fields } : {},
+      details: { ...requestIdDetails, ...(fields !== undefined ? { fields } : {}) },
     });
   }
 
@@ -113,7 +126,7 @@ export function fromHostError(input: HostErrorInput): BridgeError {
     return new RateLimitError(rateLimitMessage(input.host, input.retryAfterMs), {
       ...base,
       retryAfterMs: input.retryAfterMs,
-      details: rateLimitDetails(input.rateLimit),
+      details: { ...requestIdDetails, ...rateLimitDetails(input.rateLimit) },
     });
   }
 
@@ -121,12 +134,15 @@ export function fromHostError(input: HostErrorInput): BridgeError {
     const attempts = input.attempts ?? 1;
     return new HostUnavailableError(hostUnavailableMessage(input.host, status, attempts), {
       ...base,
-      details: { attempts },
+      details: { ...requestIdDetails, attempts },
     });
   }
 
   // Every other status — other 4xx, and a 2xx whose body could not be classified (R4).
-  return new UpstreamError(upstreamMessage(input.host, status), base);
+  return new UpstreamError(upstreamMessage(input.host, status), {
+    ...base,
+    details: requestIdDetails ?? {},
+  });
 }
 
 /**
