@@ -9,7 +9,7 @@
 //
 // The release workflow runs it between `npm run check` and `changeset publish`, so a range that
 // lags the freshly versioned core fails the run instead of publishing a broken install.
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -102,6 +102,47 @@ export function checkRanges(workspace: readonly WorkspacePackage[]): ReleaseProb
   return problems;
 }
 
+/** The published packages of the compatibility matrix, in the order chapter 10 §8.6 lists them. */
+const MATRIX_PACKAGES = [
+  '@git-remote-bridge/core',
+  '@git-remote-bridge/sdk',
+  '@git-remote-bridge/cli',
+  '@git-remote-bridge/server',
+] as const;
+
+/** The markers that bracket the README's compatibility matrix — chapter 10 §8.6. */
+const MATRIX_BEGIN = '<!-- compatibility-matrix:begin -->';
+const MATRIX_END = '<!-- compatibility-matrix:end -->';
+
+/**
+ * The compatibility matrix of chapter 10 §8.6, regenerated at release time.
+ *
+ * One column per published package, one row of `major.minor.x` ranges; a package that is not in
+ * the workspace yet shows an em dash rather than a made-up range.
+ */
+export function renderCompatibilityMatrix(workspace: readonly WorkspacePackage[]): string {
+  const byName = new Map(workspace.map((entry) => [entry.name, entry]));
+  const header = `| ${MATRIX_PACKAGES.map((name) => name.replace('@git-remote-bridge/', '')).join(' | ')} |`;
+  const rule = `| ${MATRIX_PACKAGES.map(() => '---').join(' | ')} |`;
+  const cells = MATRIX_PACKAGES.map((name) => {
+    const entry = byName.get(name);
+    if (entry === undefined) return '—';
+    const [major, minor] = entry.version.split('.');
+    return `\`${major ?? '0'}.${minor ?? '0'}.x\``;
+  });
+  return [header, rule, `| ${cells.join(' | ')} |`].join('\n');
+}
+
+/** Replace the README's compatibility matrix block, or report that the block is missing. */
+export function replaceMatrixBlock(readme: string, matrix: string): string | undefined {
+  const begin = readme.indexOf(MATRIX_BEGIN);
+  const end = readme.indexOf(MATRIX_END);
+  if (begin === -1 || end === -1 || end < begin) return undefined;
+  const before = readme.slice(0, begin + MATRIX_BEGIN.length);
+  const after = readme.slice(end);
+  return `${before}\n${matrix}\n${after}`;
+}
+
 /** The dependency matrix, regenerated at release time — chapter 10 §8.3. */
 export function renderMatrix(workspace: readonly WorkspacePackage[]): string {
   const byName = new Map(workspace.map((entry) => [entry.name, entry]));
@@ -115,6 +156,40 @@ export function renderMatrix(workspace: readonly WorkspacePackage[]): string {
   return lines.join('\n');
 }
 
+/** Read the README, or `undefined` when the repository has none. */
+async function readReadme(): Promise<string | undefined> {
+  try {
+    return await readFile(path.join(root, 'README.md'), 'utf8');
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Check — or with `write`, refresh — the README's compatibility matrix (chapter 10 §8.6).
+ *
+ * Returns a problem description on drift, `undefined` when the README agrees or has no block.
+ */
+async function checkCompatibilityMatrix(
+  workspace: readonly WorkspacePackage[],
+  write: boolean,
+): Promise<string | undefined> {
+  const matrix = renderCompatibilityMatrix(workspace);
+  const readme = await readReadme();
+  if (readme === undefined) return undefined;
+  const expected = replaceMatrixBlock(readme, matrix);
+  if (expected === undefined) {
+    return `README.md has no compatibility matrix block (${MATRIX_BEGIN} … ${MATRIX_END})`;
+  }
+  if (readme === expected) return undefined;
+  if (write) {
+    await writeFile(path.join(root, 'README.md'), expected, 'utf8');
+    console.log('release:verify — README compatibility matrix rewritten (chapter 10 §8.6)');
+    return undefined;
+  }
+  return 'README.md compatibility matrix does not match the workspace versions (chapter 10 §8.6) — run `npm run release:verify -- --write`';
+}
+
 async function main(): Promise<void> {
   const workspace = await readWorkspace();
   if (workspace.length === 0) {
@@ -122,10 +197,19 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const problems = checkRanges(workspace);
+  const matrixProblem = await checkCompatibilityMatrix(workspace, process.argv.includes('--write'));
 
   console.log('release:verify — dependency matrix');
   console.log(renderMatrix(workspace));
   console.log('');
+  console.log('release:verify — compatibility matrix (chapter 10 §8.6)');
+  console.log(renderCompatibilityMatrix(workspace));
+  console.log('');
+
+  if (matrixProblem !== undefined) {
+    console.error(`FAIL ${matrixProblem}`);
+    process.exit(1);
+  }
 
   if (problems.length > 0) {
     for (const problem of problems) console.error(`FAIL ${problem.message}`);
