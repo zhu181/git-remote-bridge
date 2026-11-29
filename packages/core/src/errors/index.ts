@@ -10,6 +10,7 @@ export {
   type ErrorContext,
   type ErrorEnvelope,
   type ErrorPayload,
+  type RateLimitState,
 } from './base.js';
 
 export {
