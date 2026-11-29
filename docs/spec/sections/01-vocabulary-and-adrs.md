@@ -110,7 +110,7 @@ Rules:
 4. Where a single word must cover both hosts, use *Pull Request*; where a word must cover a
    host-specific detail, use the host's own word explicitly qualified by the Host name
    ("GitLab merge request", "GitHub pull request").
-5. The CLI's own noun is `pull-request` (`git-remote-bridge pull-request list`, `… show`,
+5. The CLI's own noun is `pull-request` (`grb pull-request list`, `… show`,
    `… create`, `… merge`); `--host gitlab` selects the Adapter, and the canonical noun does not
    change.
 
