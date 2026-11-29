@@ -1,0 +1,68 @@
+name: Release
+
+# Spec chapter 10 §9.4: manual publish with a dry-run, or a publish triggered by a Changesets
+# version tag. This is the only workflow that may publish, and the only one with `id-token: write`.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the release plan and stop
+        type: choice
+        options: ['true', 'false']
+        default: 'true'
+  push:
+    tags:
+      - '@git-remote-bridge/*@*'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify (${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '20']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run release:verify
+
+  publish:
+    name: publish (22)
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm run check
+      - name: Release plan
+        run: npm run release:plan
+      - name: Verify the dependency ranges
+        run: npm run release:verify
+      - name: Stop after the dry run
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true'
+        run: |
+          echo 'release: dry run — nothing was published'
+      - name: Publish to npm
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false')
+        run: npm run release:publish
+        env:
+          NPM_CONFIG_PROVENANCE: 'true'

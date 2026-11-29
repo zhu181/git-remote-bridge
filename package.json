@@ -32,6 +32,7 @@
     "fixtures:verify-live": "tsx scripts/verify-fixtures-live.ts",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run build && npm test && npm run coverage && npm run fixtures:lint",
     "release:plan": "changeset status",
+    "release:verify": "tsx scripts/release-verify.ts",
     "release:version": "changeset version",
     "release:publish": "changeset publish"
   },
