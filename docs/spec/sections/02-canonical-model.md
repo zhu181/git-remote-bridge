@@ -8,7 +8,7 @@ exist on only one host.
 
 Status: proposed. Resolves issue #4. Binding for the adapters (`packages/core/src/adapters/*`),
 the SDK, the CLI, and the HTTP server. Vocabulary is fixed by `01-vocabulary-and-adrs.md`;
-the resource addressing (`RepoRef`, `Remote`) is fixed by `03-remote-addressing.md`.
+the resource addressing (`ResolvedRepoRef`, `Remote`) is fixed by `03-remote-addressing.md`.
 
 ---
 

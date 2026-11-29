@@ -16,7 +16,7 @@ Related tickets: #5 (this ticket), #1 (parent map). Vocabulary is fixed by
 
 ## 1. Overview and invariants
 
-A user says "which repository" to the bridge with a **repository reference** (`RepoRef`):
+A user says "which repository" to the bridge with a **repository reference** (resolved to a `ResolvedRepoRef`):
 
 ```
 owner/repo
@@ -256,7 +256,7 @@ GitLab nested groups: the owner is the full namespace path minus the last segmen
 ### 4.3 Resolved form
 
 ```ts
-export interface RepoRef {
+export interface ResolvedRepoRef {
   host: HostId;
   /** Full owner/namespace path, e.g. 'zhu181' or 'acme/platform'. */
   owner: string;
@@ -267,9 +267,14 @@ export interface RepoRef {
 }
 ```
 
-`RepoRef.account` equals `owner` unless the reference was the bare `repo` form, in which case it
+`ResolvedRepoRef.account` equals `owner` unless the reference was the bare `repo` form, in which case it
 equals `remote.account`. Both are carried so adapters that need a distinct "namespace" vs
 "account" concept (GitLab) have both.
+
+> **Naming note.** `ResolvedRepoRef` (here) is the *addressing* form: a reference resolved against a
+> remote. The canonical model's embedded handle — `RepoRef` in `02-canonical-model.md` §2.4 — is a
+> different type with `id`/`uid`/`fullName`/`url`. They are deliberately not the same type and are
+> never used interchangeably.
 
 ---
 
@@ -282,7 +287,7 @@ reference, resolution runs these steps in order and stops at the first that yiel
 Step 1  Load config      → BridgeConfig              (file discovery, §2.1; parse + validate)
 Step 2  Select remote    → RemoteEntry               (§8)
 Step 3  Resolve credential → Credential {host,token,kind}   (§6)
-Step 4  Resolve repo ref → RepoRef                   (§4, §7)
+Step 4  Resolve repo ref → ResolvedRepoRef            (§4, §7)
 ```
 
 Each step has exactly one failure mode and one typed error:
@@ -563,7 +568,7 @@ export function resolveRemote(
   env?: Record<string, string | undefined>,
 ): ResolvedRemote;
 
-export function resolveRepoRef(ref: string, remote: ResolvedRemote): RepoRef;
+export function resolveRepoRef(ref: string, remote: ResolvedRemote): ResolvedRepoRef;
 ```
 
 `ResolvedRemote`:
@@ -624,7 +629,7 @@ const repo = await bridge.repos.get('zhu181/git-remote-bridge');
 // repo.host === 'github', repo.owner === 'zhu181', repo.name === 'git-remote-bridge'
 
 const gl = createBridge({ remote: 'gl-main' });
-const mr = await gl.mergeRequests.list('acme/platform/web');
+const mr = await gl.pullRequests.list('acme/platform/web');
 ```
 
 ### 9.3 Resolving to a single triple
