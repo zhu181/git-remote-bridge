@@ -245,7 +245,7 @@ GitLab nested groups: the owner is the full namespace path minus the last segmen
   otherwise `RepoHostMismatchError` ("reference host github does not match remote host gitlab").
   The bridge does **not** switch remotes for you.
 - **P4** The scheme `ssh`, `git`, and `http(s)` are all accepted in URL form; only the host and the
-  `owner/repo` path matter. Credentials embedded in the URL (`https://user:pass@host/...`) are
+  `owner/repo` path matter. Credentials embedded in the URL (user:password@host) are
   rejected with `RepoRefInvalidError`.
 - **P5** A trailing `/` and a trailing `.git` are stripped. A trailing `.git` on a path-form
   reference is also stripped (`owner/repo.git` → name `repo`).
