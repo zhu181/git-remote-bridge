@@ -26,3 +26,8 @@ export type {
 } from './model/index.js';
 
 export * from './errors/index.js';
+export * from './transport/index.js';
+
+// `RateLimitState` and `TransportErrorKind` are declared in the error taxonomy and re-exported by
+// the transport; the explicit export wins over the two star exports.
+export type { RateLimitState, TransportErrorKind } from './errors/index.js';
