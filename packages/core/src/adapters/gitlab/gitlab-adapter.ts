@@ -19,14 +19,12 @@
 import { Buffer } from 'node:buffer';
 
 import {
-  AuthError,
   CapabilityUnsupportedError,
-  HostUnavailableError,
   NotFoundError,
-  PermissionError,
-  RateLimitError,
   ValidationError,
+  fromHostError,
 } from '../../errors/index.js';
+import type { BridgeError } from '../../errors/index.js';
 import type {
   ActorSelector,
   CreateCommentInput,
@@ -152,25 +150,31 @@ export function projectRef(repo: string): string {
 }
 
 /**
- * Translate a non-2xx GitLab response into a bridge error — spec chapter 09
- * §3 (the error taxonomy) and chapter 06 §10 (the GitLab error fixtures).
+ * The parsed body of a response, or `undefined` when there is none.
  *
- * In production the policy transport translates first; this covers direct
- * transports (the recorded transport of the tests) and keeps the adapter
- * total.
+ * The transport exposes the raw bytes; a body that is not JSON is not parsed.
  */
-export function translateGitLabStatus(
-  operation: string | undefined,
-  response: HttpResponse,
-): Error {
-  const operationContext = operation === undefined ? {} : { operation };
-  const message = `GitLab responded ${response.status}`;
-  if (response.status === 401) return new AuthError(message, operationContext);
-  if (response.status === 403) return new PermissionError(message, operationContext);
-  if (response.status === 404) return new NotFoundError(message, operationContext);
-  if (response.status === 429) return new RateLimitError(message, operationContext);
-  if (response.status >= 500) return new HostUnavailableError(message, operationContext);
-  return new ValidationError(message, operationContext);
+function parsedBody(response: HttpResponse): unknown {
+  if (response.body.length === 0) return undefined;
+  try {
+    return response.json();
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The wait instruction of a response, in milliseconds.
+ *
+ * The transport does not expose a `retryAfterMs` on the response; GitLab sends
+ * the hint in the `Retry-After` header, which the response does carry.
+ */
+function retryAfterMs(response: HttpResponse): number | undefined {
+  const header = response.headers['retry-after'];
+  if (header === undefined) return undefined;
+  const seconds = Number(header);
+  if (!Number.isFinite(seconds) || seconds < 0) return undefined;
+  return Math.round(seconds * 1000);
 }
 
 /** The default sort direction — spec chapter 04 §3. */
@@ -383,10 +387,33 @@ export class GitLabAdapter implements Provider {
       ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
       ...req,
     });
-    if (response.status >= 400) throw translateGitLabStatus(req.operation, response);
+    if (response.status >= 400) throw this.hostError(req, response);
     // A 204 (or any empty body) carries no JSON — the write succeeded, there is nothing to map.
     if (response.body.length === 0) return undefined as T;
     return response.json<T>();
+  }
+
+  /**
+   * Translate a non-2xx GitLab response into a bridge error — spec chapter 09 §5.
+   *
+   * The translation itself belongs to {@link fromHostError}; the adapter only
+   * hands over what the transport exposes (status, headers, body, rate-limit
+   * state) plus the operation id and the remote name.
+   */
+  private hostError(req: HttpRequest, response: HttpResponse): BridgeError {
+    return fromHostError({
+      host: 'gitlab',
+      status: response.status,
+      method: req.method,
+      path: req.path,
+      body: parsedBody(response),
+      retryAfterMs: retryAfterMs(response),
+      rateLimit: this.transport.rateLimit(),
+      operation: req.operation,
+      remote: this.config.name,
+      requestId: response.requestId,
+      attempts: response.attempts,
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -584,13 +611,17 @@ export class GitLabAdapter implements Provider {
           title: 'name',
         }),
       );
-    const response = await this.transport.request({
+    const req: HttpRequest = {
       method: 'GET',
       path,
       query,
       operation: 'repos.list',
+    };
+    const response = await this.transport.request({
+      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
+      ...req,
     });
-    if (response.status >= 400) throw translateGitLabStatus('repos.list', response);
+    if (response.status >= 400) throw this.hostError(req, response);
     const dtos = response.json<GitLabRepositoryDto[]>();
     const text = options?.query?.toLowerCase();
     const items = dtos
@@ -716,13 +747,17 @@ export class GitLabAdapter implements Provider {
       query,
       orderQuery(options?.order, { created: 'created_at', updated: 'updated_at' }),
     );
-    const response = await this.transport.request({
+    const req: HttpRequest = {
       method: 'GET',
       path: `/projects/${projectRef(repo)}/merge_requests`,
       query,
       operation: 'pullRequests.list',
+    };
+    const response = await this.transport.request({
+      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
+      ...req,
     });
-    if (response.status >= 400) throw translateGitLabStatus('pullRequests.list', response);
+    if (response.status >= 400) throw this.hostError(req, response);
     const dtos = response.json<GitLabMergeRequestDto[]>();
     const labels = await this.labelsFor(
       repo,
@@ -923,13 +958,17 @@ export class GitLabAdapter implements Provider {
       query,
       orderQuery(options?.order, { created: 'created_at', updated: 'updated_at' }),
     );
-    const response = await this.transport.request({
+    const req: HttpRequest = {
       method: 'GET',
       path: `/projects/${projectRef(repo)}/issues`,
       query,
       operation: 'issues.list',
+    };
+    const response = await this.transport.request({
+      ...(this.options.timeoutMs === undefined ? {} : { timeoutMs: this.options.timeoutMs }),
+      ...req,
     });
-    if (response.status >= 400) throw translateGitLabStatus('issues.list', response);
+    if (response.status >= 400) throw this.hostError(req, response);
     const dtos = response.json<GitLabIssueDto[]>();
     const labels = await this.labelsFor(
       repo,

@@ -338,8 +338,21 @@ test('a 404 maps to a normalized not-found error', async () => {
   ]);
   await assert.rejects(
     () => gitlab.issues.get('acme/platform', 99),
-    (err: Error) => {
+    (
+      err: Error & {
+        code?: string;
+        host?: string;
+        remote?: string;
+        operation?: string;
+        status?: number;
+      },
+    ) => {
       assert.equal(err.name, 'NotFoundError');
+      assert.equal(err.code, 'not_found');
+      assert.equal(err.host, 'gitlab');
+      assert.equal(err.remote, 'lab');
+      assert.equal(err.operation, 'issues.get');
+      assert.equal(err.status, 404);
       return true;
     },
   );
@@ -354,7 +367,15 @@ test('a 401 maps to an auth error', async () => {
       body: { message: '401 Unauthorized' },
     },
   ]);
-  await assert.rejects(() => gitlab.repos.get('acme/platform'), /401/);
+  await assert.rejects(
+    () => gitlab.repos.get('acme/platform'),
+    (err: Error & { code?: string; status?: number }) => {
+      assert.equal(err.name, 'AuthError');
+      assert.equal(err.code, 'auth_failed');
+      assert.equal(err.status, 401);
+      return true;
+    },
+  );
 });
 
 test('a 429 maps to a rate-limit error', async () => {
@@ -366,7 +387,75 @@ test('a 429 maps to a rate-limit error', async () => {
       body: { message: 'Retry later' },
     },
   ]);
-  await assert.rejects(() => gitlab.repos.get('acme/platform'), /429/);
+  await assert.rejects(
+    () => gitlab.repos.get('acme/platform'),
+    (err: Error & { code?: string; status?: number }) => {
+      assert.equal(err.name, 'RateLimitError');
+      assert.equal(err.code, 'rate_limited');
+      assert.equal(err.status, 429);
+      return true;
+    },
+  );
+});
+
+test('a GitLab 403 that says "Retry later" is a rate-limit error (amendment 24)', async () => {
+  const { adapter: gitlab } = adapter([
+    {
+      method: 'GET',
+      path: '/projects/acme%2Fplatform',
+      status: 403,
+      body: { message: 'Retry later' },
+    },
+  ]);
+  await assert.rejects(
+    () => gitlab.repos.get('acme/platform'),
+    (err: Error & { code?: string; status?: number }) => {
+      assert.equal(err.name, 'RateLimitError');
+      assert.equal(err.code, 'rate_limited');
+      assert.equal(err.status, 403);
+      return true;
+    },
+  );
+});
+
+test('a 403 without a rate-limit signal is a permission error', async () => {
+  const { adapter: gitlab } = adapter([
+    {
+      method: 'GET',
+      path: '/projects/acme%2Fplatform',
+      status: 403,
+      body: { message: '403 Forbidden' },
+    },
+  ]);
+  await assert.rejects(
+    () => gitlab.repos.get('acme/platform'),
+    (err: Error & { code?: string; status?: number }) => {
+      assert.equal(err.name, 'PermissionError');
+      assert.equal(err.code, 'permission_denied');
+      assert.equal(err.status, 403);
+      return true;
+    },
+  );
+});
+
+test('a 409 maps to a conflict error', async () => {
+  const { adapter: gitlab } = adapter([
+    {
+      method: 'GET',
+      path: '/projects/acme%2Fplatform',
+      status: 409,
+      body: { message: '409 Conflict' },
+    },
+  ]);
+  await assert.rejects(
+    () => gitlab.repos.get('acme/platform'),
+    (err: Error & { code?: string; status?: number }) => {
+      assert.equal(err.name, 'ConflictError');
+      assert.equal(err.code, 'conflict');
+      assert.equal(err.status, 409);
+      return true;
+    },
+  );
 });
 
 test('a 500 maps to a host-unavailable error', async () => {
@@ -375,8 +464,10 @@ test('a 500 maps to a host-unavailable error', async () => {
   ]);
   await assert.rejects(
     () => gitlab.repos.get('acme/platform'),
-    (err: Error) => {
+    (err: Error & { code?: string; status?: number }) => {
       assert.equal(err.name, 'HostUnavailableError');
+      assert.equal(err.code, 'host_unavailable');
+      assert.equal(err.status, 500);
       return true;
     },
   );
