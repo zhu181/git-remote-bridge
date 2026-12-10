@@ -139,6 +139,12 @@ preserved in `raw`).
 for that resource.
 *Not:* Metadata, Extra, Bag, Attributes (also not synonyms).
 
+**Compatibility facade** — A host-native API surface (`/api/graphql`, GitHub REST shapes) served
+by the bridge's HTTP server over the same Provider, so a host's own CLI can talk to the bridge as
+if it were that host. Selected by the fake host's hostname, one per Remote.
+*Not:* Proxy (no traffic is forwarded to a real Host), Adapter (translation happens inside the
+server, not per outbound call), Mock (the facade serves real configured Remotes).
+
 ## Non-synonyms, collected
 
 - Host ≠ Provider ≠ Adapter ≠ Surface ≠ Bridge
