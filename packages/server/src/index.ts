@@ -14,15 +14,9 @@ import {
 import { fileURLToPath } from 'node:url';
 
 import {
-  AmbiguousRemoteError,
-  CapabilityUnsupportedError,
   loadConfig,
-  PermissionError,
   providerFor,
-  RemoteNotFoundError,
-  resolveRemote,
   type BridgeConfig,
-  type HostId,
   type Provider,
   type ResolvedRemote,
 } from '@git-remote-bridge/core';
@@ -34,10 +28,14 @@ import {
   WWW_AUTHENTICATE,
   type CallerAuth,
 } from './auth.js';
+import { handleCompatRequest, isCompatRequest } from './compat/index.js';
 import { renderError, serverErrors } from './errors.js';
+import { allowsDestructive, destructiveGateError } from './destructive-policy.js';
 import { matchRoute } from './routes/index.js';
 import type { RequestContext, RouteResult, ServerSettings } from './routes/types.js';
 import { JSON_CONTENT_TYPE, serializeBody } from './serialize.js';
+import { readBody } from './request-body.js';
+import { resolveRequestRemote } from './remote-selection.js';
 
 /** The default bind address — chapter 08 §2. */
 export const DEFAULT_HOST = '127.0.0.1';
@@ -45,8 +43,6 @@ export const DEFAULT_HOST = '127.0.0.1';
 export const DEFAULT_PORT = 8787;
 /** The API version the server speaks — chapter 08 §2. */
 export const API_VERSION = '1';
-/** The maximum body the server accepts — chapter 08 §8.3 (1 MiB). */
-export const MAX_BODY_BYTES = 1024 * 1024;
 
 /** The options of the server. */
 export interface ServerOptions {
@@ -126,120 +122,10 @@ function numberEnv(env: Record<string, string | undefined>, name: string): numbe
   return value;
 }
 
-/**
- * Select the remote of a request — chapter 08 §4.1.
- *
- * The order is: the `remote` query parameter, the `X-GitRemote-Remote` header, `GRB_REMOTE`,
- * the `defaultRemote` of the configuration and finally the single configured remote.
- */
-function selectRemoteName(
-  settings: ServerSettings,
-  env: Record<string, string | undefined>,
-  requested: string | undefined,
-): string {
-  const names = settings.remoteNames;
-  const fromEnv = envValue(env, 'GRB_REMOTE');
-  const wanted = requested ?? fromEnv;
-  if (wanted !== undefined) {
-    if (!names.includes(wanted)) {
-      throw new RemoteNotFoundError(`remote not found: ${wanted}`, {
-        details: { requested: wanted, configured: [...names] },
-      });
-    }
-    return wanted;
-  }
-  if (settings.defaultRemote !== undefined) return settings.defaultRemote;
-  if (names.length === 1) return names[0] as string;
-  throw new AmbiguousRemoteError(
-    `ambiguous remote: ${names.length > 0 ? names.join(', ') : 'no remote configured'}`,
-    {
-      details: {
-        candidates: names.map((name) => {
-          const entry = settings.config.remotes[name];
-          const candidate: { name: string; host: HostId; account?: string } = {
-            name,
-            host: entry?.host ?? 'github',
-          };
-          if (entry?.account !== undefined) candidate.account = entry.account;
-          return candidate;
-        }),
-      },
-    },
-  );
-}
-
-/** The remote of a request, with the allow-list of chapter 08 §6.4 applied. */
-function resolveRequestRemote(state: ServerState, requested: string | undefined): ResolvedRemote {
-  const name = selectRemoteName(state.settings, state.env, requested);
-  const remote = resolveRemote(state.settings.config, { remote: name }, state.env);
-  const allowList = state.settings.allowedRemotes;
-  if (allowList.length > 0 && !allowList.includes(remote.name)) {
-    throw new PermissionError(`remote not allowed: ${remote.name}`, {
-      remote: remote.name,
-      details: { requiredPermission: 'grb.server.remotes' },
-    });
-  }
-  return remote;
-}
-
-/** The body of the request, parsed as JSON — chapter 08 §3 and §8.3. */
-async function readBody(req: IncomingMessage): Promise<Record<string, unknown> | undefined> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string);
-    size += buffer.length;
-    if (size > MAX_BODY_BYTES) throw serverErrors.payloadTooLarge();
-    chunks.push(buffer);
-  }
-  if (size === 0) return undefined;
-  const contentType = req.headers['content-type'];
-  if (contentType !== undefined && !/^application\/json\b/i.test(contentType)) {
-    throw serverErrors.invalidJsonBody();
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  } catch {
-    throw serverErrors.invalidJsonBody();
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw serverErrors.invalidJsonBody();
-  }
-  return parsed as Record<string, unknown>;
-}
-
 /** True when the request asks for the raw host payloads — chapter 08 §3.2. */
 function includeRawOf(query: URLSearchParams, body: Record<string, unknown> | undefined): boolean {
   if (query.get('includeRaw') === 'true') return true;
   return body?.['includeRaw'] === true;
-}
-
-/** True when the request allows the destructive operations — chapter 08 §6.3. */
-function allowsDestructive(headers: IncomingMessage['headers']): boolean {
-  const value = headers['x-gitremote-allow-destructive'];
-  return typeof value === 'string' && value.trim().toLowerCase() === 'true';
-}
-
-/** The gate of the destructive operations — chapter 08 §6.3. */
-function destructiveGateError(
-  route: { operation?: string },
-  remote: ResolvedRemote,
-): CapabilityUnsupportedError {
-  const operation = route.operation ?? 'unknown';
-  const capability = operation;
-  return new CapabilityUnsupportedError(
-    `${operation} is destructive; send X-GitRemote-Allow-Destructive: true to enable it`,
-    {
-      host: remote.host,
-      capability,
-      reason: 'disabled',
-      scope: 'host',
-      remote: remote.name,
-      operation,
-      note: 'destructive operations need the X-GitRemote-Allow-Destructive header',
-    },
-  );
 }
 
 /** Write a response — chapter 08 §6.1. */
@@ -275,7 +161,7 @@ function respondError(
   respond(res, requestId, rendered.status, rendered.body, { ...rendered.headers });
 }
 
-/** Handle one request — chapter 08 §4–§8. */
+/** Handle one request — chapter 08 §4–§8, plus the facade of chapter 11. */
 async function handle(
   req: IncomingMessage,
   res: ServerResponse,
@@ -283,14 +169,38 @@ async function handle(
 ): Promise<void> {
   const requestId = randomUUID();
   try {
+    let url: URL;
+    try {
+      url = new URL(req.url ?? '/', `http://${req.headers.host ?? DEFAULT_HOST}`);
+    } catch (error) {
+      // Restore the prior `/v1` behavior — an unparseable URL is answered by the auth check
+      // first: no credentials ⇒ 401, credentials ⇒ 500 (the request is genuinely malformed).
+      const authError = authenticate(req.headers['authorization'], state.auth);
+      if (authError !== undefined) {
+        respondError(res, requestId, authError, { 'WWW-Authenticate': WWW_AUTHENTICATE });
+        return;
+      }
+      throw error;
+    }
+    const method = (req.method ?? 'GET').toUpperCase();
+
+    // The compatibility facade of chapter 11 answers before the `/v1` auth — it brings
+    // its own accept-any-token authentication (chapter 11 §6).
+    if (isCompatRequest(url.pathname)) {
+      await handleCompatRequest(req, res, {
+        state,
+        requestId,
+        allowDestructive: allowsDestructive(req.headers),
+      });
+      return;
+    }
+
     const authError = authenticate(req.headers['authorization'], state.auth);
     if (authError !== undefined) {
       respondError(res, requestId, authError, { 'WWW-Authenticate': WWW_AUTHENTICATE });
       return;
     }
 
-    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? DEFAULT_HOST}`);
-    const method = (req.method ?? 'GET').toUpperCase();
     const match = matchRoute(method, url.pathname);
     if (!match.ok) {
       if (match.allowed.length > 0) {
@@ -311,7 +221,7 @@ async function handle(
     if (match.route.needsRemote !== false) {
       const requested =
         url.searchParams.get('remote') ?? headerValue(req.headers['x-gitremote-remote']);
-      remote = resolveRequestRemote(state, requested);
+      remote = resolveRequestRemote(state.settings, state.env, requested);
       const options: {
         includeRaw: boolean;
         allowDestructive: boolean;
@@ -320,7 +230,7 @@ async function handle(
       if (state.settings.timeoutMs !== undefined) options.timeoutMs = state.settings.timeoutMs;
       provider = providerFor(remote, options);
       if (match.route.destructive === true && allowDestructive !== true) {
-        throw destructiveGateError(match.route, remote);
+        throw destructiveGateError(match.route.operation ?? 'unknown', remote);
       }
     }
 
@@ -416,6 +326,8 @@ export async function startServer(options: ServerOptions = {}): Promise<BridgeSe
 }
 
 export { ROUTES } from './routes/index.js';
+export { MAX_BODY_BYTES } from './request-body.js';
+export { GITHUB_API_VERSION } from './compat/index.js';
 export type {
   RequestContext,
   RouteDefinition,
