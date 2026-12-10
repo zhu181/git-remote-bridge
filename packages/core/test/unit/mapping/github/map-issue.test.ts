@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import { mapIssue, type GithubIssueDto, type GithubRepoContext } from '../../../../src/index.js';
 
 /** The worked example of chapter 02 §7.1, shortened to the fields the mapping reads. */

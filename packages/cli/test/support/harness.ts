@@ -27,7 +27,7 @@ import type {
   StateReason,
 } from '@git-remote-bridge/core';
 
-// eslint-disable-next-line no-restricted-imports -- the cli test may import the cli source
+// oxlint-disable-next-line no-restricted-imports -- the cli test may import the cli source
 import { runCli, type CliDeps, type CliIo } from '../../src/index.js';
 
 const here = dirname(fileURLToPath(import.meta.url));

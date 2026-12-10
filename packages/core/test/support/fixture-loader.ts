@@ -12,14 +12,19 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import type { HostId } from '../../src/index.js';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import type { RecordedExchange } from '../../src/index.js';
 
 /** The resources a fixture may record — spec chapter 06 §4.1. */
 export type FixtureResource =
-  'repository' | 'pull-request' | 'issue' | 'comment' | 'label' | 'error';
+  | 'repository'
+  | 'pull-request'
+  | 'issue'
+  | 'comment'
+  | 'label'
+  | 'error';
 
 /** One recorded fixture file — spec chapter 06 §4.1. */
 /** A recorded exchange as it reads back from a fixture file: the payload is a JSON string. */

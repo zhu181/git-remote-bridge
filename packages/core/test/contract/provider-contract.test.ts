@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { existsSync } from 'node:fs';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import type { HostId, Provider } from '../../src/index.js';
 
 import { CONTRACT_HOSTS, runProviderContract, type ContractHarness } from './provider-contract.js';

@@ -4,7 +4,7 @@
  * Every scenario names one concrete request per host. The corpus records the same scenario id
  * for both hosts so that the contract suite can run the identical expectations against them.
  */
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import type { HostId } from '../../src/index.js';
 import type { FixtureResource } from '../support/fixture-loader.js';
 

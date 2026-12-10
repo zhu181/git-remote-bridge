@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import {
   mapMergeRequestState,
   mapPullRequest,
   type GitLabMergeRequestDto,
 } from '../../../../src/mapping/gitlab/map-pull-request.js';
 
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import { mapLabel } from '../../../../src/mapping/gitlab/map-label.js';
 
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import type { GitLabProjectContext } from '../../../../src/mapping/gitlab/map-repository.js';
 
 const PROJECT: GitLabProjectContext = {

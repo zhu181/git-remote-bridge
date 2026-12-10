@@ -85,7 +85,7 @@ export interface RenderedError {
  * disabled capability there too (chapter 08 §5.3: `details.reason = "disabled"`).
  */
 function decorate(payload: ErrorPayload, requestId: string): ErrorPayload {
-  const details: Record<string, unknown> = { ...(payload.details ?? {}) };
+  const details: Record<string, unknown> = { ...payload.details };
   details['requestId'] = requestId;
   if (payload.capabilityReason === 'disabled') details['reason'] = 'disabled';
   return { ...payload, details };

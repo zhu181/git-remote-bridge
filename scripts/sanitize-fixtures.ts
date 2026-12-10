@@ -274,7 +274,7 @@ export function sanitizeFixtureDocument<T extends SanitizeableFixture>(
   const sanitizedField = [...new Set([...previous, ...fired])];
   // The identity table records recorded owner/project names, never a recorded address: the
   // addresses themselves must not survive anywhere in the committed bytes.
-  const substitutions = { ...SUBSTITUTIONS, ...(fixture.substitutions ?? {}) };
+  const substitutions = { ...SUBSTITUTIONS, ...fixture.substitutions };
   const sanitized: T = {
     ...fixture,
     ...(exchanges === undefined ? {} : { exchanges }),

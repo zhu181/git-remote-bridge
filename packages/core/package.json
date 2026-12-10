@@ -25,6 +25,6 @@
   },
   "scripts": {
     "build": "tsc -b tsconfig.json",
-    "test": "node --import tsx --test \"test/**/*.test.ts\""
+    "test": "node --import vite-plus/register --test \"test/**/*.test.ts\""
   }
 }

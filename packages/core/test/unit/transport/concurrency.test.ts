@@ -1,4 +1,4 @@
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import { Semaphore } from '../../../src/index.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

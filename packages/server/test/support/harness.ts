@@ -3,7 +3,7 @@
  * configuration built in the test and talks to it with the real `fetch`.
  */
 
-// eslint-disable-next-line no-restricted-imports -- the test drives the package under test.
+// oxlint-disable-next-line no-restricted-imports -- the test drives the package under test.
 import { startServer, type BridgeServer } from '../../src/index.js';
 import type { BridgeConfig } from '@git-remote-bridge/core';
 

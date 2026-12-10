@@ -65,7 +65,12 @@ export interface CapabilityCheck {
  * The repository-scoped features — spec chapter 04 §5.2.
  */
 export type RepositoryFeatureId =
-  'issues' | 'pullRequests' | 'labels' | 'milestones' | 'discussions' | 'wiki';
+  | 'issues'
+  | 'pullRequests'
+  | 'labels'
+  | 'milestones'
+  | 'discussions'
+  | 'wiki';
 
 /**
  * The runtime capabilities of one repository — spec chapter 04 §5.2.

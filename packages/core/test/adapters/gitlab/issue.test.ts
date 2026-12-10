@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import { NetworkError } from '../../../src/index.js';
 
 import { bodyOf, buildScenarioChain, REPOSITORY } from '../../support/harness.js';

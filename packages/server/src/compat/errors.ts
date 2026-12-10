@@ -16,7 +16,10 @@ import {
 
 /** The GraphQL error types of chapter 11 §6 — the set `gh` matches on. */
 export type CompatGraphqlErrorType =
-  'NOT_FOUND' | 'FORBIDDEN' | 'UNPROCESSABLE' | 'INSUFFICIENT_SCOPES';
+  | 'NOT_FOUND'
+  | 'FORBIDDEN'
+  | 'UNPROCESSABLE'
+  | 'INSUFFICIENT_SCOPES';
 
 /** Map a BridgeError code onto one of the four GraphQL error types — chapter 11 §6. */
 export function graphqlErrorTypeOf(code: ErrorCode): CompatGraphqlErrorType {

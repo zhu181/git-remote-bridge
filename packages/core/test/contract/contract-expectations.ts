@@ -7,7 +7,7 @@
  */
 
 import assert from 'node:assert/strict';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import type { Comment, Issue, Label, Page, PullRequest, Repo, Provider } from '../../src/index.js';
 
 import { ISSUE_NUMBER, PULL_REQUEST_NUMBER, REPOSITORY } from '../support/harness.js';
