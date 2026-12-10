@@ -44,9 +44,6 @@ const REPO = REPOSITORY;
  * for the GitHub adapter, once for the GitLab adapter.
  */
 export function runProviderContract(h: ContractHarness): void {
-  // Type-level assertion: the harness must carry a Provider (kept as an expression for the type).
-  h.provider;
-
   describe(`the provider contract of ${h.host}`, () => {
     for (const scenario of CONTRACT_SCENARIOS) {
       it(`fulfils the canonical expectations of ${scenario}`, async () => {
