@@ -634,6 +634,64 @@ test('host failures map onto the gh error types (spec 11 §6)', async () => {
   assert.equal(unprocessable.errors?.[0]?.type, 'UNPROCESSABLE');
 });
 
+test('the overlapping-enum-fields rule is relaxed and Repository fields gh needs exist (live gh 2.106)', async () => {
+  // gh 2.106+'s IssueByNumber selects `state` under both inline fragments of `issueOrPullRequest`;
+  // GitHub's production API relaxes the spec's overlapping-fields rule for enums, so the same
+  // document must validate here instead of returning the conflict error (documented deviation).
+  const relaxed = await graphql(
+    `
+      query IssueByNumber($owner: String!, $repo: String!, $number: Int!) {
+        repository(owner: $owner, name: $repo) {
+          issue: issueOrPullRequest(number: $number) {
+            __typename
+            ... on Issue {
+              state
+            }
+            ... on PullRequest {
+              state
+            }
+          }
+        }
+      }
+    `,
+    { owner: 'octo', repo: 'demo', number: 3 },
+  );
+  assert.equal(relaxed.errors, undefined);
+  const issue = relaxed.data?.['repository'] as Record<string, unknown>;
+  assert.deepEqual(issue?.['issue'], { __typename: 'Issue', state: 'OPEN' });
+
+  // IssueRepoInfo's prerequisite fields, including viewerPermission, resolve on Repository.
+  const repoInfo = await graphql(
+    `
+      query IssueRepositoryInfo($owner: String!, $name: String!) {
+        repository(owner: $owner, name: $name) {
+          id
+          databaseId
+          name
+          owner {
+            login
+          }
+          hasIssuesEnabled
+          viewerPermission
+          sshUrl
+          hasWikiEnabled
+          isPrivate
+          parent {
+            id
+          }
+        }
+      }
+    `,
+    { owner: 'octo', name: 'demo' },
+  );
+  assert.equal(repoInfo.errors, undefined);
+  const repo = repoInfo.data?.['repository'] as Record<string, unknown>;
+  assert.equal(repo?.['viewerPermission'], 'WRITE');
+  assert.equal(repo?.['hasIssuesEnabled'], true);
+  assert.equal(repo?.['sshUrl'], null);
+  assert.equal(repo?.['parent'], null);
+});
+
 test('a request without a query attribute is rejected in the GraphQL envelope (spec 11 §2)', async () => {
   const response = await server.request('POST', '/api/graphql', { body: {} });
   assert.equal(response.status, 200);

@@ -12,7 +12,15 @@
  * default field resolver calls them with the field arguments.
  */
 
-import { buildSchema, graphql, GraphQLError } from 'graphql';
+import {
+  buildSchema,
+  execute,
+  GraphQLError,
+  type DocumentNode,
+  parse,
+  specifiedRules,
+  validate,
+} from 'graphql';
 
 import {
   isBridgeError,
@@ -507,7 +515,12 @@ const SCHEMA_SDL = /* GraphQL */ `
     description: String
     url: URI
     hasIssuesEnabled: Boolean!
+    hasWikiEnabled: Boolean!
     isFork: Boolean!
+    isPrivate: Boolean!
+    viewerPermission: RepositoryPermission!
+    sshUrl: String
+    parent: Repository
     defaultBranchRef: Ref
     labels(first: Int, after: String, query: String, orderBy: LabelOrder): LabelConnection!
     issues(
@@ -532,6 +545,13 @@ const SCHEMA_SDL = /* GraphQL */ `
       before: String
       orderBy: IssueOrder
     ): PullRequestConnection!
+  }
+  enum RepositoryPermission {
+    ADMIN
+    MAINTAIN
+    WRITE
+    TRIAGE
+    READ
   }
   union IssueOrPullRequest = Issue | PullRequest
   union SearchResultItem = Issue | PullRequest
@@ -1071,6 +1091,14 @@ function repositoryOf(repo: Repo, context: CompatGraphqlContext): Record<string,
     // issue-enabled (documented deviation, see the slice report).
     hasIssuesEnabled: true,
     isFork: repo.isFork,
+    // gh's RepositoryInfo/RepoMetadata prerequisite queries select these; the canonical model
+    // has no SSH-URL/wiki/visibility/parent state, so the facade reports neutral values
+    // (documented deviation, same pattern as `hasIssuesEnabled`).
+    hasWikiEnabled: false,
+    isPrivate: true,
+    viewerPermission: 'WRITE',
+    sshUrl: null,
+    parent: null,
     defaultBranchRef:
       repo.defaultBranch === null ? null : { __typename: 'Ref', name: repo.defaultBranch },
     labels: async (args: { first?: number | null; after?: string | null }) => {
@@ -1509,9 +1537,30 @@ export async function executeCompatGraphql(options: {
   operationName?: string | null;
   context: CompatGraphqlContext;
 }): Promise<CompatGraphqlResult> {
-  const result = await graphql({
+  // Manual parse → validate → execute so the validation ruleset can be narrowed (see below);
+  // a syntax error becomes a location-carrying GraphQLError like `graphql()` would produce.
+  let document: DocumentNode;
+  try {
+    document = parse(options.source);
+  } catch (error) {
+    if (!(error instanceof GraphQLError)) throw error;
+    return { data: null, errors: [formatCompatError(error)] };
+  }
+  // GitHub's production API relaxes the spec's overlapping-fields rule for enum fields that
+  // differ only by type (Issue.state: IssueState! vs PullRequest.state: PullRequestState!), and
+  // gh 2.106+'s IssueByNumber relies on that relaxation, so the facade validates with the
+  // default ruleset minus OverlappingFieldsCanBeMerged (documented deviation).
+  const validationErrors = validate(
     schema,
-    source: options.source,
+    document,
+    specifiedRules.filter((rule) => rule.name !== 'OverlappingFieldsCanBeMergedRule'),
+  );
+  if (validationErrors.length > 0) {
+    return { data: null, errors: validationErrors.map(formatCompatError) };
+  }
+  const result = await execute({
+    schema,
+    document,
     rootValue: rootValueOf(options.context),
     contextValue: options.context,
     variableValues: options.variables ?? undefined,
