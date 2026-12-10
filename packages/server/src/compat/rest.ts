@@ -40,10 +40,16 @@ export function matchLabelCreate(
   const rest = pathname.startsWith(API_V3_PREFIX) ? pathname.slice(API_V3_PREFIX.length) : pathname;
   const match = /^\/repos\/([^/]+)\/([^/]+)\/labels$/.exec(rest);
   if (match === null) return undefined;
-  return {
-    owner: decodeURIComponent(match[1] as string),
-    repo: decodeURIComponent(match[2] as string),
-  };
+  // A %-escaped path that is not valid UTF-8 (e.g. `%ZZ`) is a no-match, not a crash — an
+  // unparseable segment answers the host-native 404 like any unknown path.
+  try {
+    return {
+      owner: decodeURIComponent(match[1] as string),
+      repo: decodeURIComponent(match[2] as string),
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 /** True when the path belongs to the REST shim's territory (host-native 404s inside). */

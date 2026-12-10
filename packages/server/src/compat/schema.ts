@@ -12,13 +12,14 @@
  * default field resolver calls them with the field arguments.
  */
 
-import { buildSchema, graphql, type GraphQLError } from 'graphql';
+import { buildSchema, graphql, GraphQLError } from 'graphql';
 
 import {
-  CapabilityUnsupportedError,
   isBridgeError,
+  NotFoundError,
   type Comment,
   type Issue,
+  type IssueListOptions,
   type Label,
   type MilestoneRef,
   type Page,
@@ -67,11 +68,13 @@ const SCHEMA_SDL = /* GraphQL */ `
   }
   enum IssueStateReason {
     COMPLETED
+    DUPLICATE
     NOT_PLANNED
     REOPENED
   }
   enum IssueCloseState {
     COMPLETED
+    DUPLICATE
     NOT_PLANNED
     REOPENED
   }
@@ -119,6 +122,56 @@ const SCHEMA_SDL = /* GraphQL */ `
     REPOSITORY
     USER
   }
+  enum ReactionContent {
+    THUMBS_UP
+    THUMBS_DOWN
+    LAUGH
+    HOORAY
+    CONFUSED
+    HEART
+    ROCKET
+    EYES
+  }
+  enum PullRequestReviewState {
+    PENDING
+    COMMENTED
+    APPROVED
+    CHANGES_REQUESTED
+    DISMISSED
+  }
+  enum StatusState {
+    ERROR
+    EXPECTED
+    FAILURE
+    PENDING
+    SUCCESS
+  }
+  enum CheckConclusionState {
+    ACTION_REQUIRED
+    CANCELLED
+    FAILURE
+    NEUTRAL
+    SKIPPED
+    STALE
+    SUCCESS
+    TIMED_OUT
+  }
+  enum LabelOrderField {
+    NAME
+    CREATED_AT
+  }
+
+  input IssueFilters {
+    assignee: String
+    createdBy: String
+    mentioned: String
+    labels: [String!]
+    states: [IssueState!]
+  }
+  input LabelOrder {
+    direction: OrderDirection!
+    field: LabelOrderField!
+  }
 
   input IssueOrder {
     field: IssueOrderField!
@@ -132,6 +185,7 @@ const SCHEMA_SDL = /* GraphQL */ `
   input CloseIssueInput {
     issueId: ID!
     stateReason: IssueCloseState
+    duplicateIssueId: ID
     clientMutationId: String
   }
   input CreateIssueInput {
@@ -156,6 +210,8 @@ const SCHEMA_SDL = /* GraphQL */ `
     endCursor: String
   }
   type User {
+    id: ID
+    databaseId: Int
     login: String!
     name: String
     url: URI
@@ -189,14 +245,165 @@ const SCHEMA_SDL = /* GraphQL */ `
     state: MilestoneState!
     dueOn: DateTime
   }
+  type ReactingUserConnection {
+    totalCount: Int!
+  }
+  type ReactionGroup {
+    content: ReactionContent!
+    users: ReactingUserConnection!
+  }
+  type AutoMergeRequest {
+    authorEmail: String
+    commitBody: String
+    commitHeadline: String
+    mergeMethod: PullRequestMergeMethod
+    enabledAt: DateTime
+    enabledBy: User
+  }
+  type PullRequestReview {
+    id: ID
+    author: User
+    authorAssociation: String
+    submittedAt: DateTime
+    body: String
+    state: PullRequestReviewState
+    commit: Commit
+    reactionGroups: [ReactionGroup!]
+  }
+  type PullRequestReviewConnection {
+    totalCount: Int!
+    nodes: [PullRequestReview!]!
+    pageInfo: PageInfo!
+  }
+  type Bot {
+    id: ID
+    login: String!
+  }
+  type Team {
+    name: String
+    slug: String
+    organization: User
+  }
+  union RequestedReviewer = Bot | Team | User
+  type ReviewRequest {
+    requestedReviewer: RequestedReviewer
+  }
+  type ReviewRequestConnection {
+    totalCount: Int!
+    nodes: [ReviewRequest!]!
+    pageInfo: PageInfo!
+  }
+  type Project {
+    name: String
+  }
+  type ProjectColumn {
+    name: String
+  }
+  type ProjectCard {
+    project: Project
+    column: ProjectColumn
+  }
+  type ProjectCardConnection {
+    totalCount: Int!
+    nodes: [ProjectCard!]!
+    pageInfo: PageInfo!
+  }
+  type ProjectV2 {
+    id: ID
+    title: String
+  }
+  type ProjectV2ItemFieldSingleSelectValue {
+    optionId: String
+    name: String
+  }
+  union ProjectV2ItemFieldValue = ProjectV2ItemFieldSingleSelectValue
+  type ProjectV2Item {
+    id: ID!
+    project: ProjectV2
+    fieldValueByName(name: String!): ProjectV2ItemFieldValue
+  }
+  type ProjectV2ItemConnection {
+    totalCount: Int!
+    nodes: [ProjectV2Item!]!
+    pageInfo: PageInfo!
+  }
+  type Workflow {
+    name: String
+  }
+  type WorkflowRun {
+    workflow: Workflow
+  }
+  type CheckSuite {
+    workflowRun: WorkflowRun
+  }
+  type StatusContext {
+    context: String!
+    state: StatusState
+    targetUrl: URI
+    createdAt: DateTime
+    description: String
+  }
+  type CheckRun {
+    name: String
+    checkSuite: CheckSuite
+    status: StatusState
+    conclusion: CheckConclusionState
+    startedAt: DateTime
+    completedAt: DateTime
+    detailsUrl: URI
+  }
+  union CheckContext = CheckRun | StatusContext
+  type CheckContextConnection {
+    totalCount: Int!
+    nodes: [CheckContext!]!
+    pageInfo: PageInfo!
+  }
+  type StatusCheckRollup {
+    contexts(first: Int, after: String): CheckContextConnection!
+  }
+  type IssueType {
+    id: ID!
+    name: String!
+    description: String
+    color: String
+  }
+  type SubIssueSummary {
+    total: Int!
+    completed: Int!
+    percentCompleted: Int!
+  }
+  type SubIssueConnection {
+    totalCount: Int!
+    nodes: [Issue!]!
+    pageInfo: PageInfo!
+  }
+  type IssueConnection {
+    totalCount: Int!
+    nodes: [Issue!]!
+    pageInfo: PageInfo!
+  }
+  type ClosedByPullRequestsReferencesConnection {
+    totalCount: Int!
+    nodes: [Issue!]!
+    pageInfo: PageInfo!
+  }
+  type CommentEdge {
+    node: IssueComment
+  }
   type IssueComment {
     id: ID!
     body: String!
     author: User
+    authorAssociation: String
     createdAt: DateTime!
     updatedAt: DateTime
     url: URI
     replyTo: IssueComment
+    includesCreatedEdit: Boolean!
+    isMinimized: Boolean!
+    minimizedReason: String
+    reactionGroups: [ReactionGroup!]
+    viewerDidAuthor: Boolean!
   }
   type IssueCommentConnection {
     totalCount: Int!
@@ -205,6 +412,7 @@ const SCHEMA_SDL = /* GraphQL */ `
   }
   type Commit {
     oid: GitObjectID!
+    statusCheckRollup: StatusCheckRollup
   }
   type PullRequestCommit {
     commit: Commit!
@@ -230,6 +438,19 @@ const SCHEMA_SDL = /* GraphQL */ `
     updatedAt: DateTime!
     closedAt: DateTime
     url: URI
+    repository: Repository!
+    reactionGroups: [ReactionGroup!]
+    projectItems(first: Int, after: String): ProjectV2ItemConnection!
+    issueType: IssueType
+    parent: Issue
+    subIssues(first: Int, after: String): SubIssueConnection!
+    subIssuesSummary: SubIssueSummary!
+    blockedBy(first: Int, after: String): IssueConnection!
+    blocking(first: Int, after: String): IssueConnection!
+    closedByPullRequestsReferences(
+      first: Int
+      after: String
+    ): ClosedByPullRequestsReferencesConnection!
   }
   type PullRequest {
     id: ID!
@@ -253,12 +474,24 @@ const SCHEMA_SDL = /* GraphQL */ `
     baseRefOid: GitObjectID
     headRefOid: GitObjectID
     baseRepository: Repository
+    headRepositoryOwner: User
+    headRepository: Repository
+    isCrossRepository: Boolean!
+    additions: Int
+    deletions: Int
+    maintainerCanModify: Boolean!
+    autoMergeRequest: AutoMergeRequest
+    reviews(first: Int, after: String): PullRequestReviewConnection!
+    reviewRequests(first: Int, after: String): ReviewRequestConnection!
+    projectCards(first: Int, after: String): ProjectCardConnection!
+    projectItems(first: Int, after: String): ProjectV2ItemConnection!
+    reactionGroups: [ReactionGroup!]
     mergeable: Mergeable
     mergeStateStatus: MergeStateStatus
     commits(first: Int, last: Int): PullRequestCommitConnection!
     mergedBy: User
-    viewerMergeHeadlineText: String
-    viewerMergeBodyText: String
+    viewerMergeHeadlineText(mergeType: PullRequestMergeMethod): String
+    viewerMergeBodyText(mergeType: PullRequestMergeMethod): String
   }
   type PullRequestConnection {
     totalCount: Int!
@@ -276,7 +509,15 @@ const SCHEMA_SDL = /* GraphQL */ `
     hasIssuesEnabled: Boolean!
     isFork: Boolean!
     defaultBranchRef: Ref
-    labels(first: Int, after: String): LabelConnection!
+    labels(first: Int, after: String, query: String, orderBy: LabelOrder): LabelConnection!
+    issues(
+      first: Int
+      after: String
+      filterBy: IssueFilters
+      labels: [String!]
+      orderBy: IssueOrder
+      states: [IssueState!]
+    ): IssueConnection!
     issue(number: Int!): Issue
     pullRequest(number: Int!): PullRequest
     issueOrPullRequest(number: Int!): IssueOrPullRequest
@@ -316,6 +557,7 @@ const SCHEMA_SDL = /* GraphQL */ `
   type AddCommentPayload {
     clientMutationId: String
     comment: IssueComment
+    commentEdge: CommentEdge
   }
   type CloseIssuePayload {
     clientMutationId: String
@@ -381,18 +623,55 @@ function userOf(
   } | null,
 ): {
   __typename: 'User';
+  id: null;
+  databaseId: null;
   login: string;
   name: string | null;
   url: string | null;
   avatarUrl: string | null;
 } | null {
   if (actor === null) return null;
+  // `id`/`databaseId` of other users are not addressable through the bridge — they resolve to
+  // null, which `gh` treats like any other missing field.
   return {
     __typename: 'User',
+    id: null,
+    databaseId: null,
     login: actor.login,
     name: actor.name,
     url: actor.url,
     avatarUrl: actor.avatarUrl,
+  };
+}
+
+/** An empty connection of the given GraphQL type — the facade's answer for unavailable data. */
+function emptyConnection(typeName: string): Record<string, unknown> {
+  return {
+    __typename: typeName,
+    totalCount: 0,
+    nodes: [],
+    pageInfo: { __typename: 'PageInfo', hasNextPage: false, endCursor: null },
+  };
+}
+
+/** A repository stub for a `owner/name` reference, as a GraphQL `Repository`. */
+function repositoryStubOf(
+  host: string,
+  fullName: string,
+  id: string | null | undefined,
+): Record<string, unknown> {
+  return {
+    __typename: 'Repository',
+    id: encodeNodeId({
+      kind: 'repository',
+      host,
+      owner: ownerOf(fullName),
+      repo: nameOf(fullName),
+      ...(id !== null && id !== undefined ? { id } : {}),
+    }),
+    name: nameOf(fullName),
+    nameWithOwner: fullName,
+    owner: userOf({ login: ownerOf(fullName), name: null, url: null, avatarUrl: null }),
   };
 }
 
@@ -516,10 +795,16 @@ function commentOf(
   id: string;
   body: string;
   author: unknown;
+  authorAssociation: string;
   createdAt: string;
   updatedAt: string | null;
   url: string | null;
   replyTo: null;
+  includesCreatedEdit: boolean;
+  isMinimized: boolean;
+  minimizedReason: null;
+  reactionGroups: never[];
+  viewerDidAuthor: boolean;
 } {
   return {
     __typename: 'IssueComment',
@@ -532,10 +817,16 @@ function commentOf(
     }),
     body: comment.body,
     author: userOf(comment.author),
+    authorAssociation: 'NONE',
     createdAt: comment.createdAt,
     updatedAt: comment.updatedAt,
     url: comment.url,
     replyTo: null,
+    includesCreatedEdit: false,
+    isMinimized: false,
+    minimizedReason: null,
+    reactionGroups: [],
+    viewerDidAuthor: false,
   };
 }
 
@@ -607,6 +898,24 @@ function issueOf(issue: Issue, context: CompatGraphqlContext): Record<string, un
     updatedAt: issue.updatedAt,
     closedAt: issue.closedAt ?? null,
     url: issue.url,
+    // Sub-issues, issue types, and dependency relations have no canonical model; the fields the
+    // real documents request resolve to faithful empties (never validation errors).
+    repository: repositoryStubOf(host, repoRef, issue.repo.id),
+    reactionGroups: [],
+    projectItems: () => emptyConnection('ProjectV2ItemConnection'),
+    issueType: null,
+    parent: null,
+    subIssues: () => emptyConnection('SubIssueConnection'),
+    subIssuesSummary: {
+      __typename: 'SubIssueSummary',
+      total: 0,
+      completed: 0,
+      percentCompleted: 0,
+    },
+    blockedBy: () => emptyConnection('IssueConnection'),
+    blocking: () => emptyConnection('IssueConnection'),
+    closedByPullRequestsReferences: () =>
+      emptyConnection('ClosedByPullRequestsReferencesConnection'),
   };
 }
 
@@ -670,7 +979,20 @@ function pullRequestOf(
     headRefName: pullRequest.sourceRef,
     baseRefOid: pullRequest.targetSha,
     headRefOid: pullRequest.sourceSha,
-    baseRepository: pullRequest.sourceRepo === null ? null : baseRepositoryOf(pullRequest),
+    baseRepository: baseRepositoryOf(pullRequest),
+    headRepositoryOwner: headRepositoryOwnerOf(pullRequest),
+    headRepository: headRepositoryOf(pullRequest),
+    isCrossRepository:
+      pullRequest.sourceRepo !== null && pullRequest.sourceRepo.uid !== pullRequest.repo.uid,
+    additions: null,
+    deletions: null,
+    maintainerCanModify: false,
+    autoMergeRequest: null,
+    reviews: () => emptyConnection('PullRequestReviewConnection'),
+    reviewRequests: () => emptyConnection('ReviewRequestConnection'),
+    projectCards: () => emptyConnection('ProjectCardConnection'),
+    projectItems: () => emptyConnection('ProjectV2ItemConnection'),
+    reactionGroups: [],
     mergeable: 'MERGEABLE',
     mergeStateStatus: pullRequest.state === 'merged' ? 'MERGED' : 'CLEAN',
     commits: () => ({
@@ -682,7 +1004,11 @@ function pullRequestOf(
           : [
               {
                 __typename: 'PullRequestCommit',
-                commit: { __typename: 'Commit', oid: pullRequest.sourceSha },
+                commit: {
+                  __typename: 'Commit',
+                  oid: pullRequest.sourceSha,
+                  statusCheckRollup: null,
+                },
               },
             ],
       pageInfo: { __typename: 'PageInfo', hasNextPage: false, endCursor: null },
@@ -699,27 +1025,34 @@ function pullRequestOf(
 /** The `owner/branch` label of a pull request's head, as GitHub renders it in merge messages. */
 function headLabelOf(pullRequest: PullRequest): string {
   if (pullRequest.sourceRepo !== null)
-    return `${pullRequest.sourceRepo.uid}/${pullRequest.sourceRef}`;
+    return `${ownerOf(pullRequest.sourceRepo.uid)}/${pullRequest.sourceRef}`;
   return pullRequest.sourceRef;
 }
 
-/** The head repository of a pull request, as a GraphQL `Repository` stub. */
-function baseRepositoryOf(pullRequest: PullRequest): Record<string, unknown> | null {
+/**
+ * The base repository of a pull request, as a GraphQL `Repository` stub.
+ *
+ * A pull request always lives in its *base* repository (`pullRequest.repo`). `sourceRepo` is the
+ * *head* repository — the same repo for same-repo PRs, a different repo for fork PRs — so it must
+ * not be presented as the base.
+ */
+function baseRepositoryOf(pullRequest: PullRequest): Record<string, unknown> {
+  return repositoryStubOf(pullRequest.host, pullRequest.repo.uid, pullRequest.repo.id);
+}
+
+/** The head repository of a pull request — the source repo for cross-repo PRs, the base otherwise. */
+function headRepositoryOf(pullRequest: PullRequest): Record<string, unknown> {
   const source = pullRequest.sourceRepo;
-  if (source === null) return null;
-  return {
-    __typename: 'Repository',
-    id: encodeNodeId({
-      kind: 'repository',
-      host: source.host,
-      owner: ownerOf(source.fullName),
-      repo: nameOf(source.fullName),
-      ...(source.id !== null && source.id !== undefined ? { id: source.id } : {}),
-    }),
-    name: nameOf(source.fullName),
-    nameWithOwner: source.fullName,
-    owner: userOf({ login: ownerOf(source.fullName), name: null, url: null, avatarUrl: null }),
-  };
+  if (source !== null) return repositoryStubOf(source.host, source.fullName, source.id);
+  return baseRepositoryOf(pullRequest);
+}
+
+/** The owner of a pull request's head repository, as a GraphQL `User`. */
+function headRepositoryOwnerOf(pullRequest: PullRequest): Record<string, unknown> {
+  const source = pullRequest.sourceRepo;
+  const fullName = source !== null ? source.fullName : pullRequest.repo.uid;
+  const owner = userOf({ login: ownerOf(fullName), name: null, url: null, avatarUrl: null });
+  return owner as NonNullable<typeof owner>;
 }
 
 /** A repository of the canonical model, as a GraphQL `Repository` with live resolvers. */
@@ -741,16 +1074,20 @@ function repositoryOf(repo: Repo, context: CompatGraphqlContext): Record<string,
     defaultBranchRef:
       repo.defaultBranch === null ? null : { __typename: 'Ref', name: repo.defaultBranch },
     labels: async (args: { first?: number | null; after?: string | null }) => {
-      const page = await context.provider.labels.list(repoRef, {
-        ...(typeof args.first === 'number' && args.first > 0 ? { limit: args.first } : {}),
-        ...(typeof args.after === 'string' && args.after !== '' ? { cursor: args.after } : {}),
-      });
-      return {
-        __typename: 'LabelConnection',
-        totalCount: page.items.length,
-        nodes: page.items.map((label) => labelOf(label, repo.host, repoRef)),
-        pageInfo: pageInfoOf(page),
-      };
+      // `totalCount` is the size of the full collection (like `labelConnectionOf`'s callers), so
+      // the facade fetches every label and slices the requested page locally.
+      const labels: Label[] = [];
+      let cursor: string | undefined;
+      for (;;) {
+        const page = await context.provider.labels.list(
+          repoRef,
+          cursor === undefined ? {} : { cursor },
+        );
+        labels.push(...page.items);
+        if (page.cursor === undefined) break;
+        cursor = page.cursor;
+      }
+      return labelConnectionOf(labels, args, repo.host, repoRef);
     },
     issue: async (args: { number: number }) =>
       issueOf(await context.provider.issues.get(repoRef, args.number), context),
@@ -776,6 +1113,66 @@ function repositoryOf(repo: Repo, context: CompatGraphqlContext): Record<string,
       after?: string | null;
       orderBy?: { field?: string | null; direction?: string | null } | null;
     }) => pullRequestConnectionOf(context, repoRef, args),
+    issues: async (args: {
+      first?: number | null;
+      after?: string | null;
+      filterBy?: {
+        assignee?: string | null;
+        createdBy?: string | null;
+        mentioned?: string | null;
+        labels?: readonly string[] | null;
+        states?: readonly string[] | null;
+      } | null;
+      labels?: readonly string[] | null;
+      orderBy?: { field?: string | null; direction?: string | null } | null;
+      states?: readonly string[] | null;
+    }) => {
+      const filter = args.filterBy;
+      if (filter?.mentioned !== undefined && filter.mentioned !== null && filter.mentioned !== '') {
+        // The Provider cannot list issues by mention; like the out-of-scope search kinds this
+        // answers an empty connection rather than a validation error.
+        return emptyConnection('IssueConnection');
+      }
+      const states = filter?.states ?? args.states;
+      const state =
+        states === undefined || states === null || states.length !== 1
+          ? undefined
+          : states[0]?.toLowerCase();
+      const labels = filter?.labels ?? args.labels;
+      const options: IssueListOptions = {
+        ...(state === 'open' || state === 'closed' ? { state } : {}),
+        ...(labels !== undefined && labels !== null && labels.length > 0
+          ? { labels: [...labels] }
+          : {}),
+        ...(filter?.assignee !== undefined && filter.assignee !== null && filter.assignee !== ''
+          ? { assignee: { login: filter.assignee } }
+          : {}),
+        ...(args.orderBy !== undefined && args.orderBy !== null
+          ? {
+              order: {
+                field:
+                  args.orderBy.field === 'UPDATED_AT' ? ('updated' as const) : ('created' as const),
+                ...(args.orderBy.direction === 'ASC'
+                  ? { direction: 'asc' as const }
+                  : { direction: 'desc' as const }),
+              },
+            }
+          : {}),
+        ...(typeof args.first === 'number' && args.first > 0 ? { limit: args.first } : {}),
+        ...(typeof args.after === 'string' && args.after !== '' ? { cursor: args.after } : {}),
+      };
+      const page = await context.provider.issues.list(repoRef, options);
+      const items =
+        filter?.createdBy !== undefined && filter.createdBy !== null && filter.createdBy !== ''
+          ? page.items.filter((issue) => issue.author?.login === filter.createdBy)
+          : page.items;
+      return {
+        __typename: 'IssueConnection',
+        totalCount: items.length,
+        nodes: items.map((issue) => issueOf(issue, context)),
+        pageInfo: pageInfoOf(page),
+      };
+    },
   };
 }
 
@@ -898,13 +1295,13 @@ async function searchOf(
 function itemPayloadOf(
   payload: CompatNodeIdPayload,
   expected: readonly string[],
-  context: CompatGraphqlContext,
 ): CompatNodeIdPayload & { readonly number: number } {
   if (!expected.includes(payload.kind) || payload.number === undefined) {
-    throw new CapabilityUnsupportedError(
-      `global id does not reference a ${expected.join(' or ')}`,
-      { host: context.remote.host, capability: 'node-id', reason: 'unsupported', scope: 'host' },
-    );
+    // A well-formed global id naming another kind is a lookup miss — chapter 11 §8: wrong-kind
+    // node ids answer the host-native NOT_FOUND, not an unprocessable-entity error.
+    throw new NotFoundError('could not resolve to a node with the given global id', {
+      details: { uid: encodeNodeId(payload) },
+    });
   }
   return { ...payload, number: payload.number };
 }
@@ -930,14 +1327,14 @@ function rootValueOf(context: CompatGraphqlContext): Record<string, unknown> {
             context,
           );
         case 'issue': {
-          const payload = itemPayloadOf(decodeNodeId(args.id), ['issue'], context);
+          const payload = itemPayloadOf(decodeNodeId(args.id), ['issue']);
           return issueOf(
             await context.provider.issues.get(`${payload.owner}/${payload.repo}`, payload.number),
             context,
           );
         }
         case 'pull_request': {
-          const payload = itemPayloadOf(decodeNodeId(args.id), ['pull_request'], context);
+          const payload = itemPayloadOf(decodeNodeId(args.id), ['pull_request']);
           return pullRequestOf(
             await context.provider.pullRequests.get(
               `${payload.owner}/${payload.repo}`,
@@ -947,12 +1344,10 @@ function rootValueOf(context: CompatGraphqlContext): Record<string, unknown> {
           );
         }
         default:
-          // comment, label, milestone, user nodes are not resolvable through `node` (chapter 11 §2).
-          throw new CapabilityUnsupportedError(`node kind '${payload.kind}' is not addressable`, {
-            host: context.remote.host,
-            capability: 'node-id',
-            reason: 'unsupported',
-            scope: 'host',
+          // comment, label, milestone, user nodes are not resolvable through `node` (chapter 11 §2);
+          // a well-formed-but-unaddressable id is a NOT_FOUND (chapter 11 §8).
+          throw new NotFoundError('could not resolve to a node with the given global id', {
+            details: { uid: args.id },
           });
       }
     },
@@ -961,11 +1356,7 @@ function rootValueOf(context: CompatGraphqlContext): Record<string, unknown> {
     addComment: async (args: {
       input: { subjectId: string; body: string; clientMutationId?: string | null };
     }) => {
-      const payload = itemPayloadOf(
-        decodeNodeId(args.input.subjectId),
-        ['issue', 'pull_request'],
-        context,
-      );
+      const payload = itemPayloadOf(decodeNodeId(args.input.subjectId), ['issue', 'pull_request']);
       const repoRef = `${payload.owner}/${payload.repo}`;
       const comment = await context.provider.comments.create(
         repoRef,
@@ -975,16 +1366,18 @@ function rootValueOf(context: CompatGraphqlContext): Record<string, unknown> {
         },
         { body: args.input.body },
       );
+      const commentNode = commentOf(comment, payload.host, repoRef);
       return {
         __typename: 'AddCommentPayload',
         clientMutationId: args.input.clientMutationId ?? null,
-        comment: commentOf(comment, payload.host, repoRef),
+        comment: commentNode,
+        commentEdge: { __typename: 'CommentEdge', node: commentNode },
       };
     },
     closeIssue: async (args: {
       input: { issueId: string; stateReason?: string | null; clientMutationId?: string | null };
     }) => {
-      const payload = itemPayloadOf(decodeNodeId(args.input.issueId), ['issue'], context);
+      const payload = itemPayloadOf(decodeNodeId(args.input.issueId), ['issue']);
       const repoRef = `${payload.owner}/${payload.repo}`;
       gateDestructive('issues.close', context);
       await context.provider.issues.close(
@@ -1014,11 +1407,9 @@ function rootValueOf(context: CompatGraphqlContext): Record<string, unknown> {
     }) => {
       const payload = decodeNodeId(args.input.repositoryId);
       if (payload.kind !== 'repository') {
-        throw new CapabilityUnsupportedError('repositoryId does not reference a repository', {
-          host: context.remote.host,
-          capability: 'node-id',
-          reason: 'unsupported',
-          scope: 'host',
+        // Same as `node()` — a well-formed id of the wrong kind is a lookup miss (chapter 11 §8).
+        throw new NotFoundError('could not resolve to a node with the given global id', {
+          details: { uid: args.input.repositoryId },
         });
       }
       const repoRef = `${payload.owner}/${payload.repo}`;
@@ -1059,11 +1450,7 @@ function rootValueOf(context: CompatGraphqlContext): Record<string, unknown> {
         clientMutationId?: string | null;
       };
     }) => {
-      const payload = itemPayloadOf(
-        decodeNodeId(args.input.pullRequestId),
-        ['pull_request'],
-        context,
-      );
+      const payload = itemPayloadOf(decodeNodeId(args.input.pullRequestId), ['pull_request']);
       const repoRef = `${payload.owner}/${payload.repo}`;
       gateDestructive('pullRequests.merge', context);
       const parts: string[] = [];
@@ -1105,7 +1492,13 @@ function formatCompatError(error: GraphQLError): CompatGraphqlError {
   }
   if (error.path !== undefined) formatted.path = [...error.path];
   const original = error.originalError;
-  if (isBridgeError(original)) formatted.type = graphqlErrorTypeOf(original.code);
+  if (isBridgeError(original)) {
+    formatted.type = graphqlErrorTypeOf(original.code);
+  } else if (original === undefined || original instanceof GraphQLError) {
+    // Validation (unknown field, syntax) and variable-coercion failures — chapter 11 §8: an
+    // unknown query answers the host-native NOT_FOUND, never a facade-internal error shape.
+    formatted.type = 'NOT_FOUND';
+  }
   return formatted;
 }
 

@@ -380,6 +380,20 @@
         "locked": false
       },
       "bodySha256": "818fe30596972026082f1d40cb661e1ecc5f248ef9df1e98837afcd4ad74af9a"
+    },
+    {
+      "method": "GET",
+      "path": "/repos/octo/demo/issues/7/comments",
+      "status": 200,
+      "body": [],
+      "bodySha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "method": "GET",
+      "path": "/repos/octo/demo/issues/8/comments",
+      "status": 200,
+      "body": [],
+      "bodySha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ]
 }

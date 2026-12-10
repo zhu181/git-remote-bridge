@@ -3,7 +3,7 @@
   "fixtures": [
     {
       "path": "github-comments.json",
-      "sha256": "c4812556cb31550a2b43b671d19b7fcc7681e7baf657f6fda612dd40f1eb190a",
+      "sha256": "f3072b92e730000838f744f64346b0655b182642809982036ff33a5b233d2c52",
       "host": "github",
       "resource": "comment",
       "scenario": "comments",
@@ -27,7 +27,7 @@
     },
     {
       "path": "github-pulls.json",
-      "sha256": "e706b00b6a5825da27174651492a7a05ead9588940493e8eddf9abcd8f741b80",
+      "sha256": "860e9ddf0e31741df0b70c1da334b4ef012f28e43b3e31b0d930baba20e2df4e",
       "host": "github",
       "resource": "pull-request",
       "scenario": "pulls",

@@ -16,11 +16,14 @@ import {
   ISSUE_CLOSE_MUTATION,
   ISSUE_COMMENT_MUTATION,
   ISSUE_CREATE_MUTATION,
-  ISSUE_VIEW_QUERY,
+  ISSUE_NODE_ID_QUERY,
+  ISSUE_STATUS_QUERY,
+  LABEL_LIST_QUERY,
+  PR_LIST_JSON_QUERY,
   PR_LIST_QUERY,
   PR_MERGE_MUTATION,
+  PR_MERGE_TEXT_QUERY,
   PR_VIEW_QUERY,
-  REPOSITORY_ID_QUERY,
 } from './compat-queries.js';
 import {
   installRecordedFetch,
@@ -69,6 +72,15 @@ const ERROR_FIXTURES: RecordedFixture[] = [
         method: 'GET',
         path: '/repos/broken/demo',
         status: 422,
+        body: { message: 'Validation Failed', errors: [] },
+      },
+      {
+        // The host stamps its own request id on the failure — the facade must ride it in the
+        // REST body as `request_id` (chapter 11 §6), not its own.
+        method: 'POST',
+        path: '/repos/broken/demo/labels',
+        status: 422,
+        headers: { 'X-GitHub-Request-Id': 'host-req-123' },
         body: { message: 'Validation Failed', errors: [] },
       },
     ] as RecordedExchange[],
@@ -146,9 +158,20 @@ function graphqlWithHost(
   extraHeaders: Record<string, string> = {},
 ): Promise<{ status: number; body: string }> {
   const payload = JSON.stringify({
-    query: REPOSITORY_ID_QUERY,
-    variables: { owner: 'octo', name: 'demo' },
+    query: ISSUE_NODE_ID_QUERY,
+    variables: { owner: 'octo', name: 'demo', number: 3 },
   });
+  return rawRequest(path, host, payload, extraHeaders);
+}
+
+/** A raw socket request — for cases the in-process client cannot express (bad URLs, hosts). */
+function rawRequest(
+  path: string,
+  host: string,
+  payload: string,
+  extraHeaders: Record<string, string> = {},
+  token: string | null = TEST_TOKEN,
+): Promise<{ status: number; body: string; headers: Record<string, string> }> {
   return new Promise((resolve, reject) => {
     const req = httpRequest(
       {
@@ -158,7 +181,7 @@ function graphqlWithHost(
         method: 'POST',
         headers: {
           Host: host,
-          Authorization: `Bearer ${TEST_TOKEN}`,
+          ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
           'Content-Type': 'application/json',
           'Content-Length': Buffer.byteLength(payload),
           ...extraHeaders,
@@ -167,12 +190,17 @@ function graphqlWithHost(
       (res) => {
         const chunks: Buffer[] = [];
         res.on('data', (chunk: Buffer) => chunks.push(chunk));
-        res.on('end', () =>
+        res.on('end', () => {
+          const headers: Record<string, string> = {};
+          for (const [name, value] of Object.entries(res.headers)) {
+            if (typeof value === 'string') headers[name] = value;
+          }
           resolve({
             status: res.statusCode ?? 0,
             body: Buffer.concat(chunks).toString('utf8'),
-          }),
-        );
+            headers,
+          });
+        });
       },
     );
     req.on('error', reject);
@@ -184,94 +212,196 @@ function graphqlWithHost(
 /* gh pr list / pr view — the queries of chapter 11 §2                          */
 /* -------------------------------------------------------------------------- */
 
-test('gh pr list: PullRequestList answers the connection gh renders (spec 11 §2)', async () => {
+test('gh pr list: PullRequestSearch answers the connection gh renders (spec 11 §2)', async () => {
   const result = await graphql(PR_LIST_QUERY, {
-    owner: 'octo',
-    name: 'demo',
-    first: 30,
-    states: ['OPEN'],
+    q: 'repo:octo/demo state:open is:pr',
+    type: 'ISSUE',
+    limit: 30,
   });
 
   assert.equal(result.errors, undefined);
-  const repository = result.data?.['repository'] as Record<string, unknown>;
-  const connection = repository['pullRequests'] as Record<string, unknown>;
-  assert.equal(connection['totalCount'], 2);
-  const nodes = connection['nodes'] as Array<Record<string, unknown>>;
+  const search = result.data?.['search'] as Record<string, unknown>;
+  assert.equal(search['issueCount'], 2);
+  const nodes = search['nodes'] as Array<Record<string, unknown>>;
   assert.equal(nodes.length, 2);
   const first = nodes[0] as Record<string, unknown>;
-  assert.equal(typeof first['id'], 'string');
-  assert.ok(String(first['id']).startsWith('grb_'));
+  // The verbatim `gh pr list` fragment does not select `id` — gh works off the wire fields.
   assert.equal(first['number'], 7);
   assert.equal(first['title'], 'Add the server');
   assert.equal(first['state'], 'OPEN');
   assert.equal(first['isDraft'], false);
   assert.equal(first['headRefName'], 'feature');
-  assert.equal(first['baseRefName'], 'main');
-  const pageInfo = connection['pageInfo'] as Record<string, unknown>;
+  assert.equal(first['isCrossRepository'], false);
+  const headRepositoryOwner = first['headRepositoryOwner'] as Record<string, unknown>;
+  assert.equal(headRepositoryOwner['login'], 'octo');
+  assert.ok(typeof first['createdAt'] === 'string');
+  const pageInfo = search['pageInfo'] as Record<string, unknown>;
   assert.equal(typeof pageInfo['hasNextPage'], 'boolean');
 });
 
-test('gh pr view: PullRequestView answers the pull request gh renders (spec 11 §2)', async () => {
-  const result = await graphql(PR_VIEW_QUERY, { owner: 'octo', name: 'demo', number: 7 });
+test('gh pr list --json: the representative expansion of the same wrapper (spec 11 §2)', async () => {
+  const result = await graphql(PR_LIST_JSON_QUERY, {
+    q: 'repo:octo/demo state:open is:pr',
+    type: 'ISSUE',
+    limit: 30,
+  });
 
   assert.equal(result.errors, undefined);
-  const repository = result.data?.['repository'] as Record<string, unknown>;
-  const pullRequest = repository['pullRequest'] as Record<string, unknown>;
+  const nodes = (result.data?.['search'] as Record<string, unknown>)['nodes'] as Array<
+    Record<string, unknown>
+  >;
+  const first = nodes[0] as Record<string, unknown>;
+  const author = first['author'] as Record<string, unknown>;
+  assert.equal(author['login'], 'alice');
+  const assignees = first['assignees'] as Record<string, unknown>;
+  assert.equal(assignees['totalCount'], 0);
+  const reviews = first['reviews'] as Record<string, unknown>;
+  assert.equal(reviews['totalCount'], 0);
+  const reviewRequests = first['reviewRequests'] as Record<string, unknown>;
+  assert.equal((reviewRequests['nodes'] as unknown[]).length, 0);
+  const headRepository = first['headRepository'] as Record<string, unknown>;
+  assert.equal(headRepository['nameWithOwner'], 'octo/demo');
+  const milestone = first['milestone'] as Record<string, unknown>;
+  assert.equal(milestone['title'], 'v1');
+});
+
+test('gh pr view: PullRequestView answers the pull request gh renders (spec 11 §2)', async () => {
+  const result = await graphql(PR_VIEW_QUERY, {
+    q: 'repo:octo/demo is:pr',
+    type: 'ISSUE',
+    limit: 30,
+  });
+
+  assert.equal(result.errors, undefined);
+  const nodes = (result.data?.['search'] as Record<string, unknown>)['nodes'] as Array<
+    Record<string, unknown>
+  >;
+  const pullRequest = nodes[0] as Record<string, unknown>;
   assert.equal(pullRequest['number'], 7);
   assert.equal(pullRequest['title'], 'Add the server');
   assert.equal(pullRequest['state'], 'OPEN');
+  assert.equal(pullRequest['body'], 'The body of the pull request');
   const author = pullRequest['author'] as Record<string, unknown>;
   assert.equal(author['login'], 'alice');
+  assert.equal(pullRequest['autoMergeRequest'], null);
+  assert.equal(pullRequest['maintainerCanModify'], false);
+  assert.equal(pullRequest['mergeable'], 'MERGEABLE');
+  assert.equal(pullRequest['additions'], null);
+  const commits = pullRequest['commits'] as Record<string, unknown>;
+  assert.equal(commits['totalCount'], 1);
+  assert.equal(pullRequest['baseRefName'], 'main');
+  assert.equal(pullRequest['headRefName'], 'feature');
+  const headRepositoryOwner = pullRequest['headRepositoryOwner'] as Record<string, unknown>;
+  assert.equal(headRepositoryOwner['login'], 'octo');
+  const headRepository = pullRequest['headRepository'] as Record<string, unknown>;
+  assert.equal(headRepository['nameWithOwner'], 'octo/demo');
+  assert.equal(pullRequest['isCrossRepository'], false);
+  const reviewRequests = pullRequest['reviewRequests'] as Record<string, unknown>;
+  assert.equal((reviewRequests['nodes'] as unknown[]).length, 0);
+  const reviews = pullRequest['reviews'] as Record<string, unknown>;
+  assert.equal(reviews['totalCount'], 0);
   const labels = pullRequest['labels'] as Record<string, unknown>;
-  const labelNodes = labels['nodes'] as Array<Record<string, unknown>>;
-  assert.deepEqual(labelNodes.map((label) => label['name']).sort(), ['enhancement']);
+  assert.deepEqual(
+    (labels['nodes'] as Array<Record<string, unknown>>).map((label) => label['name']),
+    ['enhancement'],
+  );
+  const projectCards = pullRequest['projectCards'] as Record<string, unknown>;
+  assert.equal(projectCards['totalCount'], 0);
+  const projectItems = pullRequest['projectItems'] as Record<string, unknown>;
+  assert.equal(projectItems['totalCount'], 0);
+  const milestone = pullRequest['milestone'] as Record<string, unknown> | null;
+  assert.equal(milestone?.['title'], 'v1');
+  const comments = pullRequest['comments'] as Record<string, unknown>;
+  assert.equal(comments['totalCount'], 0);
+  assert.deepEqual(pullRequest['reactionGroups'], []);
+  const statusCheckRollup = pullRequest['statusCheckRollup'] as Record<string, unknown>;
+  const commitNodes = statusCheckRollup['nodes'] as Array<Record<string, unknown>>;
+  const commit = (commitNodes[0]?.['commit'] as Record<string, unknown>) ?? {};
+  assert.equal(commit['statusCheckRollup'], null);
+});
+
+test('gh pr merge: the merge-text lookup answers the headline gh shows (spec 11 §2)', async () => {
+  const result = await graphql(PR_MERGE_TEXT_QUERY, { prID: PR_7_ID, method: 'MERGE' });
+  assert.equal(result.errors, undefined);
+  const node = result.data?.['node'] as Record<string, unknown>;
+  assert.equal(node['__typename'], 'PullRequest');
+  assert.equal(node['viewerMergeHeadlineText'], 'Merge pull request #7 from octo/feature');
+  assert.equal(node['viewerMergeBodyText'], 'The body of the pull request');
 });
 
 /* -------------------------------------------------------------------------- */
-/* gh issue view / comment / create / close                                     */
+/* gh issue status / comment / create / close                                   */
 /* -------------------------------------------------------------------------- */
 
-test('gh issue view: IssueView answers the issue gh renders (spec 11 §2)', async () => {
-  const result = await graphql(ISSUE_VIEW_QUERY, { owner: 'octo', name: 'demo', number: 3 });
+test('gh issue status: IssueStatus answers the three filtered connections gh renders (spec 11 §2)', async () => {
+  const result = await graphql(ISSUE_STATUS_QUERY, {
+    owner: 'octo',
+    repo: 'demo',
+    viewer: 'alice',
+    per_page: 10,
+  });
 
   assert.equal(result.errors, undefined);
   const repository = result.data?.['repository'] as Record<string, unknown>;
-  const issue = repository['issue'] as Record<string, unknown>;
+  assert.equal(repository['hasIssuesEnabled'], true);
+
+  const assigned = repository['assigned'] as Record<string, unknown>;
+  const assignedNodes = assigned['nodes'] as Array<Record<string, unknown>>;
+  assert.ok(assignedNodes.length > 0);
+  const issue = assignedNodes[0] as Record<string, unknown>;
   assert.equal(issue['number'], 3);
   assert.equal(issue['title'], 'A bug');
   assert.equal(issue['state'], 'OPEN');
   assert.equal(issue['stateReason'], null);
+  assert.equal(issue['issueType'], null);
   const author = issue['author'] as Record<string, unknown>;
   assert.equal(author['login'], 'alice');
   const labels = issue['labels'] as Record<string, unknown>;
-  const labelNodes = labels['nodes'] as Array<Record<string, unknown>>;
   assert.deepEqual(
-    labelNodes.map((label) => label['name']),
+    (labels['nodes'] as Array<Record<string, unknown>>).map((label) => label['name']),
     ['bug'],
   );
+  const subIssuesSummary = issue['subIssuesSummary'] as Record<string, unknown>;
+  assert.deepEqual(subIssuesSummary, { total: 0, completed: 0, percentCompleted: 0 });
+  const blockedBy = issue['blockedBy'] as Record<string, unknown>;
+  assert.equal(blockedBy['totalCount'], 0);
+  const comments = issue['comments'] as Record<string, unknown>;
+  assert.ok(Number(comments['totalCount']) >= 1);
+  // The fragment requests `repository { nameWithOwner }` only nested under parent/blockedBy
+  // nodes — those resolve as faithful empties here, so nothing to assert at the top level.
+
+  // `mentioned` is not populated by the Provider — it resolves to an empty connection, not an
+  // error (a field gh reads but the bridge cannot answer stays null/empty, never fails).
+  const mentioned = repository['mentioned'] as Record<string, unknown>;
+  assert.equal(mentioned['totalCount'], 0);
+  assert.equal((mentioned['nodes'] as unknown[]).length, 0);
 });
 
-test('gh issue comment: AddComment creates the comment through comments.create (spec 11 §2)', async () => {
+test('gh issue comment: CommentCreate creates the comment through comments.create (spec 11 §2)', async () => {
   const result = await graphql(ISSUE_COMMENT_MUTATION, {
     input: { subjectId: ISSUE_3_ID, body: 'A new comment', clientMutationId: 'm1' },
   });
 
   assert.equal(result.errors, undefined);
   const payload = result.data?.['addComment'] as Record<string, unknown>;
-  assert.equal(payload['clientMutationId'], 'm1');
-  const comment = payload['comment'] as Record<string, unknown>;
-  assert.equal(comment['body'], 'A new comment');
-  assert.ok(String(comment['id']).startsWith('grb_'));
+  const commentEdge = payload['commentEdge'] as Record<string, unknown>;
+  const comment = commentEdge['node'] as Record<string, unknown>;
+  assert.ok(String(comment['url']).includes('/issues/3#issuecomment-'));
 });
 
-test('gh issue create: RepositoryID resolves the node id, CreateIssue creates the issue (spec 11 §2)', async () => {
-  const idResult = await graphql(REPOSITORY_ID_QUERY, { owner: 'octo', name: 'demo' });
+test('gh issue create: IssueNodeID resolves the node id, IssueCreate creates the issue (spec 11 §2)', async () => {
+  const idResult = await graphql(ISSUE_NODE_ID_QUERY, {
+    owner: 'octo',
+    name: 'demo',
+    number: 3,
+  });
   const repository = idResult.data?.['repository'] as Record<string, unknown>;
-  assert.equal(repository['id'], REPO_ID);
+  const lookedUp = repository['issue'] as Record<string, unknown>;
+  assert.equal(lookedUp['id'], ISSUE_3_ID);
 
   const result = await graphql(ISSUE_CREATE_MUTATION, {
     input: {
-      repositoryId: repository['id'],
+      repositoryId: REPO_ID,
       title: 'A fresh issue',
       body: 'Reported through the server',
       clientMutationId: 'm2',
@@ -279,9 +409,8 @@ test('gh issue create: RepositoryID resolves the node id, CreateIssue creates th
   });
   assert.equal(result.errors, undefined);
   const payload = result.data?.['createIssue'] as Record<string, unknown>;
-  assert.equal(payload['clientMutationId'], 'm2');
   const issue = payload['issue'] as Record<string, unknown>;
-  assert.equal(issue['number'], 5);
+  assert.ok(String(issue['id']).startsWith('grb_'));
   assert.ok(String(issue['url']).includes('/issues/5'));
 });
 
@@ -302,14 +431,13 @@ test('gh issue close: IssueClose is gated like the /v1 destructive operations (s
   const payload = allowed.data?.['closeIssue'] as Record<string, unknown>;
   const issue = payload['issue'] as Record<string, unknown>;
   assert.ok(String(issue['id']).startsWith('grb_'));
-  assert.equal(issue['state'], 'OPEN');
 });
 
 /* -------------------------------------------------------------------------- */
 /* gh pr merge — the destructive mutation (chapter 11 §1 C7)                     */
 /* -------------------------------------------------------------------------- */
 
-test('gh pr merge: MergePullRequest is gated and answers the merged pull request (spec 11 §1 C7)', async () => {
+test('gh pr merge: MergePullRequest is gated and echoes the client mutation id (spec 11 §1 C7)', async () => {
   const gated = await graphql(PR_MERGE_MUTATION, {
     input: { pullRequestId: PR_7_ID, mergeMethod: 'MERGE' },
   });
@@ -319,13 +447,65 @@ test('gh pr merge: MergePullRequest is gated and answers the merged pull request
 
   const allowed = await graphql(
     PR_MERGE_MUTATION,
-    { input: { pullRequestId: PR_7_ID, mergeMethod: 'MERGE', commitHeadline: 'Merge it' } },
+    {
+      input: {
+        pullRequestId: PR_7_ID,
+        mergeMethod: 'MERGE',
+        commitHeadline: 'Merge it',
+        clientMutationId: 'm3',
+      },
+    },
     { 'X-GitRemote-Allow-Destructive': 'true' },
   );
   assert.equal(allowed.errors, undefined);
+  // The document selects exactly `clientMutationId` — nothing else is on the wire.
   const payload = allowed.data?.['mergePullRequest'] as Record<string, unknown>;
-  const pullRequest = payload['pullRequest'] as Record<string, unknown>;
-  assert.equal(pullRequest['number'], 7);
+  assert.equal(payload['clientMutationId'], 'm3');
+  assert.equal(payload['pullRequest'], undefined);
+});
+
+/* -------------------------------------------------------------------------- */
+/* gh label list — the label connection (chapter 11 §4, S14 scope)              */
+/* -------------------------------------------------------------------------- */
+
+test('gh label list: LabelList answers the connection gh renders (spec 11 §4)', async () => {
+  const result = await graphql(LABEL_LIST_QUERY, { owner: 'octo', repo: 'demo', limit: 30 });
+
+  assert.equal(result.errors, undefined);
+  const repository = result.data?.['repository'] as Record<string, unknown>;
+  const labels = repository['labels'] as Record<string, unknown>;
+  assert.equal(labels['totalCount'], 2);
+  const nodes = labels['nodes'] as Array<Record<string, unknown>>;
+  assert.deepEqual(nodes, [
+    { color: 'd73a4a', description: 'Something is not working', name: 'bug' },
+    { color: 'a2eeef', description: 'A new feature', name: 'enhancement' },
+  ]);
+  const pageInfo = labels['pageInfo'] as Record<string, unknown>;
+  assert.equal(pageInfo['hasNextPage'], false);
+});
+
+test('labels totalCount is the full collection size, not the page size (spec 11 §4)', async () => {
+  const result = await graphql(`
+    query {
+      repository(owner: "octo", name: "demo") {
+        labels(first: 1) {
+          totalCount
+          nodes {
+            name
+          }
+          pageInfo {
+            hasNextPage
+          }
+        }
+      }
+    }
+  `);
+  assert.equal(result.errors, undefined);
+  const labels = ((result.data?.['repository'] as Record<string, unknown>)['labels'] ??
+    null) as Record<string, unknown>;
+  assert.equal(labels['totalCount'], 2);
+  assert.equal((labels['nodes'] as unknown[]).length, 1);
+  assert.equal((labels['pageInfo'] as Record<string, unknown>)['hasNextPage'], true);
 });
 
 /* -------------------------------------------------------------------------- */
@@ -353,7 +533,7 @@ test('node(id:) resolves the synthetic global ids back to the node (spec 11 §5)
   assert.equal(node['number'], 3);
 });
 
-test('a malformed global id is NOT_FOUND; a well-formed but unaddressable kind is not (spec 11 §5, §6)', async () => {
+test('malformed ids and well-formed ids of the wrong kind are NOT_FOUND (spec 11 §5, §6, §8)', async () => {
   for (const bad of ['not-grb', 'grb_!!!']) {
     const result = await graphql(
       `
@@ -368,8 +548,9 @@ test('a malformed global id is NOT_FOUND; a well-formed but unaddressable kind i
     assert.ok(Array.isArray(result.errors), `expected errors for ${bad}`);
     assert.equal(result.errors[0]?.type, 'NOT_FOUND');
   }
-  // A well-formed id of a kind the facade does not address through `node` is a capability
-  // failure, not a lookup miss.
+  // A well-formed id of a kind the facade does not address through `node` is a lookup miss
+  // too — chapter 11 §8: the unknown answers host-natively as NOT_FOUND, never a validation
+  // or capability error.
   const labelId = encodeNodeId({
     kind: 'label',
     host: 'github',
@@ -377,7 +558,7 @@ test('a malformed global id is NOT_FOUND; a well-formed but unaddressable kind i
     repo: 'demo',
     id: '5',
   });
-  const unaddressable = await graphql(
+  const wrongKind = await graphql(
     `
       query Node($id: ID!) {
         node(id: $id) {
@@ -387,8 +568,8 @@ test('a malformed global id is NOT_FOUND; a well-formed but unaddressable kind i
     `,
     { id: labelId },
   );
-  assert.ok(Array.isArray(unaddressable.errors));
-  assert.equal(unaddressable.errors[0]?.type, 'UNPROCESSABLE');
+  assert.ok(Array.isArray(wrongKind.errors));
+  assert.equal(wrongKind.errors[0]?.type, 'NOT_FOUND');
 
   // The encoded form round-trips through the decoder.
   assert.deepEqual(decodeNodeId(ISSUE_3_ID), {
@@ -400,14 +581,56 @@ test('a malformed global id is NOT_FOUND; a well-formed but unaddressable kind i
   });
 });
 
+test('unknown queries fail validation as host-native NOT_FOUND (spec 11 §8)', async () => {
+  const unknownField = await graphql(`
+    query {
+      repository(owner: "octo", name: "demo") {
+        nope
+      }
+    }
+  `);
+  assert.ok(Array.isArray(unknownField.errors));
+  assert.equal(unknownField.errors[0]?.type, 'NOT_FOUND');
+
+  const unknownType = await graphql(`
+    query {
+      repository(owner: "octo", name: "demo") {
+        labels(first: 1) {
+          nodes {
+            nope
+          }
+        }
+      }
+    }
+  `);
+  assert.ok(Array.isArray(unknownType.errors));
+  assert.equal(unknownType.errors[0]?.type, 'NOT_FOUND');
+
+  const syntax = await graphql('query {');
+  assert.ok(Array.isArray(syntax.errors));
+  assert.equal(syntax.errors[0]?.type, 'NOT_FOUND');
+});
+
 test('host failures map onto the gh error types (spec 11 §6)', async () => {
-  const notFound = await graphql(REPOSITORY_ID_QUERY, { owner: 'missing', name: 'demo' });
+  const notFound = await graphql(ISSUE_NODE_ID_QUERY, {
+    owner: 'missing',
+    name: 'demo',
+    number: 3,
+  });
   assert.equal(notFound.errors?.[0]?.type, 'NOT_FOUND');
 
-  const forbidden = await graphql(REPOSITORY_ID_QUERY, { owner: 'forbidden', name: 'demo' });
+  const forbidden = await graphql(ISSUE_NODE_ID_QUERY, {
+    owner: 'forbidden',
+    name: 'demo',
+    number: 3,
+  });
   assert.equal(forbidden.errors?.[0]?.type, 'FORBIDDEN');
 
-  const unprocessable = await graphql(REPOSITORY_ID_QUERY, { owner: 'broken', name: 'demo' });
+  const unprocessable = await graphql(ISSUE_NODE_ID_QUERY, {
+    owner: 'broken',
+    name: 'demo',
+    number: 3,
+  });
   assert.equal(unprocessable.errors?.[0]?.type, 'UNPROCESSABLE');
 });
 
@@ -419,16 +642,29 @@ test('a request without a query attribute is rejected in the GraphQL envelope (s
   assert.match(String(body.errors?.[0]?.message), /query attribute/);
 });
 
+test('variables that are not a plain object are an UNPROCESSABLE envelope (spec 11 §6)', async () => {
+  for (const variables of [['nope'], 'nope', 42]) {
+    const response = await server.request('POST', '/api/graphql', {
+      body: { query: 'query { viewer { login } }', variables },
+    });
+    assert.equal(response.status, 200);
+    const body = response.json() as GraphqlResponse;
+    assert.equal(body.data, null);
+    assert.equal(body.errors?.[0]?.type, 'UNPROCESSABLE');
+    assert.match(String(body.errors?.[0]?.message), /Variables must be an object/);
+  }
+});
+
 test('the facade accepts any non-empty token and rejects missing ones (spec 11 §6, C6)', async () => {
   const missing = await server.request('POST', '/api/graphql', {
-    body: { query: REPOSITORY_ID_QUERY },
+    body: { query: ISSUE_NODE_ID_QUERY },
     token: null,
   });
   assert.equal(missing.status, 401);
   assert.equal((missing.json() as { message: string })['message'], 'Requires authentication');
 
   const malformed = await server.request('POST', '/api/graphql', {
-    body: { query: REPOSITORY_ID_QUERY },
+    body: { query: ISSUE_NODE_ID_QUERY },
     headers: { Authorization: 'Basic c29tZXRoaW5n' },
     token: null,
   });
@@ -445,14 +681,39 @@ test('the facade accepts any non-empty token and rejects missing ones (spec 11 �
   assert.equal((anyToken.json() as GraphqlResponse).errors, undefined);
 });
 
+test('an unparseable /v1 URL without credentials is 401, not 500 (spec 08 §6)', async () => {
+  // An absolute-form URL with an invalid host makes `new URL` throw; authentication runs
+  // first, as it did before the compatibility facade was extracted.
+  const response = await rawRequest('http://[bad', '127.0.0.1', '{}', {}, null);
+  assert.equal(response.status, 401);
+  const body = JSON.parse(response.body) as { error: { message: string } };
+  assert.equal(body.error.message, 'missing or malformed Authorization header');
+});
+
 test('the facade echoes X-GitHub-Api-Version and stamps the request id (spec 11 C10)', async () => {
   const response = await server.request('POST', '/api/graphql', {
-    body: { query: REPOSITORY_ID_QUERY, variables: { owner: 'octo', name: 'demo' } },
+    body: {
+      query: ISSUE_NODE_ID_QUERY,
+      variables: { owner: 'octo', name: 'demo', number: 3 },
+    },
     headers: { 'X-GitHub-Api-Version': '2022-11-28' },
   });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('x-github-api-version'), '2022-11-28');
   assert.ok(response.headers.get('x-github-request-id') !== null);
+});
+
+test('REST request_id rides the host request id when the error carries one (spec 11 §6)', async () => {
+  const response = await server.request('POST', '/api/v3/repos/broken/demo/labels', {
+    body: { name: 'docs' },
+  });
+  // The adapter wraps the host's 422 in a validation error; the facade renders it with the
+  // host's request id in `request_id` (chapter 11 §6).
+  assert.equal(response.status, 400, response.text);
+  const body = response.json() as { request_id: string };
+  // The host stamped `X-GitHub-Request-Id: host-req-123` on the failure — the facade must
+  // forward it instead of its own request id.
+  assert.equal(body.request_id, 'host-req-123');
 });
 
 /* -------------------------------------------------------------------------- */
@@ -530,7 +791,9 @@ test('the host header selects the remote (spec 11 §3)', async () => {
   assert.equal(response.status, 200);
   const body = JSON.parse(response.body) as GraphqlResponse;
   assert.equal(body.errors, undefined);
-  assert.equal(((body.data?.['repository'] as Record<string, unknown>) ?? {})['id'], REPO_ID);
+  const repository = (body.data?.['repository'] ?? {}) as Record<string, unknown>;
+  const issue = repository['issue'] as Record<string, unknown> | undefined;
+  assert.equal(issue?.['id'], ISSUE_3_ID);
 });
 
 test('an unknown .grb.test host falls back to the default remote (spec 11 §3)', async () => {

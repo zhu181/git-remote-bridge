@@ -147,6 +147,9 @@ function serverErrorStatus(error: unknown): number | undefined {
 
 /** Render any throwable as the GitHub REST error body — chapter 11 §6. */
 function restErrorOfThrown(error: unknown, requestId: string, documentationUrl: string) {
+  // chapter 11 §6: the host's own request id, when the error carries one, rides in the REST body
+  // as `request_id`; the bridge's own id is the fallback.
+  const requestIdOfBody = hostRequestIdOf(error) ?? requestId;
   const fromServerError = serverErrorStatus(error);
   if (fromServerError !== undefined) {
     return {
@@ -154,11 +157,11 @@ function restErrorOfThrown(error: unknown, requestId: string, documentationUrl: 
       body: {
         message: error instanceof Error ? error.message : String(error),
         documentation_url: documentationUrl,
-        request_id: requestId,
+        request_id: requestIdOfBody,
       },
     };
   }
-  return restErrorOf(error, requestId, documentationUrl);
+  return restErrorOf(error, requestIdOfBody, documentationUrl);
 }
 
 /** Handle one compatibility-facade request — chapter 11 §3–§6. */
@@ -247,9 +250,31 @@ export async function handleCompatRequest(
     }
     const variables = body?.['variables'];
     const operationName = body?.['operationName'];
+    const variablesArePlainObject =
+      variables === undefined ||
+      variables === null ||
+      (typeof variables === 'object' && !Array.isArray(variables));
+    if (!variablesArePlainObject) {
+      // A non-object `variables` is a malformed request, not a resolvable operation.
+      respond(
+        res,
+        200,
+        {
+          data: null,
+          errors: [
+            {
+              message: 'Variables must be an object.',
+              type: 'UNPROCESSABLE',
+            },
+          ],
+        },
+        { requestId, apiVersion },
+      );
+      return;
+    }
     const result = await executeCompatGraphql({
       source,
-      ...(variables === undefined || variables === null || typeof variables !== 'object'
+      ...(variables === undefined || variables === null
         ? {}
         : { variables: variables as Record<string, unknown> }),
       ...(typeof operationName === 'string' ? { operationName } : {}),

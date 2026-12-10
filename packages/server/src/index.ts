@@ -169,7 +169,19 @@ async function handle(
 ): Promise<void> {
   const requestId = randomUUID();
   try {
-    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? DEFAULT_HOST}`);
+    let url: URL;
+    try {
+      url = new URL(req.url ?? '/', `http://${req.headers.host ?? DEFAULT_HOST}`);
+    } catch (error) {
+      // Restore the prior `/v1` behavior — an unparseable URL is answered by the auth check
+      // first: no credentials ⇒ 401, credentials ⇒ 500 (the request is genuinely malformed).
+      const authError = authenticate(req.headers['authorization'], state.auth);
+      if (authError !== undefined) {
+        respondError(res, requestId, authError, { 'WWW-Authenticate': WWW_AUTHENTICATE });
+        return;
+      }
+      throw error;
+    }
     const method = (req.method ?? 'GET').toUpperCase();
 
     // The compatibility facade of chapter 11 answers before the `/v1` auth — it brings
