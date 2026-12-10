@@ -62,6 +62,8 @@ export async function startTestServer(
 ): Promise<TestServer> {
   const env: Record<string, string | undefined> = {
     GITHUB_TOKEN: HOST_TOKEN,
+    // The compat facade answers on the `/v1` port in tests too — the dev fallback gate.
+    GRB_COMPAT_INSECURE: '1',
     ...options.env,
   };
   const server = await startServer({

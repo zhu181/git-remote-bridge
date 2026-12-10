@@ -14,6 +14,7 @@ import {
 import { fileURLToPath } from 'node:url';
 
 import {
+  discoverConfigPath,
   loadConfig,
   providerFor,
   type BridgeConfig,
@@ -29,6 +30,12 @@ import {
   type CallerAuth,
 } from './auth.js';
 import { handleCompatRequest, isCompatRequest } from './compat/index.js';
+import {
+  compatPortOf,
+  createCompatTlsServer,
+  loadCompatCerts,
+  type CompatCertEntry,
+} from './compat/tls.js';
 import { renderError, serverErrors } from './errors.js';
 import { allowsDestructive, destructiveGateError } from './destructive-policy.js';
 import { matchRoute } from './routes/index.js';
@@ -62,6 +69,8 @@ export interface ServerOptions {
   readonly allowedRemotes?: readonly string[];
   /** The transport timeout; `GRB_SERVER_TIMEOUT_MS`. */
   readonly timeoutMs?: number;
+  /** The TLS port of the compat facade; `GRB_COMPAT_PORT` (default 443) — chapter 11 §3. */
+  readonly compatPort?: number;
 }
 
 /** A running server. */
@@ -70,6 +79,12 @@ export interface BridgeServer {
   readonly port: number;
   /** The address the server listens on. */
   readonly url: string;
+  /** The TLS facade bind, when compat certificates are provisioned — chapter 11 §3. */
+  readonly compat?: {
+    readonly host: string;
+    readonly port: number;
+    readonly url: string;
+  };
   listen(): Promise<void>;
   close(): Promise<void>;
 }
@@ -79,6 +94,8 @@ interface ServerState {
   readonly settings: ServerSettings;
   readonly auth: CallerAuth;
   readonly env: Record<string, string | undefined>;
+  /** True when the compat dispatch may also answer on the `/v1` port (`GRB_COMPAT_INSECURE=1`). */
+  readonly compatInsecure: boolean;
 }
 
 /** The value of an environment variable, when it is set and not empty. */
@@ -184,9 +201,13 @@ async function handle(
     }
     const method = (req.method ?? 'GET').toUpperCase();
 
-    // The compatibility facade of chapter 11 answers before the `/v1` auth — it brings
-    // its own accept-any-token authentication (chapter 11 §6).
+    // The compatibility facade of chapter 11 lives on its own loopback TLS bind (chapter 11
+    // §3). On the `/v1` port it answers only as the explicitly gated dev fallback
+    // (`GRB_COMPAT_INSECURE=1`) — never by default.
     if (isCompatRequest(url.pathname)) {
+      if (!state.compatInsecure) {
+        throw serverErrors.noSuchRoute();
+      }
       await handleCompatRequest(req, res, {
         state,
         requestId,
@@ -285,10 +306,30 @@ export function createServer(options: ServerOptions = {}): BridgeServer {
       `refusing to start on ${host}: GRB_SERVER_TOKENS must be set on a non-loopback bind`,
     );
   }
-  const state: ServerState = { settings, auth: { tokens }, env };
+  const state: ServerState = {
+    settings,
+    auth: { tokens },
+    env,
+    compatInsecure: env['GRB_COMPAT_INSECURE'] === '1',
+  };
   const server = createHttpServer((req, res) => {
     void handle(req, res, state);
   });
+
+  // The TLS facade bind — chapter 11 §3. It only starts when compat certificates exist; the
+  // bind is always loopback (`127.0.0.1`) and `GRB_COMPAT_PORT` overrides the default 443.
+  const configPath = options.configPath ?? env['GRB_CONFIG'] ?? discoverConfigPath(env);
+  let compatCerts: readonly CompatCertEntry[] = [];
+  try {
+    compatCerts = loadCompatCerts(env, configPath);
+  } catch (error) {
+    throw new Error(
+      `GRB_COMPAT_CERT could not be loaded: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const compatPort = compatPortOf(env, options.compatPort);
+  const compatTls = compatCerts.length > 0 ? createCompatTlsServer(state, compatCerts) : undefined;
+
   const bridge: BridgeServer = {
     host,
     get port(): number {
@@ -299,20 +340,46 @@ export function createServer(options: ServerOptions = {}): BridgeServer {
     get url(): string {
       return `http://${host}:${bridge.port}`;
     },
+    ...(compatTls === undefined
+      ? {}
+      : {
+          compat: {
+            host: '127.0.0.1',
+            get port(): number {
+              const address = compatTls.address();
+              if (address !== null && typeof address === 'object') return address.port;
+              return compatPort;
+            },
+            get url(): string {
+              return `https://127.0.0.1:${bridge.compat?.port ?? compatPort}`;
+            },
+          },
+        }),
     listen: () =>
       new Promise<void>((resolve, reject) => {
         server.once('error', reject);
         server.listen(port, host, () => {
           server.removeListener('error', reject);
-          resolve();
+          if (compatTls === undefined) {
+            resolve();
+            return;
+          }
+          compatTls.once('error', reject);
+          compatTls.listen(compatPort, '127.0.0.1', () => {
+            compatTls.removeListener('error', reject);
+            resolve();
+          });
         });
       }),
     close: () =>
       new Promise<void>((resolve, reject) => {
-        server.close((error) => {
+        let pending = compatTls === undefined ? 1 : 2;
+        const done = (error: Error | null | undefined): void => {
           if (error !== undefined && error !== null) reject(error);
-          else resolve();
-        });
+          else if ((pending -= 1) === 0) resolve();
+        };
+        if (compatTls !== undefined) compatTls.close(done);
+        server.close(done);
       }),
   };
   return bridge;
@@ -328,6 +395,31 @@ export async function startServer(options: ServerOptions = {}): Promise<BridgeSe
 export { ROUTES } from './routes/index.js';
 export { MAX_BODY_BYTES } from './request-body.js';
 export { GITHUB_API_VERSION } from './compat/index.js';
+export {
+  CA_CERT_FILE,
+  CA_KEY_FILE,
+  COMPAT_LOOPBACK,
+  DEFAULT_COMPAT_PORT,
+  GRB_TEST_SUFFIX,
+  compatDirOf,
+  compatHostOf,
+  hostCertFile,
+  hostKeyFile,
+  hostsEntryOf,
+  hostsFilePath,
+  isDnsLabel,
+  provisionCompatCerts,
+  trustCommand,
+  verifyCompatChain,
+} from './compat/provision.js';
+export type {
+  ChainVerification,
+  ProvisionOptions,
+  ProvisionResult,
+  ProvisionedHost,
+} from './compat/provision.js';
+export { compatPortOf, loadCompatCerts } from './compat/tls.js';
+export type { CompatCertEntry } from './compat/tls.js';
 export type {
   RequestContext,
   RouteDefinition,
@@ -348,7 +440,11 @@ function isMainModule(): boolean {
 if (isMainModule()) {
   startServer()
     .then((bridge) => {
-      process.stderr.write(`git-remote-bridge server listening on ${bridge.url}\n`);
+      const surfaces =
+        bridge.compat === undefined
+          ? `${bridge.url}`
+          : `${bridge.url} and compat TLS on ${bridge.compat.url}`;
+      process.stderr.write(`git-remote-bridge server listening on ${surfaces}\n`);
     })
     .catch((error: unknown) => {
       process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);

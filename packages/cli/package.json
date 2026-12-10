@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@git-remote-bridge/core": "0.1.0",
-    "@git-remote-bridge/sdk": "0.1.0"
+    "@git-remote-bridge/sdk": "0.1.0",
+    "@git-remote-bridge/server": "0.1.0"
   }
 }
