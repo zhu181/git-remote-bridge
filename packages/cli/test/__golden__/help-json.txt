@@ -8,6 +8,7 @@ Commands:
   version         print the version (also --version)
   config          the configuration file
   remote          the configured remotes
+  compat          the gh compatibility facade (chapter 11)
   capabilities    show the capability matrix of the host
   repo            repositories
   pull-request    pull requests

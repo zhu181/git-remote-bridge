@@ -4,6 +4,7 @@
 
 import { CAPABILITIES_COMMANDS } from './capabilities.js';
 import { COMMENT_COMMANDS } from './comment.js';
+import { COMPAT_COMMANDS } from './compat.js';
 import { CONFIG_COMMANDS } from './config.js';
 import { ISSUE_COMMANDS } from './issue.js';
 import { LABEL_COMMANDS } from './label.js';
@@ -35,6 +36,7 @@ export const COMMANDS: readonly CommandDef[] = [
   },
   ...CONFIG_COMMANDS,
   ...REMOTE_COMMANDS,
+  ...COMPAT_COMMANDS,
   ...CAPABILITIES_COMMANDS,
   ...REPO_COMMANDS,
   ...PULL_REQUEST_COMMANDS,
@@ -48,6 +50,7 @@ export const COMMANDS: readonly CommandDef[] = [
  */
 export const GROUP_SUMMARIES: Readonly<Record<string, string>> = {
   remote: 'the configured remotes',
+  compat: 'the gh compatibility facade (chapter 11)',
   repo: 'repositories',
   'pull-request': 'pull requests',
   issue: 'issues',
@@ -64,6 +67,7 @@ export const ROOT_ORDER: readonly string[] = [
   'version',
   'config',
   'remote',
+  'compat',
   'capabilities',
   'repo',
   'pull-request',
