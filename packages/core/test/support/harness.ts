@@ -5,7 +5,7 @@
  * harness never opens a socket. `installNoNetworkGuard()` makes that guarantee explicit by
  * replacing `globalThis.fetch` with a throwing stub.
  */
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import {
   GITHUB_PROFILE,
   GITLAB_PROFILE,
@@ -23,9 +23,9 @@ import {
   type RecordedExchange,
   type ResolvedRemote,
 } from '../../src/index.js';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import { GitHubAdapter } from '../../src/adapters/github/index.js';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import { GitLabAdapter } from '../../src/adapters/gitlab/index.js';
 
 import { loadExchanges } from './fixture-loader.js';

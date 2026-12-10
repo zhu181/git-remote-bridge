@@ -9,7 +9,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import type { HostId, Provider } from '../../src/index.js';
 
 import {
@@ -44,7 +44,8 @@ const REPO = REPOSITORY;
  * for the GitHub adapter, once for the GitLab adapter.
  */
 export function runProviderContract(h: ContractHarness): void {
-  void h.provider;
+  // Type-level assertion: the harness must carry a Provider (kept as an expression for the type).
+  h.provider;
 
   describe(`the provider contract of ${h.host}`, () => {
     for (const scenario of CONTRACT_SCENARIOS) {

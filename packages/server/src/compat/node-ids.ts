@@ -10,7 +10,13 @@ import { NotFoundError } from '@git-remote-bridge/core';
 
 /** The kinds a node id can carry. */
 export type CompatNodeKind =
-  'repository' | 'issue' | 'pull_request' | 'comment' | 'label' | 'milestone' | 'user';
+  | 'repository'
+  | 'issue'
+  | 'pull_request'
+  | 'comment'
+  | 'label'
+  | 'milestone'
+  | 'user';
 
 /** The payload inside a node id. */
 export interface CompatNodeIdPayload {

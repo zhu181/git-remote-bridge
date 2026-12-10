@@ -29,7 +29,7 @@
   "scripts": {
     "build": "tsc -b tsconfig.json",
     "postbuild": "node ../../scripts/copy-shebang.mjs",
-    "test": "node --import tsx --test \"test/**/*.test.ts\""
+    "test": "node --import vite-plus/register --test \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@git-remote-bridge/core": "0.1.0",

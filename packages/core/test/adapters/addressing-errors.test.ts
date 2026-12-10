@@ -7,7 +7,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import {
   AmbiguousRemoteError,
   ConfigInvalidError,
@@ -20,11 +20,11 @@ import {
   RepoHostMismatchError,
   RepoRefInvalidError,
 } from '../../src/index.js';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import { loadConfig } from '../../src/config/load.js';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import { resolveRemote, resolveRepoRef } from '../../src/config/resolve.js';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import type { BridgeConfig } from '../../src/config/schema.js';
 
 import { REPOSITORY } from '../support/harness.js';

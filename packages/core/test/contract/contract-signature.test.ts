@@ -13,9 +13,9 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import { GitHubAdapter, type HostId, type Provider, RecordedTransport } from '../../src/index.js';
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import { GitLabAdapter } from '../../src/adapters/gitlab/index.js';
 
 import { remoteFor } from '../support/harness.js';

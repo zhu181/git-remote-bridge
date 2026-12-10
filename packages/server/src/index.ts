@@ -247,7 +247,7 @@ async function handle(
       provider,
     };
     const result: RouteResult = await match.route.handler(ctx);
-    respond(res, requestId, result.status, result.body, { ...(result.headers ?? {}) });
+    respond(res, requestId, result.status, result.body, { ...result.headers });
   } catch (error) {
     respondError(res, requestId, error);
   }

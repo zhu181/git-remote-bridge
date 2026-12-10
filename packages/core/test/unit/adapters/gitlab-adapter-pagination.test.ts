@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import {
   GitLabAdapter,
   RecordedTransport,
@@ -13,7 +13,7 @@ import {
   type RecordedExchange,
 } from '../../../src/index.js';
 
-// eslint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import { decodeCursor } from '../../../src/adapters/gitlab/gitlab-adapter.js';
 
 /** A recorded exchange whose `body` may still be an unserialized value. */

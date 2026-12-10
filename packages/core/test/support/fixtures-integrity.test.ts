@@ -181,6 +181,7 @@ describe('the fixture corpus', () => {
 
 describe('the recorded transport', () => {
   it('fails with ENOMATCH instead of passing silently', async () => {
+    // eslint-disable-next-line no-restricted-imports -- asserting the source entry point, not the package
     const { RecordedTransport, TransportError } = await import('../../src/index.js');
     const transport = new RecordedTransport([], { host: 'github' });
     await assert.rejects(
