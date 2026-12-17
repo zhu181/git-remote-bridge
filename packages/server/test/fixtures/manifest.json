@@ -19,7 +19,7 @@
     },
     {
       "path": "github-labels.json",
-      "sha256": "7fa6a24b181df5645f0be6785e75302dafd2f4767e5b5dc576d0f6678aea48e1",
+      "sha256": "b227e187bb493cce4127c59512a2a36606211d149d11dcacc3bdd9bebf392888",
       "host": "github",
       "resource": "label",
       "scenario": "labels",
@@ -35,7 +35,7 @@
     },
     {
       "path": "github-repos.json",
-      "sha256": "cbc2606c6800afcfe37524cbdd6fdb5d1db2a3310ed7fbbe892d6a683e3e18a4",
+      "sha256": "54d04be082342f1fcac9d4ea449ee3ec25b3f21188186aa28b999d8911549ebf",
       "host": "github",
       "resource": "repository",
       "scenario": "repos",

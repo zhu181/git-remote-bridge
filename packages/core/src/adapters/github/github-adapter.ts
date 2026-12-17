@@ -31,6 +31,7 @@ import type {
   Page,
   PullRequest,
   Repo,
+  RepoReadme,
   StateReason,
 } from '../../model/index.js';
 import {
@@ -92,6 +93,7 @@ import {
   mapPullRequest,
   type GithubPullRequestDto,
 } from '../../mapping/github/map-pull-request.js';
+import { mapReadme, type GithubReadmeDto } from '../../mapping/github/map-readme.js';
 import { mapRepository, type GithubRepositoryDto } from '../../mapping/github/map-repository.js';
 
 /** The default page size of chapter 02 §6 (GitHub's own default). */
@@ -432,8 +434,8 @@ export class GitHubAdapter implements Provider {
   warnDropped(operation: string, field: string): void {
     // The ProviderOptions of chapter 04 §4.6 carry no logger; the loss stays discoverable
     // through the capability descriptor's `unrepresentableFields`.
-    void operation;
-    void field;
+    operation;
+    field;
   }
 
   /** Resolve actor selectors to GitHub logins — chapter 04 §7 W2. */
@@ -651,6 +653,21 @@ class GitHubRepos implements RepoProvider {
       { method: 'DELETE', path: `/repos/${ref.owner}/${ref.name}` },
       'repos.delete',
     );
+  }
+
+  /**
+   * GET /repos/{owner}/{repo}/readme (`repos.readme`).
+   *
+   * The endpoint answers the file GitHub would render for the repository — the first README
+   * found on the default branch — so the path is not fixed and comes back in the payload.
+   */
+  async readme(repo: string): Promise<RepoReadme> {
+    const ref = this.adapter.ref(repo);
+    const dto = await this.adapter.getJson<GithubReadmeDto>(
+      { method: 'GET', path: `/repos/${ref.owner}/${ref.name}/readme` },
+      'repos.readme',
+    );
+    return mapReadme(dto);
   }
 
   private async setArchived(repo: string, archived: boolean, operation: string): Promise<Repo> {
@@ -1416,7 +1433,12 @@ class GitHubLabels implements LabelProvider {
     return mapLabel(dto, this.adapter.ctx(ref, dto));
   }
 
-  /** PATCH /repos/{owner}/{repo}/labels/{name}, then re-fetch (`labels.update`). */
+  /**
+   * PATCH /repos/{owner}/{repo}/labels/{name}, then re-fetch (`labels.update`).
+   *
+   * A rename moves the label: the re-fetch addresses the label by its new name, never by the
+   * selector the caller passed in.
+   */
   async update(repo: string, label: LabelSelector, input: UpdateLabelInput): Promise<Label> {
     const ref = this.adapter.ref(repo);
     const name = encodeURIComponent(GitHubAdapter.labelName(label));
@@ -1433,7 +1455,12 @@ class GitHubLabels implements LabelProvider {
       'labels.update',
     );
     const dto = await this.adapter.getJson<GithubLabelDto>(
-      { method: 'GET', path: `/repos/${ref.owner}/${ref.name}/labels/${name}` },
+      {
+        method: 'GET',
+        path: `/repos/${ref.owner}/${ref.name}/labels/${encodeURIComponent(
+          GitHubAdapter.labelName(input.name ?? label),
+        )}`,
+      },
       'labels.update',
     );
     return mapLabel(dto, this.adapter.ctx(ref, dto));

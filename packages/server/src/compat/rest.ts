@@ -1,12 +1,13 @@
 /**
- * The REST shim of the compatibility facade — spec chapter 11 §4 (as scoped by slice S14).
+ * The REST shim of the compatibility facade — spec chapter 11 §4.
  *
- * The one in-scope path is `POST /repos/{owner}/{repo}/labels` (`gh label create`), reached
- * with or without the GitHub Enterprise REST prefix `/api/v3`. Unknown paths answer the
+ * The in-scope paths are the ones `gh` sends for the commands of chapter 11 §2: the label
+ * writes (`gh label create`, `gh label edit`) and the README read of `gh repo view`. Each is
+ * reached with or without the GitHub Enterprise REST prefix `/api/v3`. Unknown paths answer the
  * host-native 404 of chapter 11 §6 — never a partial implementation.
  */
 
-import type { Label, Provider } from '@git-remote-bridge/core';
+import type { Label, Provider, RepoReadme, UpdateLabelInput } from '@git-remote-bridge/core';
 import { ValidationError } from '@git-remote-bridge/core';
 
 import { encodeNodeId } from './node-ids.js';
@@ -14,11 +15,25 @@ import { encodeNodeId } from './node-ids.js';
 /** The GitHub Enterprise REST prefix gh puts in front of REST paths. */
 const API_V3_PREFIX = '/api/v3';
 
-/** The label-create path match — `POST /repos/{owner}/{repo}/labels` (optionally `/api/v3`). */
-export interface CompatLabelCreateMatch {
+/** The six-digit hex a GitHub label color is — with or without the leading `#`. */
+const HEX_COLOR = /^#?[0-9a-fA-F]{6}$/;
+
+/** The repository a REST path addresses. */
+export interface CompatRepoPath {
   readonly owner: string;
   readonly repo: string;
 }
+
+/**
+ * A REST path of the shim, matched by method and path — chapter 11 §4.
+ *
+ * The union is the single list of the paths the facade serves: a route that is not here answers
+ * the host-native 404.
+ */
+export type CompatRestRoute =
+  | ({ readonly kind: 'label-create' } & CompatRepoPath)
+  | ({ readonly kind: 'label-update'; readonly label: string } & CompatRepoPath)
+  | ({ readonly kind: 'readme' } & CompatRepoPath);
 
 /** The GitHub-shaped label DTO the shim answers with. */
 export interface CompatLabelDto {
@@ -31,25 +46,61 @@ export interface CompatLabelDto {
   readonly description: string | null;
 }
 
-/** Map a path onto the label-create route, tolerating the `/api/v3` prefix. */
-export function matchLabelCreate(
-  method: string,
-  pathname: string,
-): CompatLabelCreateMatch | undefined {
-  if (method !== 'POST') return undefined;
-  const rest = pathname.startsWith(API_V3_PREFIX) ? pathname.slice(API_V3_PREFIX.length) : pathname;
-  const match = /^\/repos\/([^/]+)\/([^/]+)\/labels$/.exec(rest);
-  if (match === null) return undefined;
+/** The GitHub-shaped README DTO the shim answers with — chapter 11 §4. */
+export interface CompatReadmeDto {
+  readonly content: string;
+  readonly encoding: string;
+  readonly html_url: string;
+  readonly name: string;
+  readonly path: string;
+  readonly sha: string;
+}
+
+/** Decode the captured path segments, or `undefined` when one is not valid UTF-8. */
+function decodeSegments<T>(
+  match: RegExpExecArray,
+  build: (owner: string, repo: string, rest: string) => T,
+): T | undefined {
   // A %-escaped path that is not valid UTF-8 (e.g. `%ZZ`) is a no-match, not a crash — an
   // unparseable segment answers the host-native 404 like any unknown path.
   try {
-    return {
-      owner: decodeURIComponent(match[1] as string),
-      repo: decodeURIComponent(match[2] as string),
-    };
+    return build(
+      decodeURIComponent(match[1] as string),
+      decodeURIComponent(match[2] as string),
+      decodeURIComponent(match[3] as string),
+    );
   } catch {
     return undefined;
   }
+}
+
+/** Map a method and path onto a route of the shim, tolerating the `/api/v3` prefix. */
+export function matchRestRoute(method: string, pathname: string): CompatRestRoute | undefined {
+  const rest = pathname.startsWith(API_V3_PREFIX) ? pathname.slice(API_V3_PREFIX.length) : pathname;
+  if (method === 'POST') {
+    const match = /^\/repos\/([^/]+)\/([^/]+)\/labels$/.exec(rest);
+    if (match !== null) {
+      return decodeSegments(match, (owner, repo) => ({ kind: 'label-create', owner, repo }));
+    }
+  }
+  if (method === 'PATCH') {
+    const match = /^\/repos\/([^/]+)\/([^/]+)\/labels\/([^/]+)$/.exec(rest);
+    if (match !== null) {
+      return decodeSegments(match, (owner, repo, label) => ({
+        kind: 'label-update',
+        owner,
+        repo,
+        label,
+      }));
+    }
+  }
+  if (method === 'GET') {
+    const match = /^\/repos\/([^/]+)\/([^/]+)\/readme$/.exec(rest);
+    if (match !== null) {
+      return decodeSegments(match, (owner, repo) => ({ kind: 'readme', owner, repo }));
+    }
+  }
+  return undefined;
 }
 
 /** True when the path belongs to the REST shim's territory (host-native 404s inside). */
@@ -65,7 +116,7 @@ export function isCompatRestPath(pathname: string): boolean {
 export function labelDtoOf(
   label: Label,
   host: string,
-  match: CompatLabelCreateMatch,
+  match: CompatRepoPath,
   hostHeader: string | undefined,
 ): CompatLabelDto {
   const origin = `https://${hostHeader ?? `${host}.grb.test`}`;
@@ -93,6 +144,17 @@ function numericId(id: string | null | undefined): number {
   return Number.isSafeInteger(value) ? value : 0;
 }
 
+/** The canonical color of a GitHub hex color, or a validation error — chapter 09 §6.1. */
+function hexColorOf(value: unknown, field: string): string {
+  if (typeof value !== 'string' || !HEX_COLOR.test(value)) {
+    throw new ValidationError(`the ${field} must be a 6-digit hex color`, {
+      details: { fields: { [field]: 'must be a 6-digit hex color' } },
+    });
+  }
+  // The canonical color is a hex value without the leading `#` (chapter 08 §7.6).
+  return value.startsWith('#') ? value.slice(1) : value;
+}
+
 /** The canonical `CreateLabelInput` of the shim's request body. */
 export function labelInputOf(body: Record<string, unknown> | undefined): {
   name: string;
@@ -107,23 +169,92 @@ export function labelInputOf(body: Record<string, unknown> | undefined): {
   }
   const input: { name: string; color?: string; description?: string } = { name };
   const color = body?.['color'];
-  if (typeof color === 'string' && color.length > 0) {
-    // The canonical color is a hex value without the leading `#` (chapter 08 §7.6).
-    input.color = color.startsWith('#') ? color.slice(1) : color;
-  }
+  if (color !== undefined) input.color = hexColorOf(color, 'color');
   const description = body?.['description'];
   if (typeof description === 'string' && description.length > 0) input.description = description;
   return input;
 }
 
+/**
+ * The canonical `UpdateLabelInput` of the shim's request body — the GitHub body of
+ * `PATCH /repos/{owner}/{repo}/labels/{name}`, which names the rename `new_name`.
+ *
+ * At least one of `new_name`, `color` and `description` must be present: an empty PATCH is a
+ * request the facade cannot honour, not a no-op.
+ */
+export function labelUpdateInputOf(body: Record<string, unknown> | undefined): UpdateLabelInput {
+  const input: { name?: string; color?: string; description?: string | null } = {};
+  const name = body?.['new_name'];
+  if (name !== undefined) {
+    if (typeof name !== 'string' || name.length === 0) {
+      throw new ValidationError('the new label name must be a non-empty string', {
+        details: { fields: { new_name: 'must be a non-empty string' } },
+      });
+    }
+    // A label name is not a color: a leading `#` is part of the name and stays.
+    input.name = name;
+  }
+  const color = body?.['color'];
+  if (color !== undefined) input.color = hexColorOf(color, 'color');
+  const description = body?.['description'];
+  if (description !== undefined) {
+    if (typeof description !== 'string' && description !== null) {
+      throw new ValidationError('the label description must be a string', {
+        details: { fields: { description: 'must be a string' } },
+      });
+    }
+    input.description = description;
+  }
+  if (input.name === undefined && input.color === undefined && input.description === undefined) {
+    throw new ValidationError('at least one of new_name, color or description is required', {
+      details: {
+        fields: { new_name: 'at least one of new_name, color or description is required' },
+      },
+    });
+  }
+  return input;
+}
+
+/** The GitHub README DTO derived from the canonical shape (chapter 11 C9). */
+export function readmeDtoOf(readme: RepoReadme): CompatReadmeDto {
+  return {
+    content: readme.content,
+    encoding: readme.encoding,
+    html_url: readme.htmlUrl,
+    name: readme.name,
+    path: readme.path,
+    sha: readme.sha,
+  };
+}
+
 /** The label-create operation of the shim — `labels.create`, exactly as `/v1` calls it. */
 export async function createLabel(
   provider: Provider,
-  match: CompatLabelCreateMatch,
+  match: CompatRepoPath,
   input: { name: string; color?: string; description?: string },
   host: string,
   hostHeader: string | undefined,
 ): Promise<CompatLabelDto> {
   const label = await provider.labels.create(`${match.owner}/${match.repo}`, input);
   return labelDtoOf(label, host, match, hostHeader);
+}
+
+/** The label-update operation of the shim — `labels.update`, exactly as `/v1` calls it. */
+export async function updateLabel(
+  provider: Provider,
+  match: CompatRepoPath & { readonly label: string },
+  input: UpdateLabelInput,
+  host: string,
+  hostHeader: string | undefined,
+): Promise<CompatLabelDto> {
+  const label = await provider.labels.update(`${match.owner}/${match.repo}`, match.label, input);
+  return labelDtoOf(label, host, match, hostHeader);
+}
+
+/** The README read of the shim — `repos.readme`, exactly as `/v1` calls it. */
+export async function readReadme(
+  provider: Provider,
+  match: CompatRepoPath,
+): Promise<CompatReadmeDto> {
+  return readmeDtoOf(await provider.repos.readme(`${match.owner}/${match.repo}`));
 }

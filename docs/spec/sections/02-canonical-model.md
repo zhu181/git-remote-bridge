@@ -491,6 +491,40 @@ field**. They reach the client only through `raw`:
 | Repository watch / subscription (`PUT/DELETE /repos/{o}/{r}/subscription`) | GitHub | `raw` — GitLab subscribes per resource (`subscribed` boolean, `POST .../subscribe`), so the two do not compose into one canonical field |
 | Discussion (thread container) | GitLab | `raw` — the canonical `Comment` is the individual note |
 
+### 2.12 `RepoReadme`
+
+The README a repository renders, as a **read result**. It is not a resource: it has no `uid`, no
+`raw` envelope and no write direction, so the shape stays as close to the host's file object as the
+compatibility facade needs and no closer. `repos.readme` (`04` §5) produces it and the facade's
+`GET /repos/{owner}/{repo}/readme` (`11` §4) is its only consumer in v1.
+
+```ts
+export interface RepoReadme {
+  /** File content, base64-encoded when `encoding` is `'base64'`, empty otherwise. */
+  content: string;
+  /**
+   * Encoding of `content`, as the host reports it. `'none'` means the host returned the file
+   * object without the bytes — GitHub does that above its 1 MB contents-API limit.
+   */
+  encoding: 'base64' | 'none';
+  /** Host page that renders the file. */
+  htmlUrl: string;
+  /** File name, e.g. `README.md`. */
+  name: string;
+  /** Path inside the repository, e.g. `README.md` or `docs/README.md`. */
+  path: string;
+  /** Host blob sha. */
+  sha: string;
+}
+```
+
+GitHub's `GET /repos/{owner}/{repo}/readme` maps straight onto it (`content`, `encoding`,
+`html_url`, `name`, `path`, `sha`). GitLab has no README endpoint: a README there is an ordinary
+file read through the files API, with no canonical name, path resolution or blob sha, so the
+capability is `unsupported` and the operation fails before any request (`04` §6). There is no
+write direction — a README is edited through the host's own file tooling, which is out of scope
+in v1.
+
 ---
 
 ## 3. Addressing, ids, and uids

@@ -841,6 +841,134 @@ test('unknown REST paths answer the host-native 404 (spec 11 §6)', async () => 
 });
 
 /* -------------------------------------------------------------------------- */
+/* the REST shim — PATCH /repos/{owner}/{repo}/labels/{name} (chapter 11 §4)    */
+/* -------------------------------------------------------------------------- */
+
+test('PATCH /api/v3/repos/{owner}/{repo}/labels/{name} updates the label (spec 11 §4)', async () => {
+  const before = recorded.requests.length;
+  const response = await server.request('PATCH', '/api/v3/repos/octo/demo/labels/bug', {
+    body: { description: 'A changed description' },
+  });
+
+  assert.equal(response.status, 200, response.text);
+  const label = response.json() as Record<string, unknown>;
+  assert.equal(label['name'], 'bug');
+  assert.equal(label['color'], 'd73a4a');
+  assert.equal(label['id'], 5);
+  assert.ok(String(label['url']).endsWith('/repos/octo/demo/labels/bug'));
+  // The GitHub field names go to `labels.update` unchanged (chapter 11 §4).
+  const calls = recorded.requests.slice(before);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0]?.method, 'PATCH');
+  assert.equal(calls[0]?.path, '/repos/octo/demo/labels/bug');
+  assert.deepEqual(JSON.parse(calls[0]?.body ?? '{}'), {
+    description: 'A changed description',
+  });
+  // …and the answer is the re-read label, not the PATCH echo.
+  assert.equal(calls[1]?.method, 'GET');
+  assert.equal(calls[1]?.path, '/repos/octo/demo/labels/bug');
+});
+
+test('PATCH /repos/{owner}/{repo}/labels/{name} (without the prefix) renames the label (spec 11 §4)', async () => {
+  // The rename must re-read the label under its *new* name: the fixture answers the old name
+  // with the pre-rename body, so a stale re-fetch would answer `bug` here.
+  const response = await server.request('PATCH', '/repos/octo/demo/labels/bug', {
+    body: { new_name: 'docs' },
+  });
+
+  assert.equal(response.status, 200, response.text);
+  const label = response.json() as Record<string, unknown>;
+  assert.equal(label['name'], 'docs');
+  assert.equal(label['color'], '0075ca');
+  assert.ok(String(label['url']).endsWith('/repos/octo/demo/labels/docs'));
+});
+
+test('PATCH accepts a hex color with the leading # (spec 11 §4)', async () => {
+  const response = await server.request('PATCH', '/api/v3/repos/octo/demo/labels/bug', {
+    body: { color: '#FF0000' },
+  });
+  assert.equal(response.status, 200, response.text);
+  assert.equal((response.json() as Record<string, unknown>)['color'], 'd73a4a');
+});
+
+test('an empty label PATCH is a GitHub-shaped validation error (spec 11 §6)', async () => {
+  const response = await server.request('PATCH', '/api/v3/repos/octo/demo/labels/bug', {
+    body: {},
+  });
+  assert.equal(response.status, 400, response.text);
+  const body = response.json() as {
+    message: string;
+    documentation_url: string;
+    request_id: string;
+  };
+  assert.equal(body.message, 'at least one of new_name, color or description is required');
+  assert.equal(body.documentation_url, 'https://docs.github.com/rest');
+  assert.ok(body.request_id.length > 0);
+});
+
+test('an invalid label color is a GitHub-shaped validation error (spec 11 §6)', async () => {
+  const response = await server.request('PATCH', '/api/v3/repos/octo/demo/labels/bug', {
+    body: { color: 'zzz' },
+  });
+  assert.equal(response.status, 400, response.text);
+  const body = response.json() as { message: string };
+  assert.equal(body.message, 'the color must be a 6-digit hex color');
+});
+
+/* -------------------------------------------------------------------------- */
+/* the REST shim — GET /repos/{owner}/{repo}/readme (chapter 11 §4)             */
+/* -------------------------------------------------------------------------- */
+
+test('GET /repos/{owner}/{repo}/readme answers the GitHub README DTO (spec 11 §4)', async () => {
+  const response = await server.request('GET', '/api/v3/repos/octo/demo/readme');
+
+  assert.equal(response.status, 200, response.text);
+  const readme = response.json() as Record<string, unknown>;
+  assert.equal(readme['name'], 'README.md');
+  assert.equal(readme['path'], 'README.md');
+  assert.equal(readme['encoding'], 'base64');
+  // `# demo repository\n` — base64, exactly as the contents API returns it.
+  assert.equal(readme['content'], 'IyBkZW1vIHJlcG9zaXRvcnkK');
+  assert.equal(readme['html_url'], 'https://github.com/octo/demo/blob/main/README.md');
+  assert.equal(readme['sha'], '8d3b6a0c1f4e5a7b9c2d3e4f5061728394a5b6c7');
+  assert.equal(Object.keys(readme).length, 6);
+});
+
+test('a README read on a GitLab-backed Remote is the GitHub-shaped unsupported error (spec 11 §6)', async () => {
+  const gitlab = await startTestServer({
+    config: {
+      version: 1,
+      defaultRemote: 'gl-main',
+      remotes: {
+        'gl-main': {
+          host: 'gitlab',
+          account: 'acme',
+          tokenEnv: 'GITLAB_TOKEN',
+          tokenKind: 'pat',
+        },
+      },
+    },
+    env: { GITLAB_TOKEN: 'glpat-test-token' },
+  });
+  try {
+    const response = await gitlab.request('GET', '/repos/acme/platform/readme');
+    // `repos.readme` is unsupported on GitLab (chapter 04 §6): the facade raises the capability
+    // error before any host call, so the recorded stub never sees a request.
+    assert.equal(response.status, 501, response.text);
+    const body = response.json() as {
+      message: string;
+      documentation_url: string;
+      request_id: string;
+    };
+    assert.equal(body.message, 'GitLab does not support repos.readme');
+    assert.equal(body.documentation_url, 'https://docs.github.com/rest');
+    assert.ok(body.request_id.length > 0);
+  } finally {
+    await gitlab.close();
+  }
+});
+
+/* -------------------------------------------------------------------------- */
 /* Host-header remote selection (chapter 11 §3)                                 */
 /* -------------------------------------------------------------------------- */
 

@@ -338,6 +338,17 @@ export function fakeProvider(options: FakeProviderOptions = {}): Provider {
       async delete(name: string): Promise<void> {
         record(`repos.delete:${name}`);
       },
+      async readme(name: string) {
+        record(`repos.readme:${name}`);
+        return {
+          content: 'IyBkZW1vIHJlcG9zaXRvcnkK',
+          encoding: 'base64' as const,
+          htmlUrl: `https://github.com/${name}/blob/main/README.md`,
+          name: 'README.md',
+          path: 'README.md',
+          sha: '8d3b6a0c1f4e5a7b9c2d3e4f5061728394a5b6c7',
+        };
+      },
     },
     pullRequests: {
       async get(name: string, number: number) {

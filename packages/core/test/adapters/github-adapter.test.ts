@@ -184,6 +184,59 @@ describe('GitHubAdapter — repositories', () => {
     assert.equal(allowed.transport.calls.length, 1);
   });
 
+  it('reads the README and maps it to the canonical shape (chapter 04 §4.1)', async () => {
+    const { adapter, transport } = adapterFor([
+      {
+        method: 'GET',
+        path: '/repos/zhu181/git-remote-bridge/readme',
+        status: 200,
+        body: JSON.stringify({
+          name: 'README.md',
+          path: 'README.md',
+          sha: '8d3b6a0c1f4e5a7b9c2d3e4f5061728394a5b6c7',
+          html_url: 'https://github.com/zhu181/git-remote-bridge/blob/main/README.md',
+          content: 'IyBkZW1vCg==',
+          encoding: 'base64',
+        }),
+      },
+    ]);
+    const readme = await adapter.repos.readme('zhu181/git-remote-bridge');
+    assert.deepEqual(readme, {
+      content: 'IyBkZW1vCg==',
+      encoding: 'base64',
+      htmlUrl: 'https://github.com/zhu181/git-remote-bridge/blob/main/README.md',
+      name: 'README.md',
+      path: 'README.md',
+      sha: '8d3b6a0c1f4e5a7b9c2d3e4f5061728394a5b6c7',
+    });
+    assert.equal(transport.calls[0]?.method, 'GET');
+    assert.equal(transport.calls[0]?.path, '/repos/zhu181/git-remote-bridge/readme');
+    assert.equal(transport.calls.length, 1);
+  });
+
+  it('keeps the host encoding: a README too large to inline answers `none` (chapter 02 §2.12)', async () => {
+    const { adapter } = adapterFor([
+      {
+        method: 'GET',
+        path: '/repos/zhu181/git-remote-bridge/readme',
+        status: 200,
+        body: JSON.stringify({
+          name: 'README.md',
+          path: 'README.md',
+          sha: '8d3b6a0c1f4e5a7b9c2d3e4f5061728394a5b6c7',
+          html_url: 'https://github.com/zhu181/git-remote-bridge/blob/main/README.md',
+          content: '',
+          encoding: 'none',
+        }),
+      },
+    ]);
+    const readme = await adapter.repos.readme('zhu181/git-remote-bridge');
+    // GitHub answers `encoding: "none"` (no bytes) above 1 MB; the canonical shape says so
+    // instead of pretending an empty file.
+    assert.equal(readme.encoding, 'none');
+    assert.equal(readme.content, '');
+  });
+
   it('paginates with the canonical cursor and the Link header', async () => {
     const { adapter, transport } = adapterFor([
       {
@@ -703,6 +756,73 @@ describe('GitHubAdapter — labels and comments', () => {
     });
     assert.equal(withoutDefault.default, false);
     assert.equal(withDefault.default, true);
+  });
+
+  it('updates a label and re-reads it under the new name after a rename (chapter 09 §6.1)', async () => {
+    const { adapter, transport } = adapterFor([
+      {
+        method: 'PATCH',
+        path: '/repos/zhu181/git-remote-bridge/labels/bug',
+        status: 200,
+        body: JSON.stringify({ id: 5, name: 'docs', color: 'D73A4A', default: false }),
+      },
+      {
+        method: 'GET',
+        path: '/repos/zhu181/git-remote-bridge/labels/docs',
+        status: 200,
+        body: JSON.stringify({
+          id: 5,
+          name: 'docs',
+          color: 'd73a4a',
+          description: null,
+          default: false,
+        }),
+      },
+    ]);
+    const label = await adapter.labels.update('zhu181/git-remote-bridge', 'bug', {
+      name: 'docs',
+      color: '#d73a4a',
+    });
+    // The GitHub body names the rename `new_name`; the colour travels as a bare uppercase hex.
+    assert.deepEqual(JSON.parse(bodyOf(transport.calls[0])), {
+      new_name: 'docs',
+      color: 'D73A4A',
+    });
+    // The re-fetch addresses the label by its *new* name — the old one no longer exists.
+    assert.equal(transport.calls[1]?.method, 'GET');
+    assert.equal(transport.calls[1]?.path, '/repos/zhu181/git-remote-bridge/labels/docs');
+    assert.equal(transport.calls.length, 2);
+    assert.equal(label.name, 'docs');
+    assert.equal(label.uid, 'zhu181/git-remote-bridge#labels/docs');
+  });
+
+  it('clears a label description with an explicit null (chapter 04 §7)', async () => {
+    const { adapter, transport } = adapterFor([
+      {
+        method: 'PATCH',
+        path: '/repos/zhu181/git-remote-bridge/labels/bug',
+        status: 200,
+        body: JSON.stringify({ id: 5, name: 'bug', color: 'd73a4a', default: false }),
+      },
+      {
+        method: 'GET',
+        path: '/repos/zhu181/git-remote-bridge/labels/bug',
+        status: 200,
+        body: JSON.stringify({
+          id: 5,
+          name: 'bug',
+          color: 'd73a4a',
+          description: null,
+          default: false,
+        }),
+      },
+    ]);
+    const label = await adapter.labels.update('zhu181/git-remote-bridge', 'bug', {
+      description: null,
+    });
+    assert.deepEqual(JSON.parse(bodyOf(transport.calls[0])), { description: null });
+    assert.equal(transport.calls[1]?.path, '/repos/zhu181/git-remote-bridge/labels/bug');
+    assert.equal(label.description, null);
   });
 
   it('derives the comment parent from the issue_url last segment', async () => {

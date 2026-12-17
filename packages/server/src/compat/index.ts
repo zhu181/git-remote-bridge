@@ -22,7 +22,15 @@ import { selectRemoteName } from '../remote-selection.js';
 import { restErrorOf } from './errors.js';
 import { selectCompatRemoteName } from './host-selection.js';
 import { executeCompatGraphql } from './schema.js';
-import { createLabel, isCompatRestPath, labelInputOf, matchLabelCreate } from './rest.js';
+import {
+  createLabel,
+  isCompatRestPath,
+  labelInputOf,
+  labelUpdateInputOf,
+  matchRestRoute,
+  readReadme,
+  updateLabel,
+} from './rest.js';
 
 /** The API version the facade echoes — chapter 11 C10. */
 export const GITHUB_API_VERSION = '2022-11-28';
@@ -196,8 +204,8 @@ export async function handleCompatRequest(
 
     // Unknown paths answer the host-native 404 of chapter 11 §6 — never a partial implementation.
     if (!isGraphql) {
-      const labelMatch = matchLabelCreate(method, url.pathname);
-      if (labelMatch === undefined) {
+      const route = matchRestRoute(method, url.pathname);
+      if (route === undefined) {
         respond(
           res,
           404,
@@ -216,11 +224,29 @@ export async function handleCompatRequest(
       const provider = providerOf(remote, options);
       const apiVersion = headerOf(req.headers, 'x-github-api-version') ?? GITHUB_API_VERSION;
 
-      // The REST shim — `POST /repos/{owner}/{repo}/labels` (chapter 11 §4, as scoped by S14).
-      const body = await readBody(req);
-      const input = labelInputOf(body);
-      const label = await createLabel(provider, labelMatch, input, remote.host, req.headers.host);
-      respond(res, 201, label, { requestId, apiVersion });
+      // The REST shim — chapter 11 §4, as scoped by S16.
+      switch (route.kind) {
+        case 'label-create': {
+          const body = await readBody(req);
+          const input = labelInputOf(body);
+          const label = await createLabel(provider, route, input, remote.host, req.headers.host);
+          respond(res, 201, label, { requestId, apiVersion });
+          return;
+        }
+        case 'label-update': {
+          const body = await readBody(req);
+          const input = labelUpdateInputOf(body);
+          const label = await updateLabel(provider, route, input, remote.host, req.headers.host);
+          respond(res, 200, label, { requestId, apiVersion });
+          return;
+        }
+        case 'readme': {
+          const readme = await readReadme(provider, route);
+          respond(res, 200, readme, { requestId, apiVersion });
+          return;
+        }
+      }
+      // The switch covers every `CompatRestRoute` — an unknown route answered above.
       return;
     }
 

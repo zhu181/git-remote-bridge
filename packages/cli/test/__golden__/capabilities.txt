@@ -6,6 +6,7 @@ github  repos.update                   unsupported  -
 github  repos.archive                  unsupported  -
 github  repos.unarchive                unsupported  -
 github  repos.delete                   unsupported  -
+github  repos.readme                   unsupported  -
 github  repos.internalVisibility       unsupported  -
 github  pullRequests.list              unsupported  -
 github  pullRequests.get               unsupported  -

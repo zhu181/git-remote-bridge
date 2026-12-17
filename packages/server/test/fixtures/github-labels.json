@@ -82,6 +82,21 @@
       "path": "/repos/octo/demo/labels/bug",
       "status": 204,
       "bodySha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "method": "GET",
+      "path": "/repos/octo/demo/labels/docs",
+      "status": 200,
+      "body": {
+        "id": 7,
+        "node_id": "MDU6TGFiZWw3",
+        "url": "https://api.github.com/repos/octo/demo/labels/docs",
+        "name": "docs",
+        "color": "0075ca",
+        "default": false,
+        "description": "Documentation only"
+      },
+      "bodySha256": "39b8db73a270c0c1dbb64301475ba751c5b73329c562c510d7fb091c322d04f8"
     }
   ]
 }

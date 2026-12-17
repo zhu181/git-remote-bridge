@@ -99,6 +99,7 @@ export type CapabilityId =
   | 'repos.archive'
   | 'repos.unarchive'
   | 'repos.delete'
+  | 'repos.readme'
   | 'repos.internalVisibility'
   // pull requests
   | 'pullRequests.list'
@@ -166,6 +167,7 @@ export const CAPABILITY_IDS = [
   'repos.archive',
   'repos.unarchive',
   'repos.delete',
+  'repos.readme',
   'repos.internalVisibility',
   'pullRequests.list',
   'pullRequests.get',
@@ -277,6 +279,7 @@ export const GITHUB_CAPABILITIES: ProviderCapabilities = {
     'repos.archive': supported,
     'repos.unarchive': supported,
     'repos.delete': supported,
+    'repos.readme': supported,
     'repos.internalVisibility': partial(
       'internal visibility needs GitHub Enterprise Cloud with org internal-visibility enabled; internal falls back to private',
       ['Visibility.internal'],
@@ -350,6 +353,9 @@ export const GITLAB_CAPABILITIES: ProviderCapabilities = {
     'repos.unarchive': supported,
     'repos.delete': partial(
       'GitLab deletes the project and its repository content and needs a Maintainer; the adapter archives the project first, then deletes it',
+    ),
+    'repos.readme': unsupported(
+      'GitLab serves the README through its files API; v1 has no canonical README operation',
     ),
     'repos.internalVisibility': supported,
     'pullRequests.list': supported,

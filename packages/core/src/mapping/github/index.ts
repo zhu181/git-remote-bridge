@@ -42,3 +42,4 @@ export {
   type GithubCommentContext,
   type GithubCommentDto,
 } from './map-comment.js';
+export { mapReadme, type GithubReadmeDto } from './map-readme.js';

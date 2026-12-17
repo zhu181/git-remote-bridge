@@ -18,6 +18,7 @@ import type {
   Page,
   PullRequest,
   Repo,
+  RepoReadme,
   StateReason,
 } from '../model/index.js';
 import type { RateLimitState } from '../errors/index.js';
@@ -138,6 +139,13 @@ export interface RepoProvider {
    * Operation id: `repos.delete`.
    */
   delete(repo: string): Promise<void>;
+
+  /**
+   * GET /repos/{owner}/{repo}/readme · unsupported on GitLab.
+   *
+   * Operation id: `repos.readme`.
+   */
+  readme(repo: string): Promise<RepoReadme>;
 }
 
 /**
@@ -425,6 +433,7 @@ export const OPERATION_IDS = [
   'repos.archive',
   'repos.unarchive',
   'repos.delete',
+  'repos.readme',
   'pullRequests.get',
   'pullRequests.list',
   'pullRequests.create',

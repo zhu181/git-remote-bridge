@@ -212,6 +212,9 @@ export interface RepoProvider {
 
   /** DELETE /repos/{owner}/{repo} · DELETE /projects/{id}. Destructive: needs allowDestructive. */
   delete(repo: string): Promise<void>;
+
+  /** GET /repos/{owner}/{repo}/readme. GitLab has no README endpoint — unsupported (§6). */
+  readme(repo: string): Promise<RepoReadme>;
 }
 
 export interface RepoListOptions {
@@ -574,7 +577,7 @@ export type CapabilityId =
   // repositories
   | 'repos.list' | 'repos.get' | 'repos.create' | 'repos.update'
   | 'repos.archive' | 'repos.unarchive' | 'repos.delete'
-  | 'repos.internalVisibility'
+  | 'repos.readme' | 'repos.internalVisibility'
   // pull requests
   | 'pullRequests.list' | 'pullRequests.get' | 'pullRequests.create' | 'pullRequests.update'
   | 'pullRequests.merge' | 'pullRequests.mergeSquash' | 'pullRequests.mergeRebase'
@@ -655,6 +658,7 @@ Every row names the client behaviour. There is no cell that says only "N/A".
 | `repos.update` | supported | supported | — |
 | `repos.archive` / `repos.unarchive` | supported (`PATCH /repos/{o}/{r}` with `archived`) | supported (`POST /projects/:id/archive` / `POST /projects/:id/unarchive`; `POST /projects/:id/restore` undeletes a removed project) | — |
 | `repos.delete` | supported | partial — GitLab deletes the project and its repo content; must be performed by a Maintainer | **degrade**: adapter archives the project first, then deletes it; if the delete is refused, the project stays archived and the call fails with `PermissionError`. Requires `allowDestructive` |
+| `repos.readme` | supported (`GET /repos/{o}/{r}/readme`; the file object's `content`, `encoding`, `html_url`, `name`, `path`, `sha` — `encoding` is `none` above GitHub's 1 MB contents limit) | unsupported — GitLab serves the README through the files API, with no README endpoint, no canonical path resolution and no blob sha | **error** (`CapabilityUnsupportedError`, `reason: 'unsupported'`, thrown **before** any HTTP request) |
 | `repos.transfer` | **not a v1 capability** — GitHub `POST /repos/{o}/{r}/transfer` (`new_owner`, optional `new_name`) exists | **not a v1 capability** — GitLab `PUT /projects/:id/transfer` (`namespace` = group id or path) exists, but transfers only between groups, never to a user | out of scope: no canonical operation addresses repository transfer in v1 (`09-errors.md` §6.1 has no `repos.transfer`), so no client may call it |
 | `repos.internalVisibility` | partial — only GitHub Enterprise Cloud with org internal-visibility enabled | supported (`visibility: 'internal'`) | **degrade** on GitHub: `internal` falls back to `private` and the adapter logs a warn; **error** only if the caller demanded internal visibility explicitly via the CLI's `--visibility internal` strict flag (not in v1) |
 | `pullRequests.list` / `.get` / `.create` / `.update` | supported | supported | — |
