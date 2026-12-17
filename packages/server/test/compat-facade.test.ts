@@ -969,6 +969,78 @@ test('a README read on a GitLab-backed Remote is the GitHub-shaped unsupported e
 });
 
 /* -------------------------------------------------------------------------- */
+/* the REST shim — GET /repos/{owner}/{repo} (chapter 11 §4)                    */
+/* -------------------------------------------------------------------------- */
+
+test('GET /repos/{owner}/{repo} answers the GitHub repository DTO (spec 11 §4)', async () => {
+  const response = await server.request('GET', '/api/v3/repos/octo/demo');
+
+  assert.equal(response.status, 200, response.text);
+  const repo = response.json() as Record<string, unknown>;
+  assert.equal(repo['id'], 1296269);
+  assert.equal(repo['name'], 'demo');
+  assert.equal(repo['full_name'], 'octo/demo');
+  assert.equal(repo['private'], false);
+  assert.equal(repo['visibility'], 'public');
+  assert.equal(repo['default_branch'], 'main');
+  assert.equal(repo['fork'], false);
+  assert.equal(repo['archived'], false);
+  assert.equal(repo['html_url'], 'https://github.com/octo/demo');
+  // The corpus holds the same repository twice (before and after a description edit); which
+  // exchange answers depends on what the `/v1` tests above already replayed.
+  assert.equal(typeof repo['description'], 'string');
+  assert.deepEqual(repo['owner'], { login: 'octo', id: 1, type: 'Organization' });
+  // The id gh would send back as `node_id`: the facade's own synthetic id, not the host's.
+  const nodeId = repo['node_id'];
+  assert.equal(typeof nodeId, 'string');
+  assert.deepEqual(decodeNodeId(nodeId as string), {
+    kind: 'repository',
+    host: 'github',
+    owner: 'octo',
+    repo: 'demo',
+    id: '1296269',
+  });
+  assert.deepEqual(repo['permissions'], {
+    admin: false,
+    maintain: false,
+    push: true,
+    triage: false,
+    pull: true,
+  });
+});
+
+test('the repository row is reached with and without the /api/v3 prefix (spec 11 §4)', async () => {
+  const prefixed = await server.request('GET', '/repos/octo/demo');
+  const bare = await server.request('GET', '/api/v3/repos/octo/demo');
+
+  assert.equal(prefixed.status, 200, prefixed.text);
+  assert.equal(bare.status, 200, bare.text);
+  assert.equal((prefixed.json() as { full_name: string }).full_name, 'octo/demo');
+  assert.equal((bare.json() as { full_name: string }).full_name, 'octo/demo');
+});
+
+test('a repository the Remote does not have is the GitHub-shaped 404 (spec 11 §6)', async () => {
+  const response = await server.request('GET', '/repos/missing/demo');
+
+  assert.equal(response.status, 404);
+  const body = response.json() as {
+    message: string;
+    documentation_url: string;
+    request_id: string;
+  };
+  assert.match(body.message, /repos\/missing\/demo/);
+  assert.equal(body.documentation_url, 'https://docs.github.com/rest');
+  assert.ok(body.request_id.length > 0);
+});
+
+test('a path below the repository answers the router 404, not a repository read (spec 11 §8)', async () => {
+  const response = await server.request('GET', '/repos/octo/demo/branches');
+
+  assert.equal(response.status, 404);
+  assert.equal((response.json() as { message: string }).message, 'Not Found');
+});
+
+/* -------------------------------------------------------------------------- */
 /* Host-header remote selection (chapter 11 §3)                                 */
 /* -------------------------------------------------------------------------- */
 

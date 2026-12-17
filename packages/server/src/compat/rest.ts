@@ -2,12 +2,13 @@
  * The REST shim of the compatibility facade — spec chapter 11 §4.
  *
  * The in-scope paths are the ones `gh` sends for the commands of chapter 11 §2: the label
- * writes (`gh label create`, `gh label edit`) and the README read of `gh repo view`. Each is
- * reached with or without the GitHub Enterprise REST prefix `/api/v3`. Unknown paths answer the
- * host-native 404 of chapter 11 §6 — never a partial implementation.
+ * writes (`gh label create`, `gh label edit`), the README read of `gh repo view` and the
+ * repository read that carries `gh`'s id / permission prerequisites. Each is reached with or
+ * without the GitHub Enterprise REST prefix `/api/v3`. Unknown paths answer the host-native 404
+ * of chapter 11 §6 — never a partial implementation.
  */
 
-import type { Label, Provider, RepoReadme, UpdateLabelInput } from '@git-remote-bridge/core';
+import type { Label, Provider, Repo, RepoReadme, UpdateLabelInput } from '@git-remote-bridge/core';
 import { ValidationError } from '@git-remote-bridge/core';
 
 import { encodeNodeId } from './node-ids.js';
@@ -33,7 +34,8 @@ export interface CompatRepoPath {
 export type CompatRestRoute =
   | ({ readonly kind: 'label-create' } & CompatRepoPath)
   | ({ readonly kind: 'label-update'; readonly label: string } & CompatRepoPath)
-  | ({ readonly kind: 'readme' } & CompatRepoPath);
+  | ({ readonly kind: 'readme' } & CompatRepoPath)
+  | ({ readonly kind: 'repo' } & CompatRepoPath);
 
 /** The GitHub-shaped label DTO the shim answers with. */
 export interface CompatLabelDto {
@@ -56,6 +58,39 @@ export interface CompatReadmeDto {
   readonly sha: string;
 }
 
+/**
+ * The GitHub-shaped repository DTO the shim answers with — chapter 11 §4.
+ *
+ * The fields are the ones a GitHub REST client needs to address the repository and decide
+ * whether it may write to it (`id`, `node_id`, `full_name`, `owner`, `private`, `permissions`);
+ * everything else the canonical model carries stays behind the facade until a client asks for it.
+ */
+export interface CompatRepoDto {
+  readonly id: number;
+  readonly node_id: string;
+  readonly name: string;
+  readonly full_name: string;
+  readonly owner: {
+    readonly login: string;
+    readonly id: number;
+    readonly type: string;
+  };
+  readonly private: boolean;
+  readonly html_url: string;
+  readonly description: string | null;
+  readonly fork: boolean;
+  readonly archived: boolean;
+  readonly visibility: string;
+  readonly default_branch: string | null;
+  readonly permissions: {
+    readonly admin: boolean;
+    readonly maintain: boolean;
+    readonly push: boolean;
+    readonly triage: boolean;
+    readonly pull: boolean;
+  };
+}
+
 /** Decode the captured path segments, or `undefined` when one is not valid UTF-8. */
 function decodeSegments<T>(
   match: RegExpExecArray,
@@ -67,7 +102,8 @@ function decodeSegments<T>(
     return build(
       decodeURIComponent(match[1] as string),
       decodeURIComponent(match[2] as string),
-      decodeURIComponent(match[3] as string),
+      // A path with no third segment (`GET /repos/{owner}/{repo}`) has nothing to decode.
+      match[3] === undefined ? '' : decodeURIComponent(match[3]),
     );
   } catch {
     return undefined;
@@ -95,6 +131,10 @@ export function matchRestRoute(method: string, pathname: string): CompatRestRout
     }
   }
   if (method === 'GET') {
+    const repoMatch = /^\/repos\/([^/]+)\/([^/]+)$/.exec(rest);
+    if (repoMatch !== null) {
+      return decodeSegments(repoMatch, (owner, repo) => ({ kind: 'repo', owner, repo }));
+    }
     const match = /^\/repos\/([^/]+)\/([^/]+)\/readme$/.exec(rest);
     if (match !== null) {
       return decodeSegments(match, (owner, repo) => ({ kind: 'readme', owner, repo }));
@@ -227,6 +267,56 @@ export function readmeDtoOf(readme: RepoReadme): CompatReadmeDto {
   };
 }
 
+/** The GitHub `type` of a canonical owner kind — the owner object's discriminator. */
+function ownerTypeOf(kind: Repo['owner']['kind']): string {
+  switch (kind) {
+    case 'user':
+      return 'User';
+    case 'organization':
+    case 'group':
+      return 'Organization';
+    case 'bot':
+      return 'Bot';
+    case 'service':
+      return 'User';
+  }
+}
+
+/** The GitHub repository DTO derived from the canonical model at request time (chapter 11 C9). */
+export function repoDtoOf(repo: Repo, match: CompatRepoPath): CompatRepoDto {
+  return {
+    id: numericId(repo.id),
+    node_id: encodeNodeId({
+      kind: 'repository',
+      host: repo.host,
+      owner: match.owner,
+      repo: match.repo,
+      ...(repo.id !== null && repo.id !== undefined ? { id: repo.id } : {}),
+    }),
+    name: repo.name,
+    full_name: repo.fullName,
+    owner: {
+      login: repo.owner.login,
+      id: numericId(repo.owner.id),
+      type: ownerTypeOf(repo.owner.kind),
+    },
+    // GitHub's `private` is false for an `internal` repository — that flag lives in
+    // `visibility` only.
+    private: repo.visibility === 'private',
+    html_url: repo.url,
+    description: repo.description,
+    fork: repo.isFork,
+    archived: repo.isArchived,
+    visibility: repo.visibility,
+    default_branch: repo.defaultBranch,
+    // The facade reports every repository as writable, exactly as its GraphQL `viewerPermission`
+    // says `WRITE` (chapter 11 §4, documented deviation): the bridge cannot ask the host for the
+    // caller's permission without a second request, and gh only uses these flags to decide
+    // whether to offer an edit.
+    permissions: { admin: false, maintain: false, push: true, triage: false, pull: true },
+  };
+}
+
 /** The label-create operation of the shim — `labels.create`, exactly as `/v1` calls it. */
 export async function createLabel(
   provider: Provider,
@@ -257,4 +347,9 @@ export async function readReadme(
   match: CompatRepoPath,
 ): Promise<CompatReadmeDto> {
   return readmeDtoOf(await provider.repos.readme(`${match.owner}/${match.repo}`));
+}
+
+/** The repository read of the shim — `repos.get`, exactly as `/v1` calls it. */
+export async function readRepo(provider: Provider, match: CompatRepoPath): Promise<CompatRepoDto> {
+  return repoDtoOf(await provider.repos.get(`${match.owner}/${match.repo}`), match);
 }

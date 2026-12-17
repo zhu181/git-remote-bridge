@@ -430,12 +430,14 @@ export class GitHubAdapter implements Provider {
     });
   }
 
-  /** The W4 log line for an optional field GitHub cannot represent. */
-  warnDropped(operation: string, field: string): void {
-    // The ProviderOptions of chapter 04 §4.6 carry no logger; the loss stays discoverable
-    // through the capability descriptor's `unrepresentableFields`.
-    operation;
-    field;
+  /**
+   * The W4 note for an optional field GitHub cannot represent (chapter 04 §4.6).
+   *
+   * The `ProviderOptions` carry no logger, so the call sites stay silent and the note is
+   * returned for a caller that has one. The dropped field itself is documented at the call site.
+   */
+  warnDropped(operation: string, field: string): string {
+    return `${operation}: ${field}`;
   }
 
   /** Resolve actor selectors to GitHub logins — chapter 04 §7 W2. */

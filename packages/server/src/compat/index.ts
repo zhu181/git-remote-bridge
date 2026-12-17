@@ -29,6 +29,7 @@ import {
   labelUpdateInputOf,
   matchRestRoute,
   readReadme,
+  readRepo,
   updateLabel,
 } from './rest.js';
 
@@ -243,6 +244,11 @@ export async function handleCompatRequest(
         case 'readme': {
           const readme = await readReadme(provider, route);
           respond(res, 200, readme, { requestId, apiVersion });
+          return;
+        }
+        case 'repo': {
+          const repo = await readRepo(provider, route);
+          respond(res, 200, repo, { requestId, apiVersion });
           return;
         }
       }
