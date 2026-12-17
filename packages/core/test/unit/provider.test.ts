@@ -26,6 +26,7 @@ const EXPECTED_CAPABILITY_IDS: readonly string[] = [
   'repos.archive',
   'repos.unarchive',
   'repos.delete',
+  'repos.readme',
   'repos.internalVisibility',
   'pullRequests.list',
   'pullRequests.get',
@@ -84,6 +85,7 @@ const EXPECTED_OPERATION_IDS: readonly string[] = [
   'repos.archive',
   'repos.unarchive',
   'repos.delete',
+  'repos.readme',
   'pullRequests.get',
   'pullRequests.list',
   'pullRequests.create',
@@ -176,6 +178,17 @@ test('amendments 41/42/44: the three new features carry the host asymmetry', () 
   assert.equal(gitlab['labels.default'].support, 'unsupported');
   assert.equal(gitlab['labels.default'].whenUnsupported, 'error');
   assert.deepEqual(gitlab['labels.default'].unrepresentableFields, ['Label.default']);
+});
+
+test('repos.readme: GitHub supported, GitLab unsupported with an error (spec 04 §6)', () => {
+  const github = GITHUB_CAPABILITIES.features['repos.readme'];
+  const gitlab = GITLAB_CAPABILITIES.features['repos.readme'];
+
+  assert.equal(github.support, 'supported');
+  assert.equal(github.whenUnsupported, 'error');
+  assert.equal(gitlab.support, 'unsupported');
+  assert.equal(gitlab.whenUnsupported, 'error');
+  assert.match(String(gitlab.note), /files API/);
 });
 
 test('the registry resolves a host to its adapter factory', () => {

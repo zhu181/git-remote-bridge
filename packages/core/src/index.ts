@@ -20,6 +20,7 @@ export type {
   RawEnvelope,
   RawPayload,
   Repo,
+  RepoReadme,
   RepoRef,
   StateReason,
   Visibility,

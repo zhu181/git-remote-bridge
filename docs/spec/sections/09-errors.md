@@ -640,6 +640,7 @@ re-lists it only to name its errors. `Provider` (`04` §4) exposes `repos`, `pul
 | `repos.archive` | `repos.archive` | `archive(repo: string): Promise<Repo>` | `ConflictError` (already archived) |
 | `repos.unarchive` | `repos.unarchive` | `unarchive(repo: string): Promise<Repo>` | `ConflictError` (not archived) |
 | `repos.delete` | `repos.delete` | `delete(repo: string): Promise<void>` | `CapabilityUnsupportedError` (`reason: 'disabled'` without `allowDestructive`), `PermissionError` (GitLab Maintainer) |
+| `repos.readme` | `repos.readme` | `readme(repo: string): Promise<RepoReadme>` | `CapabilityUnsupportedError` (`reason: 'unsupported'` on GitLab, `04` §6), `NotFoundError` (the repository has no README at any of the host's candidate paths) |
 | `pullRequests.get` | `pullRequests.get` | `get(repo: string, number: number): Promise<PullRequest>` | — |
 | `pullRequests.list` | `pullRequests.list` | `list(repo: string, options?): Promise<Page<PullRequest>>` | — |
 | `pullRequests.create` | `pullRequests.create` | `create(repo: string, input): Promise<PullRequest>` | `ConflictError` (source branch equals target), `ValidationError` (title empty / unknown branch) |
@@ -698,6 +699,7 @@ is therefore always the Provider's remote, and no operation id needs a remote qu
 | `repos.archive` | C | C | C | C | C | C | C | C | C | C | C | C |
 | `repos.unarchive` | C | C | C | C | C | C | C | C | C | C | C | C |
 | `repos.delete` | C | C | C | C | C | C | C | C | C | — | C | C |
+| `repos.readme` | C | C | C | C | C | C | C | C | C | — | C | C |
 | `pullRequests.get` | C | C | C | C | C | C | C | C | C | — | C | C |
 | `pullRequests.list` | — | C | C | C | C | C | C | C | C | — | C | C |
 | `pullRequests.create` | C | C | C | C | C | C | C | C | C | C | C | C |

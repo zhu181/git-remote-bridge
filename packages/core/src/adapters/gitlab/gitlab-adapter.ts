@@ -309,6 +309,7 @@ export class GitLabAdapter implements Provider {
       archive: (repo) => this.archiveRepository(repo, 'archive'),
       unarchive: (repo) => this.archiveRepository(repo, 'unarchive'),
       delete: (repo) => this.deleteRepository(repo),
+      readme: () => Promise.reject(this.unsupported('repos.readme', 'unsupported', 'host')),
     };
     this.pullRequests = {
       get: (repo, number) => this.getMergeRequest(repo, number),

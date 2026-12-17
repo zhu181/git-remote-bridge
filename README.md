@@ -25,7 +25,7 @@ Explicitly **out of scope for v1**: cross-host mirroring or sync, local git tran
 
 ## Requirements
 
-- Node ≥ 20.11 (developed on 22), npm ≥ 10.
+- Node ^22.18 / ^24.11 (developed on 22), npm ≥ 10 — the toolchain (`vite-plus`) refuses older runtimes.
 
 ## Configure a remote
 

@@ -327,6 +327,25 @@
       "path": "/repos/octo/demo",
       "status": 204,
       "bodySha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "method": "GET",
+      "path": "/repos/octo/demo/readme",
+      "status": 200,
+      "body": {
+        "name": "README.md",
+        "path": "README.md",
+        "sha": "8d3b6a0c1f4e5a7b9c2d3e4f5061728394a5b6c7",
+        "size": 18,
+        "url": "https://api.github.com/repos/octo/demo/contents/README.md?ref=main",
+        "html_url": "https://github.com/octo/demo/blob/main/README.md",
+        "git_url": "https://api.github.com/repos/octo/demo/git/blobs/8d3b6a0c1f4e5a7b9c2d3e4f5061728394a5b6c7",
+        "download_url": "https://raw.githubusercontent.com/octo/demo/main/README.md",
+        "type": "file",
+        "content": "IyBkZW1vIHJlcG9zaXRvcnkK",
+        "encoding": "base64"
+      },
+      "bodySha256": "715c69660233948daba6c2108aa64487ecc6ebaaa7e20e4ee2959f69c9247848"
     }
   ]
 }

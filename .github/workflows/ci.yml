@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['22', '20']
+        node: ['22', '24']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['22', '20']
+        node: ['22', '24']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['22', '20']
+        node: ['22', '24']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,6 +57,9 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      # The surface tests (cli, server) import @git-remote-bridge/core/dist, so the build must
+      # run first — otherwise they die with ERR_MODULE_NOT_FOUND before a single assertion.
+      - run: npm run build
       - run: npm run test:unit
       - run: npm run test:adapter
       - run: npm run test:contract
@@ -72,6 +75,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: npm run build
       - run: npm run coverage
 
   fixtures-lint:
@@ -92,7 +96,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['22', '20']
+        node: ['22', '24']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

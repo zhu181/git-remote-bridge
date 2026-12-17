@@ -14,5 +14,6 @@ export type { MilestoneRef } from './milestone-ref.js';
 export type { Cursor, Page } from './page.js';
 export type { PullRequest, PullRequestState } from './pull-request.js';
 export type { HostId, IsoDateTime, RawEnvelope, RawPayload } from './raw-envelope.js';
+export type { RepoReadme } from './readme.js';
 export type { Repo, Visibility } from './repo.js';
 export type { RepoRef } from './repo-ref.js';

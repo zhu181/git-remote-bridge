@@ -236,6 +236,22 @@ describe('the GitLab adapter against the recorded error corpus', () => {
     );
   });
 
+  it('rejects repos.readme before any host call (GitLab has no canonical README)', async () => {
+    const { provider, calls } = buildScenarioChain('gitlab', ['repository.get.ok']);
+    await assert.rejects(
+      () => provider.repos.readme(REPOSITORY),
+      (error: unknown) => {
+        assert.ok(error instanceof CapabilityUnsupportedError);
+        assert.equal(error.code, 'unsupported_capability');
+        assert.equal(error.capability, 'repos.readme');
+        assert.equal(error.reason, 'unsupported');
+        assert.equal(error.scope, 'host');
+        return true;
+      },
+    );
+    assert.equal(calls.length, 0);
+  });
+
   it('fails with ENOMATCH instead of passing silently', async () => {
     const { provider } = buildScenarioChain('gitlab', []);
 
