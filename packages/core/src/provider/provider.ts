@@ -41,6 +41,7 @@ import type {
   MilestoneSelector,
   ProviderOptions,
   PullRequestListOptions,
+  ReadmeOptions,
   RepoListOptions,
   UpdateCommentInput,
   UpdateIssueInput,
@@ -143,9 +144,11 @@ export interface RepoProvider {
   /**
    * GET /repos/{owner}/{repo}/readme · unsupported on GitLab.
    *
+   * `options.ref` reads the README from a branch or tag instead of the default branch.
+   *
    * Operation id: `repos.readme`.
    */
-  readme(repo: string): Promise<RepoReadme>;
+  readme(repo: string, options?: ReadmeOptions): Promise<RepoReadme>;
 }
 
 /**

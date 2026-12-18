@@ -65,6 +65,7 @@ import type {
   MilestoneSelector,
   ProviderOptions,
   PullRequestListOptions,
+  ReadmeOptions,
   RepoListOptions,
   UpdateCommentInput,
   UpdateIssueInput,
@@ -663,10 +664,14 @@ class GitHubRepos implements RepoProvider {
    * The endpoint answers the file GitHub would render for the repository — the first README
    * found on the default branch — so the path is not fixed and comes back in the payload.
    */
-  async readme(repo: string): Promise<RepoReadme> {
+  async readme(repo: string, options: ReadmeOptions = {}): Promise<RepoReadme> {
     const ref = this.adapter.ref(repo);
     const dto = await this.adapter.getJson<GithubReadmeDto>(
-      { method: 'GET', path: `/repos/${ref.owner}/${ref.name}/readme` },
+      {
+        method: 'GET',
+        path: `/repos/${ref.owner}/${ref.name}/readme`,
+        ...(options.ref === undefined ? {} : { query: { ref: options.ref } }),
+      },
       'repos.readme',
     );
     return mapReadme(dto);

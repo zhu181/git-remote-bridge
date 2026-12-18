@@ -205,7 +205,7 @@ export async function handleCompatRequest(
 
     // Unknown paths answer the host-native 404 of chapter 11 §6 — never a partial implementation.
     if (!isGraphql) {
-      const route = matchRestRoute(method, url.pathname);
+      const route = matchRestRoute(method, url.pathname, url.searchParams);
       if (route === undefined) {
         respond(
           res,

@@ -98,6 +98,7 @@ export type {
   MilestoneSelector,
   ProviderOptions,
   PullRequestListOptions,
+  ReadmeOptions,
   RepoListOptions,
   UpdateCommentInput,
   UpdateIssueInput,

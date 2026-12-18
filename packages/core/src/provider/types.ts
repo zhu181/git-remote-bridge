@@ -145,6 +145,12 @@ export interface UpdateRepoInput {
   topics?: string[];
 }
 
+/** Options of `repos.readme` — spec chapter 04 §4.1. */
+export interface ReadmeOptions {
+  /** Branch or tag to read the README from. Defaults to the repository's default branch. */
+  ref?: string;
+}
+
 /* -------------------------------------------------------------------------- */
 /* §4.2 — pull requests                                                        */
 /* -------------------------------------------------------------------------- */

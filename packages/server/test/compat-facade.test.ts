@@ -16,14 +16,18 @@ import {
   ISSUE_CLOSE_MUTATION,
   ISSUE_COMMENT_MUTATION,
   ISSUE_CREATE_MUTATION,
+  ISSUE_LIST_QUERY,
   ISSUE_NODE_ID_QUERY,
   ISSUE_STATUS_QUERY,
   LABEL_LIST_QUERY,
+  PR_CREATE_MUTATION,
   PR_LIST_JSON_QUERY,
   PR_LIST_QUERY,
   PR_MERGE_MUTATION,
   PR_MERGE_TEXT_QUERY,
   PR_VIEW_QUERY,
+  REPO_VIEW_JSON_QUERY,
+  REPO_VIEW_QUERY,
 } from './compat-queries.js';
 import {
   installRecordedFetch,
@@ -414,6 +418,35 @@ test('gh issue create: IssueNodeID resolves the node id, IssueCreate creates the
   assert.ok(String(issue['url']).includes('/issues/5'));
 });
 
+test('gh issue list: IssueList answers the connection gh renders (amendment 50)', async () => {
+  const result = await graphql(ISSUE_LIST_QUERY, { owner: 'octo', repo: 'demo', limit: 2 });
+
+  assert.equal(result.errors, undefined);
+  const repository = result.data?.['repository'] as Record<string, unknown>;
+  assert.equal(repository['hasIssuesEnabled'], true);
+  const issues = repository['issues'] as Record<string, unknown>;
+  assert.equal(issues['totalCount'], 2);
+  const nodes = issues['nodes'] as Array<Record<string, unknown>>;
+  assert.deepEqual(
+    nodes.map((node) => node['number']),
+    [3, 4],
+  );
+  assert.equal(nodes[0]?.['title'], 'A bug');
+  assert.equal(nodes[0]?.['url'], 'https://github.com/octo/demo/issues/3');
+  assert.equal(nodes[0]?.['state'], 'OPEN');
+  assert.equal(nodes[0]?.['stateReason'], null);
+  assert.equal(nodes[0]?.['updatedAt'], '2024-01-02T00:00:00Z');
+  const labels = nodes[0]?.['labels'] as Record<string, unknown>;
+  assert.equal(labels['totalCount'], 1);
+  const label = (labels['nodes'] as Array<Record<string, unknown>>)[0];
+  assert.equal(label?.['name'], 'bug');
+  assert.equal(label?.['color'], 'd73a4a');
+  assert.equal(label?.['description'], null);
+  assert.ok(String(label?.['id']).startsWith('grb_'));
+  const pageInfo = issues['pageInfo'] as Record<string, unknown>;
+  assert.equal(pageInfo['hasNextPage'], true);
+});
+
 test('gh issue close: IssueClose is gated like the /v1 destructive operations (spec 11 §2, §1 C7)', async () => {
   const gated = await graphql(ISSUE_CLOSE_MUTATION, {
     input: { issueId: ISSUE_3_ID },
@@ -462,6 +495,55 @@ test('gh pr merge: MergePullRequest is gated and echoes the client mutation id (
   const payload = allowed.data?.['mergePullRequest'] as Record<string, unknown>;
   assert.equal(payload['clientMutationId'], 'm3');
   assert.equal(payload['pullRequest'], undefined);
+});
+
+/* -------------------------------------------------------------------------- */
+/* gh pr create — the pull request mutation (amendment 50)                      */
+/* -------------------------------------------------------------------------- */
+
+test('gh pr create: PullRequestCreate opens the pull request (amendment 50)', async () => {
+  const before = recorded.requests.length;
+  const result = await graphql(PR_CREATE_MUTATION, {
+    input: {
+      repositoryId: REPO_ID,
+      title: 'A fresh pull request',
+      body: 'Opened through the server',
+      headRefName: 'feature-x',
+      baseRefName: 'main',
+    },
+  });
+
+  assert.equal(result.errors, undefined);
+  const payload = result.data?.['createPullRequest'] as Record<string, unknown>;
+  const pullRequest = payload['pullRequest'] as Record<string, unknown>;
+  assert.ok(String(pullRequest['id']).startsWith('grb_'));
+  assert.equal(pullRequest['url'], 'https://github.com/octo/demo/pull/9');
+
+  // The canonical input is written as the GitHub pull request body (chapter 04 §5).
+  const calls = recorded.requests.slice(before);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]?.method, 'POST');
+  assert.equal(calls[0]?.path, '/repos/octo/demo/pulls');
+  assert.deepEqual(JSON.parse(String(calls[0]?.body)), {
+    title: 'A fresh pull request',
+    body: 'Opened through the server',
+    head: 'feature-x',
+    base: 'main',
+  });
+});
+
+test('gh pr create: a repositoryId of the wrong node kind is NOT_FOUND (amendment 50)', async () => {
+  const result = await graphql(PR_CREATE_MUTATION, {
+    input: {
+      repositoryId: ISSUE_3_ID,
+      title: 'A fresh pull request',
+      headRefName: 'feature-x',
+    },
+  });
+
+  assert.ok(Array.isArray(result.errors) && result.errors.length > 0);
+  assert.equal(result.errors[0]?.type, 'NOT_FOUND');
+  assert.match(String(result.errors[0]?.message), /could not resolve to a node/);
 });
 
 /* -------------------------------------------------------------------------- */
@@ -688,8 +770,61 @@ test('the overlapping-enum-fields rule is relaxed and Repository fields gh needs
   const repo = repoInfo.data?.['repository'] as Record<string, unknown>;
   assert.equal(repo?.['viewerPermission'], 'WRITE');
   assert.equal(repo?.['hasIssuesEnabled'], true);
-  assert.equal(repo?.['sshUrl'], null);
+  assert.equal(repo?.['sshUrl'], 'git@github.com:octo/demo.git');
   assert.equal(repo?.['parent'], null);
+});
+
+/* -------------------------------------------------------------------------- */
+/* gh repo view — RepositoryInfo (amendment 50)                                */
+/* -------------------------------------------------------------------------- */
+
+test('gh repo view: RepositoryInfo answers the repository gh renders (amendment 50)', async () => {
+  const result = await graphql(REPO_VIEW_QUERY, { owner: 'octo', name: 'demo' });
+
+  assert.equal(result.errors, undefined);
+  const repository = result.data?.['repository'] as Record<string, unknown>;
+  assert.equal(repository['name'], 'demo');
+  assert.deepEqual(repository['owner'], { login: 'octo' });
+  // The corpus holds the same repository twice (before and after a description edit); which
+  // exchange answers depends on what the tests above already replayed.
+  assert.equal(typeof repository['description'], 'string');
+});
+
+test('gh repo view --json: RepositoryInfo answers the fields gh prints (amendment 50)', async () => {
+  const result = await graphql(REPO_VIEW_JSON_QUERY, { owner: 'octo', name: 'demo' });
+
+  assert.equal(result.errors, undefined);
+  const repository = result.data?.['repository'] as Record<string, unknown>;
+  assert.equal(repository['name'], 'demo');
+  assert.equal(typeof repository['description'], 'string');
+  assert.equal(repository['sshUrl'], 'git@github.com:octo/demo.git');
+  assert.equal(repository['isPrivate'], false);
+  assert.equal(repository['visibility'], 'PUBLIC');
+  assert.equal(repository['homepageUrl'], null);
+  assert.equal(repository['stargazerCount'], 42);
+  assert.equal(repository['forkCount'], 7);
+  assert.equal(repository['isArchived'], false);
+  assert.equal(repository['isTemplate'], false);
+  assert.equal(repository['createdAt'], '2024-01-02T03:04:05Z');
+  assert.equal(repository['updatedAt'], '2024-05-06T07:08:09Z');
+  assert.equal(repository['pushedAt'], '2024-06-07T08:09:10Z');
+  assert.deepEqual(repository['repositoryTopics'], {
+    totalCount: 1,
+    nodes: [{ topic: { name: 'cli' } }],
+  });
+  assert.deepEqual(repository['primaryLanguage'], { name: 'TypeScript' });
+  assert.deepEqual(repository['licenseInfo'], {
+    key: 'mit',
+    name: 'MIT License',
+    // gh's `--json licenseInfo` selects `nickname`; it mirrors the canonical display name.
+    nickname: 'MIT License',
+    spdxId: 'MIT',
+  });
+  assert.deepEqual(repository['watchers'], { totalCount: 42 });
+  // The merge settings are constant: the canonical model carries no branch-protection detail.
+  assert.equal(repository['mergeCommitAllowed'], true);
+  assert.equal(repository['rebaseMergeAllowed'], true);
+  assert.equal(repository['squashMergeAllowed'], true);
 });
 
 test('a request without a query attribute is rejected in the GraphQL envelope (spec 11 §2)', async () => {
@@ -932,6 +1067,17 @@ test('GET /repos/{owner}/{repo}/readme answers the GitHub README DTO (spec 11 §
   assert.equal(readme['html_url'], 'https://github.com/octo/demo/blob/main/README.md');
   assert.equal(readme['sha'], '8d3b6a0c1f4e5a7b9c2d3e4f5061728394a5b6c7');
   assert.equal(Object.keys(readme).length, 6);
+});
+
+test('GET /repos/{owner}/{repo}/readme?ref= reads that branch (amendment 50)', async () => {
+  const before = recorded.requests.length;
+  const response = await server.request('GET', '/api/v3/repos/octo/demo/readme?ref=feature-x');
+
+  assert.equal(response.status, 200, response.text);
+  const calls = recorded.requests.slice(before);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]?.path, '/repos/octo/demo/readme');
+  assert.deepEqual(calls[0]?.query, { ref: 'feature-x' });
 });
 
 test('a README read on a GitLab-backed Remote is the GitHub-shaped unsupported error (spec 11 §6)', async () => {
