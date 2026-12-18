@@ -729,3 +729,132 @@ query LabelList($owner: String!, $repo: String!, $limit: Int!, $endCursor: Strin
     }
 }
 `;
+
+/**
+ * `gh repo view`. Wrapper from pkg_cmd_repo_view.go and the fragment from
+ * api_query_builder.go — reduced to the fields this facade can source (amendment 50): the full
+ * gh selection also asks for fields that stay absent (chapter 11 §4).
+ */
+export const REPO_VIEW_QUERY = `
+fragment repo on Repository {
+    name
+    owner {
+        login
+    }
+    description
+}
+
+query RepositoryInfo($owner: String!, $name: String!) {
+    repository(owner: $owner, name: $name) {
+        ...repo
+    }
+}
+`;
+
+/**
+ * `gh repo view --json`. The wrapper is the same `RepositoryInfo` query; the selection adds the
+ * fields of gh's `RepositoryFields` that the canonical model carries (amendment 50).
+ */
+export const REPO_VIEW_JSON_QUERY = `
+fragment repo on Repository {
+    name
+    owner {
+        login
+    }
+    description
+    sshUrl
+    isPrivate
+    visibility
+    homepageUrl
+    stargazerCount
+    forkCount
+    isArchived
+    isTemplate
+    createdAt
+    updatedAt
+    pushedAt
+    repositoryTopics(first: 10) {
+        totalCount
+        nodes {
+            topic {
+                name
+            }
+        }
+    }
+    primaryLanguage {
+        name
+    }
+    licenseInfo {
+        key
+        name
+        spdxId
+    }
+    watchers {
+        totalCount
+    }
+    mergeCommitAllowed
+    rebaseMergeAllowed
+    squashMergeAllowed
+}
+
+query RepositoryInfo($owner: String!, $name: String!) {
+    repository(owner: $owner, name: $name) {
+        ...repo
+    }
+}
+`;
+
+/**
+ * `gh issue list`. Wrapper verbatim from pkg_cmd_issue_list_http.go and the fragment from
+ * api_query_builder.go (amendment 50).
+ */
+export const ISSUE_LIST_QUERY = `
+fragment issue on Issue {
+    number
+    title
+    url
+    state
+    updatedAt
+    labels(first: 100) {
+        nodes {
+            id
+            name
+            description
+            color
+        }
+        totalCount
+    }
+    stateReason
+}
+
+query IssueList($owner: String!, $repo: String!, $limit: Int, $endCursor: String, $states: [IssueState!] = OPEN, $assignee: String, $author: String, $mention: String) {
+    repository(owner: $owner, name: $repo) {
+        hasIssuesEnabled
+        issues(first: $limit, after: $endCursor, orderBy: { field: CREATED_AT, direction: DESC }, states: $states, filterBy: { assignee: $assignee, createdBy: $author, mentioned: $mention }) {
+            totalCount
+            nodes {
+                ...issue
+            }
+            pageInfo {
+                hasNextPage
+                endCursor
+            }
+        }
+    }
+}
+`;
+
+/**
+ * `gh pr create` mutation. Verbatim from api_queries_pr.go — payload selection is exactly
+ * `pullRequest { id url }` (amendment 50).
+ */
+export const PR_CREATE_MUTATION = `
+mutation PullRequestCreate($input: CreatePullRequestInput!) {
+    createPullRequest(input: $input) {
+        pullRequest {
+            id
+            url
+        }
+    }
+}
+`;

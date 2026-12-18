@@ -212,6 +212,16 @@ const SCHEMA_SDL = /* GraphQL */ `
     commitBody: String
     clientMutationId: String
   }
+  input CreatePullRequestInput {
+    clientMutationId: String
+    repositoryId: ID!
+    title: String!
+    body: String
+    baseRefName: String
+    headRefName: String!
+    draft: Boolean
+    maintainerCanModify: Boolean
+  }
 
   type PageInfo {
     hasNextPage: Boolean!
@@ -522,6 +532,23 @@ const SCHEMA_SDL = /* GraphQL */ `
     sshUrl: String
     parent: Repository
     defaultBranchRef: Ref
+    homepageUrl: URI
+    stargazerCount: Int!
+    forkCount: Int!
+    isArchived: Boolean!
+    isTemplate: Boolean!
+    visibility: RepositoryVisibility!
+    createdAt: DateTime
+    updatedAt: DateTime
+    pushedAt: DateTime
+    repositoryTopics(first: Int, after: String): RepositoryTopicConnection!
+    primaryLanguage: Language
+    licenseInfo: License
+    watchers: Watchers!
+    diskUsage: Int
+    mergeCommitAllowed: Boolean!
+    rebaseMergeAllowed: Boolean!
+    squashMergeAllowed: Boolean!
     labels(first: Int, after: String, query: String, orderBy: LabelOrder): LabelConnection!
     issues(
       first: Int
@@ -552,6 +579,33 @@ const SCHEMA_SDL = /* GraphQL */ `
     WRITE
     TRIAGE
     READ
+  }
+  enum RepositoryVisibility {
+    PUBLIC
+    PRIVATE
+    INTERNAL
+  }
+  type Topic {
+    name: String!
+  }
+  type RepositoryTopic {
+    topic: Topic!
+  }
+  type RepositoryTopicConnection {
+    totalCount: Int!
+    nodes: [RepositoryTopic!]!
+    pageInfo: PageInfo!
+  }
+  type Language {
+    name: String!
+  }
+  type License {
+    key: String!
+    name: String!
+    spdxId: String
+  }
+  type Watchers {
+    totalCount: Int!
   }
   union IssueOrPullRequest = Issue | PullRequest
   union SearchResultItem = Issue | PullRequest
@@ -587,6 +641,10 @@ const SCHEMA_SDL = /* GraphQL */ `
     clientMutationId: String
     issue: Issue
   }
+  type CreatePullRequestPayload {
+    clientMutationId: String
+    pullRequest: PullRequest
+  }
   type MergePullRequestPayload {
     clientMutationId: String
     pullRequest: PullRequest
@@ -595,6 +653,7 @@ const SCHEMA_SDL = /* GraphQL */ `
     addComment(input: AddCommentInput!): AddCommentPayload!
     closeIssue(input: CloseIssueInput!): CloseIssuePayload!
     createIssue(input: CreateIssueInput!): CreateIssuePayload!
+    createPullRequest(input: CreatePullRequestInput!): CreatePullRequestPayload!
     mergePullRequest(input: MergePullRequestInput!): MergePullRequestPayload!
   }
 `;
@@ -738,6 +797,35 @@ function labelConnectionOf(
       __typename: 'PageInfo',
       hasNextPage: offset + slice.length < labels.length,
       endCursor: offset + slice.length < labels.length ? String(offset + slice.length) : null,
+    },
+  };
+}
+
+/** A topic list, as a GraphQL `RepositoryTopicConnection` (local pagination, like labels). */
+function topicConnectionOf(
+  topics: readonly string[],
+  args: { first?: number | null; after?: string | null },
+): {
+  __typename: 'RepositoryTopicConnection';
+  totalCount: number;
+  nodes: unknown[];
+  pageInfo: unknown;
+} {
+  const limit = typeof args.first === 'number' && args.first > 0 ? args.first : topics.length;
+  const start = typeof args.after === 'string' && args.after !== '' ? Number(args.after) : 0;
+  const offset = Number.isSafeInteger(start) && start > 0 ? start : 0;
+  const slice = topics.slice(offset, offset + limit);
+  return {
+    __typename: 'RepositoryTopicConnection',
+    totalCount: topics.length,
+    nodes: slice.map((name) => ({
+      __typename: 'RepositoryTopic',
+      topic: { __typename: 'Topic', name },
+    })),
+    pageInfo: {
+      __typename: 'PageInfo',
+      hasNextPage: offset + slice.length < topics.length,
+      endCursor: offset + slice.length < topics.length ? String(offset + slice.length) : null,
     },
   };
 }
@@ -1091,14 +1179,44 @@ function repositoryOf(repo: Repo, context: CompatGraphqlContext): Record<string,
     // issue-enabled (documented deviation, see the slice report).
     hasIssuesEnabled: true,
     isFork: repo.isFork,
-    // gh's RepositoryInfo/RepoMetadata prerequisite queries select these; the canonical model
-    // has no SSH-URL/wiki/visibility/parent state, so the facade reports neutral values
-    // (documented deviation, same pattern as `hasIssuesEnabled`).
+    // Remaining deviations (the canonical model has no wiki, viewer-permission or parent state):
+    // gh's RepositoryInfo/RepoMetadata prerequisite queries select these fields, so the facade
+    // reports neutral values (same pattern as `hasIssuesEnabled`).
     hasWikiEnabled: false,
-    isPrivate: true,
     viewerPermission: 'WRITE',
-    sshUrl: null,
     parent: null,
+    // All three merge methods are accepted by the facade's `pullRequests.merge` (it forwards the
+    // method the caller asks for), so gh's merge-prerequisite query sees them enabled.
+    mergeCommitAllowed: true,
+    rebaseMergeAllowed: true,
+    squashMergeAllowed: true,
+    sshUrl: repo.sshUrl,
+    isPrivate: repo.visibility === 'private',
+    visibility: upperEnum(repo.visibility),
+    homepageUrl: repo.homepage,
+    stargazerCount: repo.stars,
+    forkCount: repo.forks,
+    isArchived: repo.isArchived,
+    isTemplate: repo.isTemplate,
+    createdAt: repo.createdAt,
+    updatedAt: repo.updatedAt,
+    pushedAt: repo.pushedAt,
+    repositoryTopics: (args: { first?: number | null; after?: string | null }) =>
+      topicConnectionOf(repo.topics, args),
+    primaryLanguage:
+      repo.language === null ? null : { __typename: 'Language', name: repo.language },
+    licenseInfo:
+      repo.license === null
+        ? null
+        : {
+            __typename: 'License',
+            key: repo.license.key,
+            name: repo.license.name,
+            spdxId: repo.license.spdxId,
+          },
+    watchers: { __typename: 'Watchers', totalCount: repo.watchers ?? 0 },
+    // gh's RepositoryInfo query selects `diskUsage`; the canonical model has no such count.
+    diskUsage: null,
     defaultBranchRef:
       repo.defaultBranch === null ? null : { __typename: 'Ref', name: repo.defaultBranch },
     labels: async (args: { first?: number | null; after?: string | null }) => {
@@ -1435,7 +1553,7 @@ function rootValueOf(context: CompatGraphqlContext): Record<string, unknown> {
     }) => {
       const payload = decodeNodeId(args.input.repositoryId);
       if (payload.kind !== 'repository') {
-        // Same as `node()` — a well-formed id of the wrong kind is a lookup miss (chapter 11 §8).
+        // Same as `node()` — a well-formed id of the wrong kind is a lookup miss (chapter 11 §6).
         throw new NotFoundError('could not resolve to a node with the given global id', {
           details: { uid: args.input.repositoryId },
         });
@@ -1467,6 +1585,47 @@ function rootValueOf(context: CompatGraphqlContext): Record<string, unknown> {
         __typename: 'CreateIssuePayload',
         clientMutationId: args.input.clientMutationId ?? null,
         issue: issueOf(issue, context),
+      };
+    },
+    createPullRequest: async (args: {
+      input: {
+        repositoryId: string;
+        title: string;
+        body?: string | null;
+        baseRefName?: string | null;
+        headRefName: string;
+        draft?: boolean | null;
+        maintainerCanModify?: boolean | null;
+        clientMutationId?: string | null;
+      };
+    }) => {
+      const payload = decodeNodeId(args.input.repositoryId);
+      if (payload.kind !== 'repository') {
+        // Same as `node()` — a well-formed id of the wrong kind is a lookup miss (chapter 11 §8).
+        throw new NotFoundError('could not resolve to a node with the given global id', {
+          details: { uid: args.input.repositoryId },
+        });
+      }
+      const repoRef = `${payload.owner}/${payload.repo}`;
+      const pullRequest = await context.provider.pullRequests.create(repoRef, {
+        title: args.input.title,
+        ...(args.input.body === undefined || args.input.body === null
+          ? {}
+          : { body: args.input.body }),
+        sourceRef: args.input.headRefName,
+        ...(args.input.baseRefName === undefined || args.input.baseRefName === null
+          ? {}
+          : { targetRef: args.input.baseRefName }),
+        ...(args.input.draft === undefined || args.input.draft === null
+          ? {}
+          : { isDraft: args.input.draft }),
+      });
+      // `maintainerCanModify` has no canonical equivalent: gh's field is accepted and ignored
+      // (documented deviation, chapter 11 §4).
+      return {
+        __typename: 'CreatePullRequestPayload',
+        clientMutationId: args.input.clientMutationId ?? null,
+        pullRequest: pullRequestOf(pullRequest, context),
       };
     },
     mergePullRequest: async (args: {

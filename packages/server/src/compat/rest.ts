@@ -34,7 +34,7 @@ export interface CompatRepoPath {
 export type CompatRestRoute =
   | ({ readonly kind: 'label-create' } & CompatRepoPath)
   | ({ readonly kind: 'label-update'; readonly label: string } & CompatRepoPath)
-  | ({ readonly kind: 'readme' } & CompatRepoPath)
+  | ({ readonly kind: 'readme'; readonly ref?: string } & CompatRepoPath)
   | ({ readonly kind: 'repo' } & CompatRepoPath);
 
 /** The GitHub-shaped label DTO the shim answers with. */
@@ -110,8 +110,17 @@ function decodeSegments<T>(
   }
 }
 
-/** Map a method and path onto a route of the shim, tolerating the `/api/v3` prefix. */
-export function matchRestRoute(method: string, pathname: string): CompatRestRoute | undefined {
+/**
+ * Map a method, path and query onto a route of the shim, tolerating the `/api/v3` prefix.
+ *
+ * The query is only read for the routes that carry one: `GET …/readme?ref=` (gh `repo view
+ * --branch`) forwards the branch, every other route ignores it.
+ */
+export function matchRestRoute(
+  method: string,
+  pathname: string,
+  query?: URLSearchParams,
+): CompatRestRoute | undefined {
   const rest = pathname.startsWith(API_V3_PREFIX) ? pathname.slice(API_V3_PREFIX.length) : pathname;
   if (method === 'POST') {
     const match = /^\/repos\/([^/]+)\/([^/]+)\/labels$/.exec(rest);
@@ -137,7 +146,13 @@ export function matchRestRoute(method: string, pathname: string): CompatRestRout
     }
     const match = /^\/repos\/([^/]+)\/([^/]+)\/readme$/.exec(rest);
     if (match !== null) {
-      return decodeSegments(match, (owner, repo) => ({ kind: 'readme', owner, repo }));
+      const ref = query?.get('ref') ?? undefined;
+      return decodeSegments(match, (owner, repo) => ({
+        kind: 'readme',
+        owner,
+        repo,
+        ...(ref === undefined || ref === '' ? {} : { ref }),
+      }));
     }
   }
   return undefined;
@@ -344,9 +359,14 @@ export async function updateLabel(
 /** The README read of the shim — `repos.readme`, exactly as `/v1` calls it. */
 export async function readReadme(
   provider: Provider,
-  match: CompatRepoPath,
+  match: CompatRepoPath & { readonly ref?: string },
 ): Promise<CompatReadmeDto> {
-  return readmeDtoOf(await provider.repos.readme(`${match.owner}/${match.repo}`));
+  return readmeDtoOf(
+    await provider.repos.readme(
+      `${match.owner}/${match.repo}`,
+      match.ref === undefined ? {} : { ref: match.ref },
+    ),
+  );
 }
 
 /** The repository read of the shim — `repos.get`, exactly as `/v1` calls it. */
