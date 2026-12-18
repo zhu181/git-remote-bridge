@@ -9,7 +9,6 @@
   "updateInternalDependencies": "patch",
   "ignore": [],
   "snapshot": {
-    "useCalculatedVersion": false,
-    "prereleaseTemplate": null
+    "useCalculatedVersion": false
   }
 }
