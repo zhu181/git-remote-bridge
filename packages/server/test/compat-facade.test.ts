@@ -816,6 +816,8 @@ test('gh repo view --json: RepositoryInfo answers the fields gh prints (amendmen
   assert.deepEqual(repository['licenseInfo'], {
     key: 'mit',
     name: 'MIT License',
+    // gh's `--json licenseInfo` selects `nickname`; it mirrors the canonical display name.
+    nickname: 'MIT License',
     spdxId: 'MIT',
   });
   assert.deepEqual(repository['watchers'], { totalCount: 42 });

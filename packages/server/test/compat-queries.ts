@@ -787,6 +787,7 @@ fragment repo on Repository {
     licenseInfo {
         key
         name
+        nickname
         spdxId
     }
     watchers {

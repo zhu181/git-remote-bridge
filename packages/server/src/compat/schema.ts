@@ -602,6 +602,7 @@ const SCHEMA_SDL = /* GraphQL */ `
   type License {
     key: String!
     name: String!
+    nickname: String!
     spdxId: String
   }
   type Watchers {
@@ -1212,6 +1213,9 @@ function repositoryOf(repo: Repo, context: CompatGraphqlContext): Record<string,
             __typename: 'License',
             key: repo.license.key,
             name: repo.license.name,
+            // gh's `--json licenseInfo` asks for `nickname`; the canonical model has one display
+            // name, so the nickname mirrors it (documented deviation, chapter 11 §4).
+            nickname: repo.license.name,
             spdxId: repo.license.spdxId,
           },
     watchers: { __typename: 'Watchers', totalCount: repo.watchers ?? 0 },
