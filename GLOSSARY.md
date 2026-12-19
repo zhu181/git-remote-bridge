@@ -11,7 +11,10 @@ something else here, or because they are a host's own word for a different conce
 
 ## Addressing layer
 
-**Host** — A git hosting service the bridge can talk to; in v1 exactly two: `github` and `gitlab`.
+**Host** — A git hosting service the bridge can talk to. In v1 exactly two: `github` and `gitlab`.
+In v2 the Hosts are `github`, `gitlab`, `gitea`, `forgejo`, `bitbucket` (Bitbucket Cloud only),
+`gitee`, `gitcode`, and `cnb`. A self-hosted deployment is an instance of a Host addressed by a
+Remote's `apiBaseUrl`, not a separate Host.
 *Not:* Provider, Adapter, Remote, Account.
 
 **Remote** — A named local binding of a Host, the credentials used against it, and an account or
@@ -59,6 +62,8 @@ where a Host models it as one), Diff (a view of a Pull Request, not the resource
 is a target/reference of a Pull Request, not the resource).
 
 **Issue** — The canonical resource representing a tracked item of work on a Repository.
+Its `number` is `number | string`: most Hosts use integers, while Gitee issues carry alphanumeric
+host-native numbers. Pull Request numbers remain numeric.
 *Not:* Ticket (generic), Bug (an Issue may be a bug, but the canonical type is Issue),
 Pull Request (distinct resource even where a Host conflates them), Work Item.
 
@@ -138,6 +143,14 @@ preserved in `raw`).
 **Raw** — The optional escape hatch on a canonical resource carrying the untouched host payload
 for that resource.
 *Not:* Metadata, Extra, Bag, Attributes (also not synonyms).
+
+## Testing vocabulary
+
+**Transcribed fixture** — A test fixture hand-authored from official API documentation and/or
+recorded live observations rather than captured by the recorder. It is labelled
+`provenance.kind: "transcribed"`, cites its references, and satisfies the same manifest, checksum,
+secret, and integrity gates as a recorded fixture.
+*Not:* Recorded fixture, Mock, Stub.
 
 **Compatibility facade** — A host-native API surface (`/api/graphql`, GitHub REST shapes) served
 by the bridge's HTTP server over the same Provider, so a host's own CLI can talk to the bridge as
