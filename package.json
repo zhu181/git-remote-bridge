@@ -23,7 +23,7 @@
     "test:adapter": "vpx --test \"packages/core/test/adapters/**/*.test.ts\"",
     "test:contract": "vpx --test \"packages/core/test/contract/**/*.test.ts\"",
     "test:surface": "vpx --test \"packages/sdk/test/**/*.test.ts\" \"packages/cli/test/**/*.test.ts\" \"packages/server/test/**/*.test.ts\"",
-    "test:live": "GRB_LIVE=1 vpx --test \"packages/core/test/live/**/*.test.ts\"",
+    "test:live": "vpx --test \"packages/core/test/live/**/*.test.ts\"",
     "coverage": "npm run coverage:all && npm run coverage:core",
     "coverage:all": "c8 --check-coverage --lines 85 --branches 75 --functions 80 tsx --test \"packages/*/test/**/*.test.ts\"",
     "coverage:core": "c8 --include \"packages/core/src/mapping/**\" --include \"packages/core/src/adapters/**\" --check-coverage --lines 90 tsx --test \"packages/core/test/**/*.test.ts\"",

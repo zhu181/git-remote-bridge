@@ -27,11 +27,28 @@ import { fileURLToPath } from 'node:url';
 import {
   FIXTURES_DIR,
   fixturePath,
+  type FixtureFile,
+  type FixtureProvenance,
   type FixtureResource,
 } from '../packages/core/test/support/fixture-loader.js';
 import { SCENARIOS, type ScenarioDefinition } from '../packages/core/test/fixtures/scenarios.js';
 import { OWNER } from '../packages/core/test/support/identities.js';
-import type { RecordedExchange } from '../packages/core/src/index.js';
+// oxlint-disable-next-line no-restricted-imports -- scripts may import core's public entry point
+import {
+  HOST_IDS,
+  HOST_PROFILES,
+  buildAuthHeaders,
+  type HostId,
+  type RecordedExchange,
+} from '../packages/core/src/index.js';
+// oxlint-disable-next-line no-restricted-imports -- scripts may import the fixture support helpers
+import { findFixtureCredentialViolations } from '../packages/core/test/support/sanitize.js';
+// oxlint-disable-next-line no-restricted-imports -- scripts may import the fixture support helpers
+import {
+  LIVE_TOKEN_ENVS,
+  liveApiBaseUrlEnvName,
+  resolveLiveToken,
+} from '../packages/core/test/support/live-env.js';
 import {
   createSanitizeState,
   findSecretViolations,
@@ -102,8 +119,14 @@ function deriveEntry(
 ): ManifestEntry {
   const entry: ManifestEntry = { path: relative, sha256 };
   if (typeof parsed['host'] === 'string') entry.host = parsed['host'];
-  else if (relative.startsWith('github-') || relative.startsWith('github/')) entry.host = 'github';
-  else if (relative.startsWith('gitlab-') || relative.startsWith('gitlab/')) entry.host = 'gitlab';
+  else {
+    for (const host of HOST_IDS) {
+      if (relative.startsWith(`${host}-`) || relative.startsWith(`${host}/`)) {
+        entry.host = host;
+        break;
+      }
+    }
+  }
 
   const scenario = typeof parsed['scenario'] === 'string' ? parsed['scenario'] : undefined;
   if (scenario !== undefined) entry.scenario = scenario;
@@ -171,25 +194,20 @@ export async function pinFixtureDirectory(
 }
 
 /** The credential candidates of a host, in precedence order (chapter 06 §5.1 / chapter 03 §6.2). */
-export const TOKEN_ENV: Record<'github' | 'gitlab', readonly string[]> = {
-  github: ['GRB_GITHUB_TOKEN', 'GITHUB_TOKEN', 'GH_TOKEN'],
-  gitlab: ['GRB_GITLAB_TOKEN', 'GITLAB_TOKEN', 'GL_TOKEN'],
-};
-
-const DEFAULT_API_BASE_URL: Record<'github' | 'gitlab', string> = {
-  github: 'https://api.github.com',
-  gitlab: 'https://gitlab.com/api/v4',
-};
+export const TOKEN_ENV: Record<HostId, readonly string[]> = LIVE_TOKEN_ENVS;
 
 /** Resolve the recording token of a host from the environment, or `undefined`. */
-export function resolveToken(
-  host: 'github' | 'gitlab',
-): { name: string; token: string } | undefined {
-  for (const name of TOKEN_ENV[host]) {
-    const token = process.env[name];
-    if (token !== undefined && token !== '') return { name, token };
-  }
-  return undefined;
+export function resolveToken(host: HostId): { name: string; token: string } | undefined {
+  return resolveLiveToken(host);
+}
+
+/** The recording base URL of a host: per-host override, legacy override, or profile default. */
+export function resolveApiBaseUrl(host: HostId): string {
+  const perHost = process.env[liveApiBaseUrlEnvName(host)];
+  if (perHost !== undefined && perHost.trim() !== '') return perHost.trim().replace(/\/+$/, '');
+  const generic = process.env['GRB_API_BASE_URL'];
+  if (generic !== undefined && generic.trim() !== '') return generic.trim().replace(/\/+$/, '');
+  return HOST_PROFILES[host].apiBaseUrl.replace(/\/+$/, '');
 }
 
 /** The write scenarios whose request body the scenario catalogue does not declare. */
@@ -209,7 +227,7 @@ function isRecordable(scenario: ScenarioDefinition): { ok: true } | { ok: false;
 
 /** The status a scenario declares, or `undefined` when it declares only success. */
 function expectedStatus(scenario: ScenarioDefinition): number | '2xx' {
-  const coded = /^errors\.(\d{3})$/.exec(scenario.id);
+  const coded = /^errors\.(\d{3})(?:-|$)/.exec(scenario.id);
   if (coded !== null) return Number(coded[1]);
   if (scenario.id.endsWith('.not-found')) return 404;
   return '2xx';
@@ -226,6 +244,7 @@ type PinnedExchange = SanitizeableExchange & RecordedExchange & { bodySha256: st
 interface Captured {
   scenario: ScenarioDefinition;
   exchange: RecordedExchange;
+  apiBaseUrl: string;
 }
 
 /** Drive one scenario against the host and capture the exchange. */
@@ -234,17 +253,25 @@ async function capture(
   token: string,
   baseUrl: string,
 ): Promise<Captured> {
+  const profile = HOST_PROFILES[scenario.host];
   const url = new URL(`${baseUrl.replace(/\/$/, '')}${scenario.request.path}`);
   for (const [key, value] of Object.entries(scenario.request.query ?? {})) {
     url.searchParams.set(key, value);
   }
   const headers: Record<string, string> = {
-    accept: scenario.host === 'github' ? 'application/vnd.github+json' : 'application/json',
+    accept: profile.acceptHeader,
     'user-agent': 'git-remote-bridge-fixture-recorder',
-    ...(scenario.host === 'github'
-      ? { authorization: `Bearer ${token}` }
-      : { 'private-token': token }),
   };
+  const placement = profile.auth['pat'];
+  if (placement === undefined) {
+    throw new Error(`the ${scenario.host} profile declares no PAT auth placement`);
+  }
+  if (placement.type === 'header') {
+    const authHeaders = buildAuthHeaders({ host: scenario.host, token, kind: 'pat' }, profile);
+    for (const [name, value] of Object.entries(authHeaders)) headers[name.toLowerCase()] = value;
+  } else {
+    url.searchParams.set('access_token', token);
+  }
   const response = await fetch(url, { method: scenario.request.method, headers });
   const body = await response.text();
   const responseHeaders: Record<string, string> = {};
@@ -259,7 +286,7 @@ async function capture(
     headers: responseHeaders,
     body,
   };
-  return { scenario, exchange };
+  return { scenario, exchange, apiBaseUrl: baseUrl };
 }
 
 /** The fixture document the recording run writes — chapter 06 §4.1. */
@@ -270,7 +297,8 @@ interface RecordedFixtureDocument extends SanitizeableFixture {
   scenario: string;
   recordedAt: string;
   recordedBy: string;
-  source: { apiBaseUrl: string; account: string };
+  source: { apiBaseUrl: string; account: string; product?: string; productVersion?: string };
+  provenance: FixtureProvenance;
   substitutions: Record<string, string>;
   sanitized: string[];
   exchanges: PinnedExchange[];
@@ -283,12 +311,56 @@ async function recordedBy(): Promise<string> {
   return `${RECORDED_BY_PREFIX}@${manifest.version ?? '0.0.0'}`;
 }
 
+interface PriorFixtureMetadata {
+  references: string[];
+  product?: string;
+  productVersion?: string;
+}
+
+async function readPriorMetadata(file: string): Promise<PriorFixtureMetadata> {
+  const metadata: PriorFixtureMetadata = { references: [] };
+  if (!existsSync(file)) return metadata;
+  try {
+    const parsed = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
+    const provenance = parsed['provenance'];
+    if (provenance !== null && typeof provenance === 'object' && !Array.isArray(provenance)) {
+      const references = (provenance as { references?: unknown }).references;
+      if (Array.isArray(references)) {
+        metadata.references = references.filter(
+          (reference): reference is string => typeof reference === 'string' && reference !== '',
+        );
+      }
+    }
+    const source = parsed['source'];
+    if (source !== null && typeof source === 'object' && !Array.isArray(source)) {
+      const value = source as { product?: unknown; productVersion?: unknown };
+      if (typeof value.product === 'string' && value.product !== '') {
+        metadata.product = value.product;
+      }
+      if (typeof value.productVersion === 'string' && value.productVersion !== '') {
+        metadata.productVersion = value.productVersion;
+      }
+    }
+  } catch {
+    return metadata;
+  }
+  return metadata;
+}
+
 /** The sanitized, hashed fixture file of one captured exchange. */
 async function buildFixture(
   captured: Captured,
-  apiBaseUrl: string,
 ): Promise<{ document: RecordedFixtureDocument; text: string; relative: string }> {
-  const { scenario, exchange } = captured;
+  const { scenario, exchange, apiBaseUrl } = captured;
+  const relative = path
+    .relative(FIXTURES_DIR, fixturePath(scenario.host, scenario.id))
+    .split(path.sep)
+    .join('/');
+  const file = path.join(FIXTURES_DIR, relative.split('/').join(path.sep));
+  const prior = await readPriorMetadata(file);
+  const sourceMetadata: RecordedFixtureDocument['source'] = { apiBaseUrl, account: OWNER };
+  if (prior.product !== undefined) sourceMetadata.product = prior.product;
+  if (prior.productVersion !== undefined) sourceMetadata.productVersion = prior.productVersion;
   const state = createSanitizeState();
   const source: RecordedFixtureDocument = {
     version: 1,
@@ -297,23 +369,25 @@ async function buildFixture(
     scenario: scenario.id,
     recordedAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
     recordedBy: await recordedBy(),
-    source: { apiBaseUrl, account: OWNER },
+    source: sourceMetadata,
+    provenance: { kind: 'recorded', references: prior.references },
     substitutions: {},
     sanitized: [],
     exchanges: [{ ...exchange, bodySha256: sha256Text(exchange.body ?? '') } as PinnedExchange],
   };
   const { fixture } = sanitizeFixtureDocument(source, state);
   const text = serializeFixture(fixture);
-  const violations = findSecretViolations(text);
+  const violations = [
+    ...new Set([
+      ...findSecretViolations(text),
+      ...findFixtureCredentialViolations(JSON.parse(text) as unknown as FixtureFile),
+    ]),
+  ];
   if (violations.length > 0) {
     throw new Error(
       `the sanitizer left ${violations.join(', ')} in ${scenario.host}/${scenario.id}; refusing to write`,
     );
   }
-  const relative = path
-    .relative(FIXTURES_DIR, fixturePath(scenario.host, scenario.id))
-    .split(path.sep)
-    .join('/');
   return { document: fixture, text, relative };
 }
 
@@ -337,7 +411,7 @@ async function writeVerified(file: string, text: string): Promise<void> {
 }
 
 interface ParsedArgs {
-  host?: 'github' | 'gitlab';
+  host?: HostId | 'all';
   scenario?: string;
   all: boolean;
 }
@@ -351,10 +425,10 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
     }
     if (arg.startsWith('--host=')) {
       const value = arg.slice('--host='.length);
-      if (value !== 'github' && value !== 'gitlab') {
-        throw new Error(`--host must be github or gitlab, not ${value}`);
+      if (value !== 'all' && !HOST_IDS.includes(value as HostId)) {
+        throw new Error(`--host must be one of ${[...HOST_IDS, 'all'].join(', ')}, not ${value}`);
       }
-      parsed.host = value;
+      parsed.host = value as HostId | 'all';
       continue;
     }
     if (arg.startsWith('--scenario=')) {
@@ -370,7 +444,7 @@ async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   if (argv.includes('--help') || argv.length === 0) {
     console.log(
-      'usage: npm run fixtures:record -- --host=<github|gitlab> (--scenario=<id> | --all)',
+      `usage: npm run fixtures:record -- --host=<${[...HOST_IDS, 'all'].join('|')}> (--scenario=<id> | --all)`,
     );
     process.exit(argv.length === 0 ? 2 : 0);
   }
@@ -383,70 +457,110 @@ async function main(): Promise<void> {
     process.exit(2);
   }
   if (args.host === undefined) {
-    console.error('fixtures:record — --host=<github|gitlab> is required (chapter 06 §5.1)');
+    console.error(
+      `fixtures:record — --host=<${[...HOST_IDS, 'all'].join('|')}> is required (chapter 06 §5.1)`,
+    );
     process.exit(2);
   }
   if (!args.all && args.scenario === undefined) {
     console.error('fixtures:record — --scenario=<id> or --all is required (chapter 06 §5.1)');
     process.exit(2);
   }
-  const host = args.host;
-
-  const token = resolveToken(host);
-  if (token === undefined) {
-    console.error(
-      `fixtures:record — no ${host} credential; set one of ${TOKEN_ENV[host].join(', ')} ` +
-        '(a read-only token scoped to the fixture account)',
-    );
-    process.exit(2);
-  }
-
-  const available = SCENARIOS.filter((scenario) => scenario.host === host);
-  const selected =
-    args.scenario === undefined
-      ? available
-      : available.filter((scenario) => scenario.id === args.scenario);
-  if (selected.length === 0) {
-    console.error(
-      `fixtures:record — no ${host} scenario named ${String(args.scenario)}; known ids: ` +
-        [...new Set(available.map((scenario) => scenario.id))].join(', '),
-    );
-    process.exit(2);
-  }
-
-  const apiBaseUrl = process.env['GRB_API_BASE_URL'] ?? DEFAULT_API_BASE_URL[host];
-  const recordable: ScenarioDefinition[] = [];
+  const targetHosts: HostId[] = args.host === 'all' ? [...HOST_IDS] : [args.host];
+  const allHosts = args.host === 'all';
+  const tasks: Array<{
+    host: HostId;
+    token: string;
+    apiBaseUrl: string;
+    scenarios: ScenarioDefinition[];
+  }> = [];
   const skipped: Array<{ id: string; reason: string }> = [];
-  for (const scenario of selected) {
-    const check = isRecordable(scenario);
-    if (check.ok) recordable.push(scenario);
-    else skipped.push({ id: scenario.id, reason: check.reason });
+  for (const host of targetHosts) {
+    const token = resolveToken(host);
+    if (token === undefined) {
+      if (allHosts) {
+        console.warn(
+          `fixtures:record — skipped ${host}: no credential ` +
+            `(set one of ${TOKEN_ENV[host].join(', ')})`,
+        );
+        continue;
+      }
+      console.error(
+        `fixtures:record — no ${host} credential; set one of ${TOKEN_ENV[host].join(', ')} ` +
+          '(a read-only token scoped to the fixture account)',
+      );
+      process.exit(2);
+    }
+    const available = SCENARIOS.filter((scenario) => scenario.host === host);
+    const selected =
+      args.scenario === undefined
+        ? available
+        : available.filter((scenario) => scenario.id === args.scenario);
+    if (selected.length === 0) {
+      if (allHosts) {
+        console.warn(
+          `fixtures:record — skipped ${host}: ` +
+            (args.scenario === undefined
+              ? 'no scenarios are declared for this host yet'
+              : `no scenario named ${args.scenario} is declared for this host`),
+        );
+        continue;
+      }
+      console.error(
+        `fixtures:record — no ${host} scenario named ${String(args.scenario)}; known ids: ` +
+          [...new Set(available.map((scenario) => scenario.id))].join(', '),
+      );
+      process.exit(2);
+    }
+    const recordable: ScenarioDefinition[] = [];
+    for (const scenario of selected) {
+      const check = isRecordable(scenario);
+      if (check.ok) recordable.push(scenario);
+      else skipped.push({ id: `${host}/${scenario.id}`, reason: check.reason });
+    }
+    if (recordable.length === 0) {
+      if (allHosts) continue;
+      for (const skip of skipped)
+        console.error(`fixtures:record — cannot record ${skip.id}: ${skip.reason}`);
+      process.exit(1);
+    }
+    tasks.push({
+      host,
+      token: token.token,
+      apiBaseUrl: resolveApiBaseUrl(host),
+      scenarios: recordable,
+    });
   }
-  if (recordable.length === 0) {
-    for (const skip of skipped)
-      console.error(`fixtures:record — cannot record ${skip.id}: ${skip.reason}`);
-    process.exit(1);
+
+  if (tasks.length === 0) {
+    for (const skip of skipped) {
+      console.warn(`fixtures:record — skipped ${skip.id}: ${skip.reason}`);
+    }
+    console.log('fixtures:record — nothing to record; no configured host had scenarios.');
+    return;
   }
 
   // Phase 2/3: capture every exchange in memory; nothing touches disk yet.
   const captured: Captured[] = [];
-  for (const scenario of recordable) {
-    const result = await capture(scenario, token.token, apiBaseUrl);
-    const expected = expectedStatus(scenario);
-    if (!statusMatches(expected, result.exchange.status)) {
-      console.error(
-        `fixtures:record — ${host}/${scenario.id} answered ${result.exchange.status}, ` +
-          `expected ${String(expected)}; nothing was written (chapter 06 §5.1)`,
-      );
-      process.exit(1);
+  for (const task of tasks) {
+    for (const scenario of task.scenarios) {
+      const result = await capture(scenario, task.token, task.apiBaseUrl);
+      const expected = expectedStatus(scenario);
+      if (!statusMatches(expected, result.exchange.status)) {
+        console.error(
+          `fixtures:record — ${task.host}/${scenario.id} answered ${result.exchange.status}, ` +
+            `expected ${String(expected)}; nothing was written (chapter 06 §5.1)`,
+        );
+        process.exit(1);
+      }
+      captured.push(result);
     }
-    captured.push(result);
   }
 
   // Phase 4: sanitize, hash, write, then re-pin the directory's manifest.
   const overrides = new Map<string, Partial<ManifestEntry>>();
   for (const item of captured) {
-    const built = await buildFixture(item, apiBaseUrl);
+    const built = await buildFixture(item);
     const file = path.join(FIXTURES_DIR, built.relative.split('/').join(path.sep));
     await writeVerified(file, built.text);
     overrides.set(built.relative, {

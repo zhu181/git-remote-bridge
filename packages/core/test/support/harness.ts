@@ -7,12 +7,15 @@
  */
 // oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
 import {
-  GITHUB_PROFILE,
-  GITLAB_PROFILE,
+  ADAPTERS,
+  AuthTransport,
+  HOST_PROFILES,
   PolicyTransport,
   RecordedTransport,
   TransportError,
   createFakeClock,
+  profileFor,
+  type AdapterFactory,
   type FakeClock,
   type HostId,
   type HttpRequest,
@@ -23,10 +26,6 @@ import {
   type RecordedExchange,
   type ResolvedRemote,
 } from '../../src/index.js';
-// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
-import { GitHubAdapter } from '../../src/adapters/github/index.js';
-// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
-import { GitLabAdapter } from '../../src/adapters/gitlab/index.js';
 
 import { loadExchanges } from './fixture-loader.js';
 import { OWNER, REPO, USER } from './identities.js';
@@ -53,6 +52,8 @@ export interface HarnessOptions {
   allowDestructive?: boolean;
   /** Ask the adapter to attach the raw host payload — spec chapter 06 §9.1. */
   includeRaw?: boolean;
+  /** Override the registered adapter factory (mapping-unit-test escape hatch). */
+  adapter?: AdapterFactory;
 }
 
 /**
@@ -60,13 +61,23 @@ export interface HarnessOptions {
  */
 export function remoteFor(host: HostId): ResolvedRemote {
   return {
-    name: host === 'github' ? 'github-main' : 'gitlab-main',
+    name: `${host}-main`,
     host,
     account: OWNER,
     credential: { host, token: 'synthetic-token', kind: 'pat' },
-    apiBaseUrl: host === 'github' ? GITHUB_PROFILE.apiBaseUrl : GITLAB_PROFILE.apiBaseUrl,
-    apiVersion: host === 'github' ? '' : 'v4',
+    apiBaseUrl: HOST_PROFILES[host].apiBaseUrl,
+    apiVersion: host === 'github' ? '' : HOST_PROFILES[host].apiVersion,
   };
+}
+
+/** The adapter factory registered for a host, if an adapter slice has installed one. */
+export function adapterFactoryFor(host: HostId): AdapterFactory | undefined {
+  return ADAPTERS[host];
+}
+
+/** Whether the host's real adapter has been registered (S5–S9 install them). */
+export function isHostAdapterAvailable(host: HostId): boolean {
+  return ADAPTERS[host] !== undefined;
 }
 
 /**
@@ -117,6 +128,60 @@ export interface ScenarioHarness {
   clock: FakeClock;
 }
 
+interface TransportStack {
+  remote: ResolvedRemote;
+  clock: FakeClock;
+  recorded: RecordedTransport;
+  transport: PolicyTransport;
+  adapterFactory: AdapterFactory;
+}
+
+function buildTransportStack(
+  host: HostId,
+  exchanges: RecordedExchange[],
+  options: HarnessOptions,
+): TransportStack {
+  const adapterFactory = options.adapter ?? ADAPTERS[host];
+  if (adapterFactory === undefined) {
+    throw new Error(
+      `the ${host} adapter is not registered yet; register it with registerAdapter()`,
+    );
+  }
+  const remote = remoteFor(host);
+  const profile = profileFor(remote);
+  const recorded = new RecordedTransport(exchanges, { host });
+  const clock = createFakeClock();
+  const auth = new AuthTransport(recorded, { profile, credential: remote.credential });
+  const transport = new PolicyTransport(new ErrorKindTransport(auth), {
+    profile,
+    credential: remote.credential,
+    clock,
+    retry: RECORDED_RETRY,
+  });
+  return { remote, clock, recorded, transport, adapterFactory };
+}
+
+function buildProvider(
+  host: HostId,
+  exchanges: RecordedExchange[],
+  options: HarnessOptions,
+): ScenarioHarness {
+  const stack = buildTransportStack(host, exchanges, options);
+  const adapterOptions = {
+    ...(options.allowDestructive === undefined
+      ? {}
+      : { allowDestructive: options.allowDestructive }),
+    ...(options.includeRaw === undefined ? {} : { includeRaw: options.includeRaw }),
+  };
+  const provider = stack.adapterFactory.create(stack.remote, stack.transport, adapterOptions);
+  return {
+    provider,
+    calls: stack.recorded.calls,
+    exchanges,
+    clock: stack.clock,
+  };
+}
+
 /**
  * Build the provider of a host for one recorded scenario.
  *
@@ -130,26 +195,7 @@ export function buildScenarioHarness(
   options: HarnessOptions = {},
 ): ScenarioHarness {
   const exchanges = loadExchanges(host, scenario);
-  const recorded = new RecordedTransport(exchanges, { host });
-  const clock = createFakeClock();
-  const transport = new PolicyTransport(new ErrorKindTransport(recorded), {
-    profile: host === 'github' ? GITHUB_PROFILE : GITLAB_PROFILE,
-    credential: remoteFor(host).credential,
-    clock,
-    retry: RECORDED_RETRY,
-  });
-  const remote = remoteFor(host);
-  const adapterOptions = {
-    ...(options.allowDestructive === undefined
-      ? {}
-      : { allowDestructive: options.allowDestructive }),
-    ...(options.includeRaw === undefined ? {} : { includeRaw: options.includeRaw }),
-  };
-  const provider =
-    host === 'github'
-      ? new GitHubAdapter({ remote, transport, options: adapterOptions })
-      : new GitLabAdapter(remote, transport, adapterOptions);
-  return { provider, calls: recorded.calls, exchanges, clock };
+  return buildProvider(host, exchanges, options);
 }
 
 /** The provider of a host for one recorded scenario. */
@@ -172,26 +218,7 @@ export function buildHarnessWithExchanges(
   exchanges: RecordedExchange[],
   options: HarnessOptions = {},
 ): ScenarioHarness {
-  const recorded = new RecordedTransport(exchanges, { host });
-  const clock = createFakeClock();
-  const transport = new PolicyTransport(new ErrorKindTransport(recorded), {
-    profile: host === 'github' ? GITHUB_PROFILE : GITLAB_PROFILE,
-    credential: remoteFor(host).credential,
-    clock,
-    retry: RECORDED_RETRY,
-  });
-  const remote = remoteFor(host);
-  const adapterOptions = {
-    ...(options.allowDestructive === undefined
-      ? {}
-      : { allowDestructive: options.allowDestructive }),
-    ...(options.includeRaw === undefined ? {} : { includeRaw: options.includeRaw }),
-  };
-  const provider =
-    host === 'github'
-      ? new GitHubAdapter({ remote, transport, options: adapterOptions })
-      : new GitLabAdapter(remote, transport, adapterOptions);
-  return { provider, calls: recorded.calls, exchanges, clock };
+  return buildProvider(host, exchanges, options);
 }
 
 /**

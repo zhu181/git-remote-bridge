@@ -18,8 +18,21 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 
-import { FIXTURES_DIR, bodySha256, fixturePath, loadFixtureFile } from './fixture-loader.js';
-import { sanitizeFixtureText } from './sanitize.js';
+// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
+import { HOST_IDS, type HostId } from '../../src/index.js';
+import {
+  FIXTURES_DIR,
+  bodySha256,
+  fixturePath,
+  fixtureProvenance,
+  loadFixtureFile,
+} from './fixture-loader.js';
+import {
+  findFixtureCredentialViolations,
+  findSecretViolations,
+  sanitizeFixtureText,
+} from './sanitize.js';
+import { requiredScenariosForHost, scenarioAppliesToHost } from './scenario-applicability.js';
 
 interface Manifest {
   version?: number;
@@ -32,17 +45,7 @@ interface Manifest {
   }>;
 }
 
-const SECRET_PATTERNS: RegExp[] = [
-  /ghp_[A-Za-z0-9]{16,}/,
-  /github_pat_/,
-  /gho_[A-Za-z0-9]{16,}/,
-  /ghu_[A-Za-z0-9]{16,}/,
-  /glpat-[A-Za-z0-9_-]{16,}/,
-  /glsoat-[A-Za-z0-9_-]{16,}/,
-  /-----BEGIN/,
-];
-
-const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/g;
+const LEGACY_PROVENANCE_HOSTS: readonly HostId[] = ['github', 'gitlab'];
 
 function listJsonFiles(dir: string): string[] {
   const found: string[] = [];
@@ -118,19 +121,16 @@ describe('the fixture corpus', () => {
   it('contains no secret and no real e-mail address', () => {
     for (const file of fixtureFiles) {
       const raw = readFileSync(file, 'utf8');
-      for (const pattern of SECRET_PATTERNS) {
-        assert.equal(pattern.test(raw), false, `${path.basename(file)} contains a secret`);
-      }
-      for (const match of raw.match(EMAIL_PATTERN) ?? []) {
-        const [local, domain] = match.split('@');
-        if (local === 'git') continue;
-        if (domain === undefined) continue;
-        if (!/^[A-Za-z]{2,}$/.test(domain.split('.').pop() ?? '')) continue;
-        assert.ok(
-          match.endsWith('@example.invalid'),
-          `${path.basename(file)} contains the e-mail address ${match}`,
-        );
-      }
+      assert.deepEqual(
+        findSecretViolations(raw),
+        [],
+        `${path.basename(file)} contains a secret or real e-mail address`,
+      );
+      assert.deepEqual(
+        findFixtureCredentialViolations(loadFixtureFile(file)),
+        [],
+        `${path.basename(file)} contains a credential-bearing header, query or form field`,
+      );
     }
   });
 
@@ -145,36 +145,71 @@ describe('the fixture corpus', () => {
     }
   });
 
-  it('records every declared scenario for both hosts', () => {
+  it('records every applicable declared scenario for every present host', () => {
     const declared = [
       ...readFileSync(path.join(FIXTURES_DIR, 'scenarios.ts'), 'utf8').matchAll(/id:\s*'([^']+)'/g),
     ].map((match) => match[1] ?? '');
     assert.ok(declared.length > 0, 'the scenario catalogue must not be empty');
     const present = new Set<string>();
+    const presentHosts = new Set<HostId>();
     for (const file of fixtureFiles) {
       const fixture = loadFixtureFile(file);
       present.add(`${fixture.host}:${fixture.scenario}`);
+      presentHosts.add(fixture.host);
     }
-    for (const scenario of declared) {
-      for (const host of ['github', 'gitlab']) {
+    assert.ok(presentHosts.has('github'), 'the github fixture directory must be present');
+    assert.ok(presentHosts.has('gitlab'), 'the gitlab fixture directory must be present');
+    for (const host of presentHosts) {
+      assert.ok(HOST_IDS.includes(host), `${host} is not one of the eight hosts`);
+      for (const scenario of requiredScenariosForHost(host, declared)) {
         assert.ok(
           present.has(`${host}:${scenario}`),
-          `${host}:${scenario} is declared but has no fixture`,
+          `${host}:${scenario} is required by the host capabilities but has no fixture`,
         );
       }
     }
     for (const entry of present) {
+      const host = entry.slice(0, entry.indexOf(':')) as HostId;
       const scenario = entry.slice(entry.indexOf(':') + 1);
       assert.ok(declared.includes(scenario), `${entry} is not declared by any scenario`);
+      assert.ok(
+        scenarioAppliesToHost(host, scenario),
+        `${entry} is not applicable to the host capabilities`,
+      );
     }
   });
 
   it('loads every fixture through the loader of chapter 06 §4.1', () => {
-    for (const host of ['github', 'gitlab'] as const) {
+    const presentHosts = new Set<HostId>();
+    for (const file of fixtureFiles) presentHosts.add(loadFixtureFile(file).host);
+    for (const host of presentHosts) {
       const fixture = loadFixtureFile(fixturePath(host, 'repository.get.ok'));
       assert.equal(fixture.version, 1);
       assert.equal(fixture.host, host);
       assert.ok(fixture.exchanges.length > 0);
+    }
+  });
+
+  it('declares provenance for every new-host fixture', () => {
+    for (const file of fixtureFiles) {
+      const fixture = loadFixtureFile(file);
+      const provenance = fixtureProvenance(fixture);
+      if (!LEGACY_PROVENANCE_HOSTS.includes(fixture.host)) {
+        assert.ok(
+          fixture.provenance !== undefined,
+          `${path.basename(file)} is a new-host fixture and must declare provenance`,
+        );
+      }
+      assert.ok(
+        provenance.kind === 'recorded' || provenance.kind === 'transcribed',
+        `${path.basename(file)} has an invalid provenance kind`,
+      );
+      if (provenance.kind === 'transcribed') {
+        assert.ok(
+          provenance.references.length > 0,
+          `${path.basename(file)} is transcribed and must cite a reference`,
+        );
+      }
     }
   });
 });

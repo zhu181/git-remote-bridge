@@ -9,6 +9,7 @@
 import type { HostId } from '../model/index.js';
 import type { RateLimitState } from '../errors/index.js';
 import { createHttpResponse, TransportError } from './errors.js';
+import { isRedactedQueryParam } from './redact.js';
 import type { Clock, HttpRequest, HttpResponse } from './types.js';
 import { systemClock } from './types.js';
 
@@ -69,6 +70,7 @@ export class RecordedTransport {
     this.calls.push({
       ...req,
       ...(req.query === undefined ? {} : { query: { ...req.query } }),
+      ...(req.form === undefined ? {} : { form: { ...req.form } }),
     });
 
     const found = this.findMatch(req);
@@ -204,6 +206,9 @@ function matchesQuery(
 ): boolean {
   if (exchangeQuery === undefined) return true;
   for (const [name, value] of Object.entries(exchangeQuery)) {
+    // Credential-bearing fields never have to match: replay is credential-blind so a
+    // synthetic token in the adapter request works against a sanitized fixture.
+    if (isRedactedQueryParam(name)) continue;
     const actual = req.query?.[name];
     if (actual === undefined || actual === null) return false;
     if (String(actual) !== value) return false;

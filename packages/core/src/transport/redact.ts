@@ -19,6 +19,7 @@ export const REDACTED_HEADER_NAMES: readonly string[] = [
   'job-token',
   'proxy-authorization',
   'x-api-key',
+  'x-auth-token',
   'api-key',
   'cookie',
   'set-cookie',
@@ -36,6 +37,9 @@ export const REDACTED_QUERY_PARAMS: readonly string[] = [
   'signature',
   'client_secret',
   'refresh_token',
+  'access-token',
+  'private-token',
+  'api-key',
 ];
 
 /**
@@ -82,7 +86,7 @@ export function isRedactedHeader(name: string): boolean {
  * Whether a query parameter is one of the sensitive ones — spec chapter 05 §9.3.
  */
 export function isRedactedQueryParam(name: string): boolean {
-  return REDACTED_QUERY_SET.has(name.toLowerCase());
+  return REDACTED_QUERY_SET.has(name.toLowerCase().replace(/-/g, '_'));
 }
 
 /**

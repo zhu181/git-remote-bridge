@@ -8,18 +8,20 @@
 
 import assert from 'node:assert/strict';
 // oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
-import type {
-  Comment,
-  HostId,
-  Issue,
-  Label,
-  Page,
-  PullRequest,
-  Repo,
-  Provider,
+import {
+  hostRequiresNumericIssueNumber,
+  type Comment,
+  type HostId,
+  type Issue,
+  type Label,
+  type Page,
+  type PullRequest,
+  type Repo,
+  type Provider,
 } from '../../src/index.js';
 
 import { ISSUE_NUMBER, PULL_REQUEST_NUMBER, REPOSITORY } from '../support/harness.js';
+import { issueNumberFor } from '../support/mapping.js';
 
 export type HostName = HostId;
 
@@ -34,7 +36,7 @@ export const ACTOR_KINDS = ['user', 'organization', 'group', 'bot', 'service'] a
 export const CONTRACT_REPOSITORY = REPOSITORY;
 
 /** Assert that a repo carries the canonical `Repo` shape of chapter 02. */
-function expectRepository(host: HostName, repo: Repo): void {
+export function expectRepository(host: HostName, repo: Repo): void {
   assert.equal(repo.host, host);
   assert.equal(repo.fullName, CONTRACT_REPOSITORY);
   assert.equal(repo.name, 'demo-project');
@@ -56,7 +58,7 @@ function expectRepository(host: HostName, repo: Repo): void {
 }
 
 /** Assert that a pull request carries the canonical `PullRequest` shape of chapter 02. */
-function expectPullRequest(host: HostName, pull: PullRequest): void {
+export function expectPullRequest(host: HostName, pull: PullRequest): void {
   assert.equal(pull.host, host);
   assert.ok(
     Number.isInteger(pull.number) && pull.number > 0,
@@ -75,7 +77,7 @@ function expectPullRequest(host: HostName, pull: PullRequest): void {
 }
 
 /** Assert that a label carries the canonical `Label` shape of chapter 02. */
-function expectLabel(label: Label): void {
+export function expectLabel(label: Label): void {
   assert.ok(
     typeof label.name === 'string' && label.name.length > 0,
     'the label name may not be empty',
@@ -91,11 +93,11 @@ function expectLabel(label: Label): void {
 }
 
 /** Assert that an issue carries the canonical `Issue` shape of chapter 02. */
-function expectIssue(host: HostName, issue: Issue): void {
+export function expectIssue(host: HostName, issue: Issue): void {
   assert.equal(issue.host, host);
   assert.ok(
     typeof issue.number === 'string'
-      ? (host === 'gitee' || host === 'cnb') && issue.number.length > 0
+      ? !hostRequiresNumericIssueNumber(host) && issue.number.length > 0
       : Number.isInteger(issue.number) && issue.number > 0,
     'the issue number must be an integer, or an alphanumeric host-native string',
   );
@@ -113,7 +115,7 @@ function expectIssue(host: HostName, issue: Issue): void {
 }
 
 /** Assert that a comment carries the canonical `Comment` shape of chapter 02. */
-function expectComment(host: HostName, comment: Comment): void {
+export function expectComment(host: HostName, comment: Comment): void {
   assert.equal(comment.host, host);
   assert.equal(typeof comment.body, 'string');
   assert.ok(
@@ -131,16 +133,42 @@ function expectComment(host: HostName, comment: Comment): void {
           Number.isInteger(comment.parent.number) &&
           comment.parent.number > 0
       : typeof comment.parent.number === 'string'
-        ? (host === 'gitee' || host === 'cnb') && comment.parent.number.length > 0
+        ? !hostRequiresNumericIssueNumber(host) && comment.parent.number.length > 0
         : Number.isInteger(comment.parent.number) && comment.parent.number > 0,
     'the parent number must be an integer (or a widened issue-number string)',
   );
 }
 
 /** Assert that a page carries the canonical `Page<T>` shape of chapter 02. */
-function expectPage<T>(items: Page<T>, assertItem: (item: T) => void): void {
+export function expectPage<T>(items: Page<T>, assertItem: (item: T) => void): void {
   assert.ok(Array.isArray(items.items), 'a page must carry its items as an array');
   for (const item of items.items) assertItem(item);
+}
+
+/**
+ * The comment parent a host's `comment.*` fixture scenarios record.
+ *
+ * Bitbucket supports pull-request comments only, so its comment scenarios are recorded against
+ * the pull request; every other host records an issue-parent comment. GitCode's supported
+ * portion is issue comments, and its pull-request-comment rejection is a preflight test.
+ */
+export function commentParentForHost(host: HostName): {
+  kind: 'issue' | 'pull_request';
+  number: number | string;
+} {
+  return host === 'bitbucket'
+    ? { kind: 'pull_request', number: PULL_REQUEST_NUMBER }
+    : { kind: 'issue', number: issueNumberFor(host, ISSUE_NUMBER) };
+}
+
+/** The comment parent a host with P·e comment support rejects before HTTP. */
+export function unsupportedCommentParentForHost(host: HostName): {
+  kind: 'issue' | 'pull_request';
+  number: number | string;
+} {
+  return host === 'bitbucket'
+    ? { kind: 'issue', number: issueNumberFor(host, ISSUE_NUMBER) }
+    : { kind: 'pull_request', number: PULL_REQUEST_NUMBER };
 }
 
 export interface ContractContext {
@@ -185,22 +213,22 @@ export const CONTRACT_EXPECTATIONS: Record<string, ContractExpectation> = {
   },
 
   'issue.get.ok': async ({ host, provider }) => {
-    const issue = await provider.issues.get(CONTRACT_REPOSITORY, ISSUE_NUMBER);
+    const issue = await provider.issues.get(
+      CONTRACT_REPOSITORY,
+      issueNumberFor(host, ISSUE_NUMBER),
+    );
     expectIssue(host, issue);
   },
 
   'comment.list.page1': async ({ host, provider }) => {
-    const page = await provider.comments.list(CONTRACT_REPOSITORY, {
-      kind: 'issue',
-      number: ISSUE_NUMBER,
-    });
+    const page = await provider.comments.list(CONTRACT_REPOSITORY, commentParentForHost(host));
     expectPage<Comment>(page, (item) => expectComment(host, item));
     assert.ok(page.items.length > 0, 'the recorded page must carry comments');
   },
 
   'label.list.ok': async ({ provider }) => {
     const page = await provider.labels.list(CONTRACT_REPOSITORY);
-    expectPage<Label>(page, expectLabel);
+    expectPage<Label>(page, (label) => expectLabel(label));
     assert.ok(page.items.length > 0, 'the recorded page must carry labels');
   },
 
