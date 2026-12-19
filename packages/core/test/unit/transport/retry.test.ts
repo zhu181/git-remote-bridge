@@ -196,27 +196,22 @@ test('a Retry-After is honoured without jitter — spec chapter 05 §7.4', async
   assert.deepEqual(clock.sleeps, [2000]);
 });
 
-test('a rate-limit failure without a hint is not retried — spec chapter 05 §7.4', async () => {
+test('an eligible 429 without a server wait is retried with bounded exponential backoff — spec chapter 05 §7.4', async () => {
   const clock = createFakeClock(0);
-  const wire = new RecordedTransport([{ method: 'GET', path: '/repos/o/r', status: 429 }]);
+  const wire = new RecordedTransport([
+    { method: 'GET', path: '/repos/o/r', status: 429 },
+    { method: 'GET', path: '/repos/o/r', status: 200, body: '{}' },
+  ]);
   const transport = new PolicyTransport(wire, {
     profile: GITHUB_PROFILE,
     credential: CREDENTIAL,
     clock,
     rng: () => 0.5,
   });
-  await assert.rejects(
-    () => transport.request({ method: 'GET', path: '/repos/o/r' }),
-    (err: unknown) => {
-      if (!(err instanceof TransportError)) return false;
-      assert.equal(err.kind, 'rate-limit');
-      assert.equal(err.retryAfterMs, undefined);
-      assert.equal(err.attempts, 1);
-      return true;
-    },
-  );
-  assert.equal(wire.calls.length, 1);
-  assert.deepEqual(clock.sleeps, []);
+  const response = await transport.request({ method: 'GET', path: '/repos/o/r' });
+  assert.equal(response.status, 200);
+  assert.equal(wire.calls.length, 2);
+  assert.deepEqual(clock.sleeps, [250]);
 });
 
 test('a POST without an idempotency key is not retried — spec chapter 05 §7.3', async () => {

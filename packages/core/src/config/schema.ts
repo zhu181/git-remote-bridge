@@ -98,14 +98,109 @@ export const CONFIG_VERSION = 1;
 /** §3 R6 — remote names are case-sensitive and match this pattern. */
 export const REMOTE_NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 
+/** Host defaults and static addressing metadata — spec chapter 02 §2.1. */
+export interface HostDefaults {
+  /** Canonical display name. */
+  displayName: string;
+  apiBaseUrl: string;
+  apiVersion: string;
+  /** API path below the deployment/API base; empty for hosts with no version path. */
+  apiPathTemplate: string;
+  /** Public web base, used for building html_url fallbacks. */
+  webBaseUrl: string;
+  /** Public web hostname without scheme. */
+  webHostname: string;
+  /** True when `apiBaseUrl` is a dedicated API host rather than the deployment/web host. */
+  dedicatedApi: boolean;
+}
+
 /** §3.1 — host defaults for the API base URL and the API path prefix version. */
-export const HOST_DEFAULTS: Readonly<Record<HostId, { apiBaseUrl: string; apiVersion: string }>> = {
-  github: { apiBaseUrl: 'https://api.github.com', apiVersion: '' },
-  gitlab: { apiBaseUrl: 'https://gitlab.com', apiVersion: 'v4' },
+export const HOST_DEFAULTS: Readonly<Record<HostId, HostDefaults>> = {
+  github: {
+    displayName: 'GitHub',
+    apiBaseUrl: 'https://api.github.com',
+    apiVersion: '',
+    apiPathTemplate: '',
+    webBaseUrl: 'https://github.com',
+    webHostname: 'github.com',
+    dedicatedApi: true,
+  },
+  gitlab: {
+    displayName: 'GitLab',
+    apiBaseUrl: 'https://gitlab.com',
+    apiVersion: 'v4',
+    apiPathTemplate: '/api/{v}',
+    webBaseUrl: 'https://gitlab.com',
+    webHostname: 'gitlab.com',
+    dedicatedApi: false,
+  },
+  gitea: {
+    displayName: 'Gitea',
+    apiBaseUrl: 'https://gitea.com',
+    apiVersion: 'v1',
+    apiPathTemplate: '/api/{v}',
+    webBaseUrl: 'https://gitea.com',
+    webHostname: 'gitea.com',
+    dedicatedApi: false,
+  },
+  forgejo: {
+    displayName: 'Forgejo',
+    apiBaseUrl: 'https://codeberg.org',
+    apiVersion: 'v1',
+    apiPathTemplate: '/api/{v}',
+    webBaseUrl: 'https://codeberg.org',
+    webHostname: 'codeberg.org',
+    dedicatedApi: false,
+  },
+  bitbucket: {
+    displayName: 'Bitbucket Cloud',
+    apiBaseUrl: 'https://api.bitbucket.org',
+    apiVersion: '2.0',
+    apiPathTemplate: '/{v}',
+    webBaseUrl: 'https://bitbucket.org',
+    webHostname: 'bitbucket.org',
+    dedicatedApi: true,
+  },
+  gitee: {
+    displayName: 'Gitee',
+    apiBaseUrl: 'https://gitee.com',
+    apiVersion: 'v5',
+    apiPathTemplate: '/api/{v}',
+    webBaseUrl: 'https://gitee.com',
+    webHostname: 'gitee.com',
+    dedicatedApi: false,
+  },
+  gitcode: {
+    displayName: 'GitCode',
+    apiBaseUrl: 'https://api.gitcode.com',
+    apiVersion: 'v5',
+    apiPathTemplate: '/api/{v}',
+    webBaseUrl: 'https://gitcode.com',
+    webHostname: 'gitcode.com',
+    dedicatedApi: true,
+  },
+  cnb: {
+    displayName: 'CNB',
+    apiBaseUrl: 'https://api.cnb.cool',
+    apiVersion: '',
+    apiPathTemplate: '',
+    webBaseUrl: 'https://cnb.cool',
+    webHostname: 'cnb.cool',
+    dedicatedApi: true,
+  },
 };
 
 /** §3 — the hosts supported in v1. */
-export const HOST_IDS: readonly HostId[] = ['github', 'gitlab'];
+export const HOST_IDS: readonly HostId[] = [
+  'github',
+  'gitlab',
+  'gitea',
+  'forgejo',
+  'bitbucket',
+  'gitee',
+  'gitcode',
+  'cnb',
+];
 
 /** §3 / §4.1 — the token kinds. */
 export const TOKEN_KINDS: readonly TokenKind[] = [
@@ -149,18 +244,63 @@ function checkKnownKeys(
   }
 }
 
-/** §3 R5 — `apiBaseUrl` must be an absolute https URL (http only for local hosts). */
-export function isAllowedApiBaseUrl(url: string): boolean {
+/** Reasons an `apiBaseUrl` is rejected — spec chapter 02 §2.2. */
+function apiBaseUrlProblem(url: string): string | undefined {
+  if (url.length === 0) return 'must not be empty';
+  if (/\s/.test(url)) return 'must not contain whitespace';
+  if (url.includes('?') || url.includes('#')) return 'must not contain a query or fragment';
+  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(url)) return 'must be an absolute URL';
+  const schemeEnd = url.indexOf('://') + 3;
+  const pathStart = url.indexOf('/', schemeEnd);
+  const authority = pathStart === -1 ? url.slice(schemeEnd) : url.slice(schemeEnd, pathStart);
+  if (authority.includes('@')) return 'must not contain userinfo';
+
   let parsed: URL;
   try {
     parsed = new URL(url);
   } catch {
-    return false;
+    return 'must be a valid absolute URL';
   }
-  if (parsed.protocol === 'https:') return true;
-  if (parsed.protocol !== 'http:') return false;
+  if (parsed.username !== '' || parsed.password !== '') return 'must not contain userinfo';
+  if (parsed.search !== '' || parsed.hash !== '') return 'must not contain a query or fragment';
+  if (parsed.protocol === 'https:') return undefined;
+  if (parsed.protocol !== 'http:') return 'must use https';
   const host = parsed.hostname.toLowerCase();
-  return host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local');
+  if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local')) return undefined;
+  return 'must use https (http is allowed for localhost, 127.0.0.1 and *.local)';
+}
+
+/** §3 R5 — `apiBaseUrl` must be an absolute https URL (http only for local hosts). */
+export function isAllowedApiBaseUrl(url: string): boolean {
+  return apiBaseUrlProblem(url) === undefined;
+}
+
+/**
+ * Normalize an `apiBaseUrl` for a host — spec chapter 02 §2.2.
+ *
+ * Strips trailing slashes and, leniently, an expected full API-root suffix such as
+ * `/api/v1` or `/2.0` so that the host profile can re-append it idempotently.
+ * Returns `undefined` when the URL is not allowed.
+ */
+export function normalizeApiBaseUrl(
+  url: string,
+  host: HostId,
+  apiVersion: string = HOST_DEFAULTS[host].apiVersion,
+): string | undefined {
+  if (!isAllowedApiBaseUrl(url)) return undefined;
+  const parsed = new URL(url);
+  let base = `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, '');
+  const defaults = HOST_DEFAULTS[host];
+  if (defaults.apiPathTemplate !== '') {
+    const version = apiVersion.trim();
+    if (version !== '') {
+      const suffix = defaults.apiPathTemplate.replace('{v}', version);
+      if (base.toLowerCase().endsWith(suffix.toLowerCase())) {
+        base = base.slice(0, base.length - suffix.length).replace(/\/+$/, '');
+      }
+    }
+  }
+  return base;
 }
 
 /**

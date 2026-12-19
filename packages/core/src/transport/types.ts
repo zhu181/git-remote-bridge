@@ -11,6 +11,9 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 
 /** The query values a canonical request may carry — spec chapter 05 §5. */
 export type QueryValue = string | number | boolean | undefined | null;
 
+/** The explicit body encoding of a request — spec chapter 05 §5.2. */
+export type RequestEncoding = 'json' | 'form';
+
 /**
  * A canonical request — spec chapter 05 §5.
  *
@@ -24,6 +27,13 @@ export interface HttpRequest {
   headers?: Record<string, string>;
   /** Already-serialized body. */
   body?: string | Uint8Array;
+  /**
+   * Explicit encoding of the request body. Defaults to `json` for existing callers; `form`
+   * serializes {@link form} with `URLSearchParams` and sends `application/x-www-form-urlencoded`.
+   */
+  encoding?: RequestEncoding;
+  /** Form fields for a form-encoded request. */
+  form?: Record<string, QueryValue>;
   /** Per-request override of the host default. */
   timeoutMs?: number;
   /** Set to make a non-idempotent method safe to retry. */

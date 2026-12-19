@@ -136,11 +136,16 @@ export function redactUrl(url: string): string {
  */
 export function redactBody(body: unknown): unknown {
   if (body === null || typeof body !== 'object') {
-    if (typeof body === 'string') return truncate(body);
+    if (typeof body === 'string') return truncate(redactFormString(body));
     return body;
   }
   if (Array.isArray(body)) return body.map((element) => redactBodyElement(element));
   return redactBodyObject(body, true);
+}
+
+/** Redact sensitive form-encoded fields, e.g. Gitee's `access_token` — spec chapter 05 §9.3. */
+export function redactFormString(body: string): string {
+  return redactQueryString(body);
 }
 
 /**

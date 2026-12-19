@@ -10,11 +10,28 @@ export type {
   HttpResponse,
   Logger,
   QueryValue,
+  RequestEncoding,
 } from './types.js';
 export { createFakeClock, createSeededRng, systemClock } from './types.js';
 
-export type { HostProfile, RateLimitHeaderNames } from './profile.js';
-export { GITHUB_PROFILE, GITLAB_PROFILE } from './profile.js';
+export type {
+  AuthPlacement,
+  AuthProfile,
+  AuthTokenKind,
+  HostProfile,
+  RateLimitHeaderNames,
+} from './profile.js';
+export {
+  BITBUCKET_PROFILE,
+  CNB_PROFILE,
+  FORGEJO_PROFILE,
+  GITHUB_PROFILE,
+  GITEA_PROFILE,
+  GITEE_PROFILE,
+  GITLAB_PROFILE,
+  GITCODE_PROFILE,
+  HOST_PROFILES,
+} from './profile.js';
 
 export type { Credential, TokenKind } from './auth.js';
 export { buildAuthHeaders } from './auth.js';
@@ -28,6 +45,7 @@ export {
   isRetriableSocketError,
   isRetriableStatus,
   parseRetryAfter,
+  RETRY_BLOCKED_STATUSES,
 } from './retry.js';
 
 export type { ParsedRateLimit, RateLimitState } from './ratelimit.js';
@@ -54,6 +72,7 @@ export {
   isRedactedHeader,
   isRedactedQueryParam,
   redactBody,
+  redactFormString,
   redactHeaders,
   redactQueryString,
   redactUrl,
@@ -69,6 +88,7 @@ export {
   DEFAULT_MAX_CONCURRENCY,
   PolicyTransport,
   resolveRetryPolicy,
+  serializeFormFields,
 } from './transport.js';
 
 export type { FetchTransportOptions } from './fetch-transport.js';

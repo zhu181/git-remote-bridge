@@ -21,6 +21,7 @@ import {
   HOST_DEFAULTS,
   TOKEN_KINDS,
   isAllowedApiBaseUrl,
+  normalizeApiBaseUrl,
   type BridgeConfig,
   type Credential,
   type RemoteEntry,
@@ -48,6 +49,12 @@ function defaultEnv(): ConfigEnv {
 const HOST_TOKEN_ENV: Readonly<Record<HostId, readonly string[]>> = {
   github: ['GITHUB_TOKEN', 'GH_TOKEN'],
   gitlab: ['GITLAB_TOKEN', 'GL_TOKEN'],
+  gitea: ['GITEA_TOKEN'],
+  forgejo: ['FORGEJO_TOKEN'],
+  bitbucket: ['BITBUCKET_TOKEN'],
+  gitee: ['GITEE_TOKEN'],
+  gitcode: ['GITCODE_TOKEN'],
+  cnb: ['CNB_TOKEN'],
 };
 
 /* -------------------------------------------------------------------------- */
@@ -271,9 +278,11 @@ export function resolveRemote(
 
   const account = selector.account ?? env['GRB_ACCOUNT'] ?? entry.account;
 
-  const apiBaseUrl = resolveApiBaseUrl(entry, env);
-  const apiVersion =
-    env['GRB_API_VERSION'] ?? entry.apiVersion ?? HOST_DEFAULTS[entry.host].apiVersion;
+  const defaults = HOST_DEFAULTS[entry.host];
+  const requestedVersion = env['GRB_API_VERSION'] ?? entry.apiVersion ?? defaults.apiVersion;
+  // Hosts with no version path accept but ignore a configured version.
+  const apiVersion = defaults.apiPathTemplate === '' ? '' : requestedVersion;
+  const apiBaseUrl = resolveApiBaseUrl(entry, env, apiVersion);
 
   const resolved: ResolvedRemote = {
     name,
@@ -287,10 +296,11 @@ export function resolveRemote(
 }
 
 /** §3 R5 / §7.1 — the API base URL of the remote. */
-function resolveApiBaseUrl(entry: RemoteEntry, env: ConfigEnv): string {
+function resolveApiBaseUrl(entry: RemoteEntry, env: ConfigEnv, apiVersion: string): string {
   const candidate =
     env['GRB_API_BASE_URL'] ?? entry.apiBaseUrl ?? HOST_DEFAULTS[entry.host].apiBaseUrl;
-  if (!isAllowedApiBaseUrl(candidate)) {
+  const normalized = normalizeApiBaseUrl(candidate, entry.host, apiVersion);
+  if (!isAllowedApiBaseUrl(candidate) || normalized === undefined) {
     throw new ConfigInvalidError(`invalid API base URL: ${candidate}`, {
       details: {
         reason:
@@ -298,7 +308,7 @@ function resolveApiBaseUrl(entry: RemoteEntry, env: ConfigEnv): string {
       },
     });
   }
-  return candidate;
+  return normalized;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -322,6 +332,41 @@ function invalidRef(ref: string, reason: string): never {
 
 function stripGitSuffix(segment: string): string {
   return segment.endsWith('.git') ? segment.slice(0, -'.git'.length) : segment;
+}
+
+/** §2.6 — well-known web hostnames mapped to their canonical Host ID. */
+const KNOWN_WEB_HOSTS: Readonly<Record<string, HostId>> = {
+  'github.com': 'github',
+  'gitlab.com': 'gitlab',
+  'gitea.com': 'gitea',
+  'codeberg.org': 'forgejo',
+  'bitbucket.org': 'bitbucket',
+  'gitee.com': 'gitee',
+  'gitcode.com': 'gitcode',
+  'cnb.cool': 'cnb',
+};
+
+/** §2.6 — API hosts that are never repository-reference hosts. */
+const KNOWN_API_HOSTS: ReadonlySet<string> = new Set([
+  'api.github.com',
+  'api.bitbucket.org',
+  'api.gitcode.com',
+  'api.cnb.cool',
+]);
+
+/** §2.6 — reject pasted API URLs instead of misparsing them as repository references. */
+function rejectApiUrlShape(ref: string, hostname: string, path: string): void {
+  const host = hostname.toLowerCase();
+  if (KNOWN_API_HOSTS.has(host)) {
+    invalidRef(ref, 'API URLs are not repository references');
+  }
+  const normalized = `/${path.replace(/^\/+/, '')}`;
+  if (
+    /^\/api\/v\d+(?:\.\d+)*\/repos(?:\/|$)/i.test(normalized) ||
+    /^\/\d+(?:\.\d+)*\/repositories(?:\/|$)/i.test(normalized)
+  ) {
+    invalidRef(ref, 'API URLs are not repository references');
+  }
 }
 
 /** §4.2 P5 — strip a trailing `/` and a trailing `.git`. */
@@ -359,6 +404,7 @@ function parseRepoRef(ref: string): ParsedReference {
   const scp = /^([^@/\s]+)@([^:/\s]+):(.+)$/.exec(raw);
   if (scp !== null) {
     const hostname = scp[2] as string;
+    rejectApiUrlShape(raw, hostname, scp[3] as string);
     const parts = splitPath(raw, scp[3] as string, true);
     return { hostname, ...parts };
   }
@@ -389,6 +435,7 @@ function parseRepoRef(ref: string): ParsedReference {
     if (scheme === 'http' && !isLocalHostname(hostname)) {
       invalidRef(raw, 'http is only allowed for localhost and private hosts');
     }
+    rejectApiUrlShape(raw, hostname, path);
     const parts = splitPath(raw, path, true);
     return { hostname, ...parts };
   }
@@ -407,15 +454,22 @@ function isLocalHostname(hostname: string): boolean {
 /** §4.2 P3 — the host named by a URL reference. */
 function hostIdFor(hostname: string, remote: ResolvedRemote): HostId | undefined {
   const host = hostname.toLowerCase();
-  if (host === 'github.com') return 'github';
-  if (host === 'gitlab.com') return 'gitlab';
+  const known = KNOWN_WEB_HOSTS[host];
+  if (known !== undefined) return known;
+  let baseHost: string;
   try {
-    const base = new URL(remote.apiBaseUrl).hostname.toLowerCase();
-    if (base === host) return remote.host;
+    baseHost = new URL(remote.apiBaseUrl).hostname.toLowerCase();
   } catch {
     /* the base URL is validated on resolution; an unparsable one simply matches nothing */
+    return undefined;
   }
-  return undefined;
+  if (!HOST_DEFAULTS[remote.host].dedicatedApi) {
+    // Same-host APIs (GitLab/Gitea/Forgejo/Gitee) use their deployment hostname.
+    return baseHost === host ? remote.host : undefined;
+  }
+  // Dedicated-API hosts derive the web host by stripping a leading `api.`.
+  const webHost = baseHost.startsWith('api.') ? baseHost.slice('api.'.length) : baseHost;
+  return webHost === host ? remote.host : undefined;
 }
 
 /**
@@ -428,6 +482,16 @@ export function resolveRepoRef(ref: string, remote: ResolvedRemote): ResolvedRep
   const parsed = parseRepoRef(ref);
 
   if (parsed.hostname !== undefined) {
+    const parsedHost = parsed.hostname.toLowerCase();
+    if (HOST_DEFAULTS[remote.host].dedicatedApi) {
+      try {
+        if (new URL(remote.apiBaseUrl).hostname.toLowerCase() === parsedHost) {
+          invalidRef(ref, 'API URLs are not repository references');
+        }
+      } catch {
+        /* the base URL is validated on resolution */
+      }
+    }
     const refHost = hostIdFor(parsed.hostname, remote);
     if (refHost === undefined || refHost !== remote.host) {
       throw new RepoHostMismatchError(

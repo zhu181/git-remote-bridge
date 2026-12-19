@@ -265,7 +265,7 @@ async function capture(
 /** The fixture document the recording run writes — chapter 06 §4.1. */
 interface RecordedFixtureDocument extends SanitizeableFixture {
   version: 1;
-  host: 'github' | 'gitlab';
+  host: ScenarioDefinition['host'];
   resource: FixtureResource;
   scenario: string;
   recordedAt: string;

@@ -41,6 +41,8 @@ export function parseRateLimit(
   headers: Record<string, string>,
   profile: HostProfile,
 ): ParsedRateLimit | undefined {
+  // Hosts whose rate-limit headers are undocumented or unverified do not fabricate state.
+  if (profile.rateLimitStrategy === 'none') return undefined;
   if (profile.rateLimitStrategy === 'inline') {
     return parseInlineRateLimit(headers, profile);
   }
@@ -186,7 +188,8 @@ function parseInlineRateLimit(
 }
 
 /** Read a header, case-insensitively. */
-function textHeader(headers: Record<string, string>, name: string): string | undefined {
+function textHeader(headers: Record<string, string>, name: string | undefined): string | undefined {
+  if (name === undefined) return undefined;
   const wanted = name.toLowerCase();
   for (const [key, value] of Object.entries(headers)) {
     if (key.toLowerCase() === wanted) return value;
@@ -195,7 +198,10 @@ function textHeader(headers: Record<string, string>, name: string): string | und
 }
 
 /** Read a numeric header, case-insensitively. */
-function numberHeader(headers: Record<string, string>, name: string): number | undefined {
+function numberHeader(
+  headers: Record<string, string>,
+  name: string | undefined,
+): number | undefined {
   return toNumber(textHeader(headers, name));
 }
 

@@ -192,14 +192,15 @@ test('repos.readme: GitHub supported, GitLab unsupported with an error (spec 04 
 });
 
 test('the registry resolves a host to its adapter factory', () => {
-  assert.equal(ADAPTERS.github.host, 'github');
-  assert.equal(ADAPTERS.gitlab.host, 'gitlab');
-  assert.equal(ADAPTERS.github.capabilities().host, 'github');
-  assert.equal(ADAPTERS.gitlab.capabilities().host, 'gitlab');
+  assert.equal(ADAPTERS.github?.host, 'github');
+  assert.equal(ADAPTERS.gitlab?.host, 'gitlab');
+  assert.equal(ADAPTERS.github?.capabilities().host, 'github');
+  assert.equal(ADAPTERS.gitlab?.capabilities().host, 'gitlab');
 });
 
 test('providerFor builds the Provider from the registered factory', () => {
   const original = ADAPTERS.github;
+  assert.ok(original, 'the GitHub placeholder is registered');
   const sentinel = new Error('the registered factory was called');
   let seenRemote: string | undefined;
   let seenTransport: unknown;

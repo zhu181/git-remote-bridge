@@ -325,4 +325,6 @@ export interface ProviderOptions {
   allowDestructive?: boolean;
   /** Per-request timeout override, ms. Default 30000 (chapter 05 §10.1). */
   timeoutMs?: number;
+  /** Polling budget for asynchronous merges (Bitbucket), ms. Default 60000. */
+  mergeWaitMs?: number;
 }

@@ -76,3 +76,15 @@ export {
   validationFields,
   type HostErrorInput,
 } from './from-host.js';
+
+export {
+  hasHostRateLimitMessage,
+  headersShowExhaustedQuota,
+  hostErrorCode,
+  hostErrorMessage,
+  hostErrorProfile,
+  hostStatusCategory,
+  hostValidationFields,
+  type HostErrorCategory,
+  type HostErrorProfile,
+} from './host-error-profiles.js';

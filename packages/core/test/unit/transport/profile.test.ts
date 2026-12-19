@@ -11,6 +11,14 @@ test('the GitHub profile carries the values of spec chapter 05 §3.1', () => {
     userAgent: 'git-remote-bridge/0.1 (+https://github.com/zhu181/git-remote-bridge)',
     acceptHeader: 'application/vnd.github+json',
     apiVersionHeader: { name: 'X-GitHub-Api-Version', value: '2022-11-28' },
+    apiPathTemplate: '',
+    apiVersion: '',
+    auth: {
+      pat: { type: 'header', name: 'Authorization', format: 'token' },
+      'fine-grained': { type: 'header', name: 'Authorization', format: 'bearer' },
+      oauth: { type: 'header', name: 'Authorization', format: 'bearer' },
+      installation: { type: 'header', name: 'Authorization', format: 'bearer' },
+    },
     rateLimitStrategy: 'flat',
     rateLimitHeaders: {
       limit: 'x-ratelimit-limit',
@@ -32,6 +40,13 @@ test('the GitLab profile carries the values of spec chapter 05 §3.2', () => {
     webBaseUrl: 'https://gitlab.com',
     userAgent: 'git-remote-bridge/0.1 (+https://github.com/zhu181/git-remote-bridge)',
     acceptHeader: 'application/json',
+    apiPathTemplate: '/api/{v}',
+    apiVersion: 'v4',
+    auth: {
+      pat: { type: 'header', name: 'PRIVATE-TOKEN', format: 'raw' },
+      oauth: { type: 'header', name: 'Authorization', format: 'bearer' },
+      job: { type: 'header', name: 'job-token', format: 'raw' },
+    },
     rateLimitStrategy: 'flat',
     rateLimitHeaders: {
       limit: 'ratelimit-limit',

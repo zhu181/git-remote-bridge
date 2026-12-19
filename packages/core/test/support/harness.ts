@@ -31,6 +31,16 @@ import { GitLabAdapter } from '../../src/adapters/gitlab/index.js';
 import { loadExchanges } from './fixture-loader.js';
 import { OWNER, REPO, USER } from './identities.js';
 
+/**
+ * The adapter fixture corpus records one host response per exchange. A lone 429 replay has no
+ * second exchange to answer the bounded backoff retry required by spec chapter 05 §5, so the
+ * adapter harness keeps 429 single-shot; `PolicyTransport` unit tests cover the retry itself.
+ */
+const RECORDED_RETRY = {
+  maxAttempts: 4,
+  retryStatusCodes: [408, 425, 500, 502, 503, 504],
+};
+
 /** The repository every fixture of the corpus records. */
 export const REPOSITORY = `${OWNER}/${REPO}`;
 
@@ -126,7 +136,7 @@ export function buildScenarioHarness(
     profile: host === 'github' ? GITHUB_PROFILE : GITLAB_PROFILE,
     credential: remoteFor(host).credential,
     clock,
-    retry: { maxAttempts: 4 },
+    retry: RECORDED_RETRY,
   });
   const remote = remoteFor(host);
   const adapterOptions = {
@@ -168,7 +178,7 @@ export function buildHarnessWithExchanges(
     profile: host === 'github' ? GITHUB_PROFILE : GITLAB_PROFILE,
     credential: remoteFor(host).credential,
     clock,
-    retry: { maxAttempts: 4 },
+    retry: RECORDED_RETRY,
   });
   const remote = remoteFor(host);
   const adapterOptions = {

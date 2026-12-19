@@ -28,11 +28,12 @@ import {
   computeServerWait,
   DEFAULT_RETRY_POLICY,
   isMethodEligible,
+  RETRY_BLOCKED_STATUSES,
   isRetriableSocketError,
   isRetriableStatus,
 } from './retry.js';
 import type { RetryPolicy, ServerWait } from './retry.js';
-import type { Clock, HttpRequest, HttpResponse, Logger } from './types.js';
+import type { Clock, HttpRequest, HttpResponse, Logger, QueryValue } from './types.js';
 import { systemClock } from './types.js';
 
 /**
@@ -161,18 +162,80 @@ export class AuthTransport implements HttpTransport {
     if (profile.apiVersionHeader !== undefined) {
       headers[profile.apiVersionHeader.name.toLowerCase()] = profile.apiVersionHeader.value;
     }
-    if (req.body !== undefined && headers['content-type'] === undefined) {
+    const query: Record<string, QueryValue> = { ...req.query };
+    const form: Record<string, QueryValue> = { ...req.form };
+    const isForm = req.form !== undefined || req.encoding === 'form';
+
+    const placement = profile.auth[credential.kind];
+    if (placement?.type === 'access-token') {
+      // Gitee-style query/form placement — spec chapter 05 §4. Do not send an Authorization
+      // header, even when a caller tried to supply one.
+      delete headers['authorization'];
+      if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'DELETE') {
+        query['access_token'] = credential.token;
+      } else if (isForm) {
+        form['access_token'] = credential.token;
+      } else {
+        query['access_token'] = credential.token;
+      }
+    }
+
+    let body = req.body;
+    if (isForm) {
+      if (req.form !== undefined) {
+        body = serializeFormFields(form);
+      } else if (placement?.type === 'access-token') {
+        // Append to a caller-serialized form body instead of discarding it.
+        const tokenField = serializeFormFields({ access_token: credential.token });
+        if (body === undefined) {
+          body = tokenField;
+        } else if (typeof body === 'string') {
+          body = body.length > 0 ? `${body}&${tokenField}` : tokenField;
+        } else {
+          const suffix = new TextEncoder().encode(body.length > 0 ? `&${tokenField}` : tokenField);
+          const merged = new Uint8Array(body.length + suffix.length);
+          merged.set(body, 0);
+          merged.set(suffix, body.length);
+          body = merged;
+        }
+      }
+      if (body === undefined) body = '';
+      if (headers['content-type'] === undefined) {
+        headers['content-type'] = 'application/x-www-form-urlencoded';
+      }
+      if (body !== undefined) {
+        const length =
+          typeof body === 'string' ? new TextEncoder().encode(body).length : body.byteLength;
+        headers['content-length'] = String(length);
+      }
+    } else if (req.body !== undefined && headers['content-type'] === undefined) {
       headers['content-type'] = 'application/json';
     }
-    if (req.idempotencyKey !== undefined) {
+    if (req.idempotencyKey !== undefined && profile.idempotencyHeader !== undefined) {
       headers[profile.idempotencyHeader.toLowerCase()] = req.idempotencyKey;
     }
     // The credential wins over any caller-provided auth header — one auth header per request.
     for (const [name, value] of Object.entries(buildAuthHeaders(credential, profile))) {
       headers[name.toLowerCase()] = value;
     }
-    return { ...req, headers };
+    const next: HttpRequest = { ...req, headers };
+    if (body === undefined) delete next.body;
+    else next.body = body;
+    if (Object.keys(query).length > 0) next.query = query;
+    else delete next.query;
+    if (req.form !== undefined) next.form = form;
+    return next;
   }
+}
+
+/** Serialize form fields with `URLSearchParams` — spec chapter 05 §5.2. */
+export function serializeFormFields(fields: Record<string, QueryValue>): string {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(fields)) {
+    if (value === undefined || value === null) continue;
+    params.append(name, String(value));
+  }
+  return params.toString();
 }
 
 /**
@@ -224,7 +287,7 @@ export class PolicyTransport implements HttpTransport {
           throw failure;
         }
         const socketCode = failure.socketCode ?? failure.code;
-        const eligible = isMethodEligible(req, this.policy);
+        const eligible = isMethodEligible(req, this.policy, this.options.profile);
         if (
           !eligible ||
           !isRetriableSocketError(socketCode, this.policy) ||
@@ -268,10 +331,15 @@ export class PolicyTransport implements HttpTransport {
       const wait = this.computeWait(response, rateLimited);
       const failure = this.translate(req, response, attempt, wait?.instructionMs);
 
-      const eligible = isMethodEligible(req, this.policy);
+      const eligible = isMethodEligible(req, this.policy, this.options.profile);
       const retriableStatus = isRetriableStatus(response.status, this.policy);
-      // A rate-limit failure without a usable hint is never retried on our own schedule.
-      const mayRetry = eligible && (rateLimited ? wait !== undefined : retriableStatus);
+      const blocked = RETRY_BLOCKED_STATUSES.includes(response.status);
+      // An eligible 429 without a server wait uses bounded exponential backoff. Other rate-limit
+      // failures are not auto-retried unless the host supplied a wait, except hard-blocked statuses.
+      const mayRetry =
+        eligible &&
+        !blocked &&
+        (rateLimited ? wait !== undefined || retriableStatus : retriableStatus);
 
       if (!mayRetry || attempt >= this.policy.maxAttempts) {
         this.logFailure('error', req, failure, startedAt);
@@ -451,6 +519,7 @@ export function createHttpTransport(options: TransportOptions): HttpTransport {
   const wire = new FetchTransport({
     baseUrl: options.profile.apiBaseUrl,
     timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    host: options.profile.id,
   });
   return new PolicyTransport(new AuthTransport(wire, options), options);
 }

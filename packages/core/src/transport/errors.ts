@@ -5,7 +5,13 @@
  * the single mapping function `packages/core/src/errors/from-transport.ts` (spec chapter 05 §8.3).
  */
 
-import { extractHostCode } from '../errors/index.js';
+import {
+  extractHostCode,
+  hasHostRateLimitMessage,
+  headersShowExhaustedQuota,
+  hostErrorMessage,
+  hostStatusCategory,
+} from '../errors/index.js';
 import type { RateLimitState, TransportErrorKind } from '../errors/index.js';
 import type { HostId } from '../model/index.js';
 import type { HostProfile } from './profile.js';
@@ -217,27 +223,24 @@ export function mapStatusToKind(
   body: unknown,
   headers: Record<string, string>,
 ): TransportErrorKind {
-  switch (status) {
-    case 400:
-      return 'validation';
-    case 401:
+  switch (hostStatusCategory(host, status)) {
+    case 'auth':
       return 'auth';
-    case 403:
+    case 'permission':
       return isRateLimitResponse(host, body, headers) ? 'rate-limit' : 'forbidden';
-    case 404:
+    case 'not-found':
       return 'not-found';
-    case 409:
+    case 'conflict':
       return 'conflict';
-    case 422:
+    case 'validation':
       return 'validation';
-    case 429:
+    case 'rate-limit':
       return 'rate-limit';
-    default:
-      break;
+    case 'host-unavailable':
+      return 'server';
+    case 'upstream':
+      return 'unknown';
   }
-  if (status >= 500) return 'server';
-  if (status >= 400) return 'unknown';
-  return 'unknown';
 }
 
 /**
@@ -271,29 +274,9 @@ export function isRateLimitResponse(
   body: unknown,
   headers: Record<string, string>,
 ): boolean {
-  const message = hostBodyMessage(body);
-  if (host === 'github') {
-    if (message !== undefined && /rate limit/i.test(message)) return true;
-  }
-  if (message !== undefined && /retry later|429/i.test(message)) return true;
-  const retryAfter = headerValue(headers, 'retry-after');
-  if (retryAfter !== undefined && retryAfter !== '') {
-    const remaining =
-      headerValue(headers, 'x-ratelimit-remaining') ?? headerValue(headers, 'ratelimit-remaining');
-    if (remaining !== undefined && Number(remaining) === 0) return true;
-  }
+  if (hasHostRateLimitMessage(host, body)) return true;
+  if (headersShowExhaustedQuota(host, headers)) return true;
   return false;
-}
-
-/** The message of a host error body — GitHub `message`, GitLab `message`/`error`. */
-function hostBodyMessage(body: unknown): string | undefined {
-  if (body === null || typeof body !== 'object' || Array.isArray(body)) return undefined;
-  const record = body as Record<string, unknown>;
-  for (const key of ['message', 'error_description', 'error']) {
-    const value = record[key];
-    if (typeof value === 'string') return value;
-  }
-  return undefined;
 }
 
 /** Parse the body of a response as JSON, when the host sent JSON. */
@@ -315,7 +298,7 @@ function errorMessage(
   status: number,
   body: unknown,
 ): string {
-  const detail = hostBodyMessage(body);
+  const detail = hostErrorMessage(host, body);
   switch (kind) {
     case 'rate-limit':
       return detail !== undefined ? `${host}: ${detail}` : `rate limited by ${host}`;
