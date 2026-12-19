@@ -94,8 +94,10 @@ function expectLabel(label: Label): void {
 function expectIssue(host: HostName, issue: Issue): void {
   assert.equal(issue.host, host);
   assert.ok(
-    Number.isInteger(issue.number) && issue.number > 0,
-    'the issue number must be an integer',
+    typeof issue.number === 'string'
+      ? (host === 'gitee' || host === 'cnb') && issue.number.length > 0
+      : Number.isInteger(issue.number) && issue.number > 0,
+    'the issue number must be an integer, or an alphanumeric host-native string',
   );
   assert.equal(typeof issue.title, 'string');
   assert.ok(
@@ -124,8 +126,14 @@ function expectComment(host: HostName, comment: Comment): void {
     'the parent kind is canonical',
   );
   assert.ok(
-    Number.isInteger(comment.parent.number) && comment.parent.number > 0,
-    'the parent number must be an integer',
+    comment.parent.kind === 'pull_request'
+      ? typeof comment.parent.number === 'number' &&
+          Number.isInteger(comment.parent.number) &&
+          comment.parent.number > 0
+      : typeof comment.parent.number === 'string'
+        ? (host === 'gitee' || host === 'cnb') && comment.parent.number.length > 0
+        : Number.isInteger(comment.parent.number) && comment.parent.number > 0,
+    'the parent number must be an integer (or a widened issue-number string)',
   );
 }
 

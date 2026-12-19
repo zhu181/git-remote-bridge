@@ -175,8 +175,8 @@ test('amendments 41/42/44: the three new features carry the host asymmetry', () 
 
   assert.equal(gitlab['issues.dueDate'].support, 'supported');
   assert.equal(gitlab['issues.internal'].support, 'supported');
-  assert.equal(gitlab['labels.default'].support, 'unsupported');
-  assert.equal(gitlab['labels.default'].whenUnsupported, 'error');
+  assert.equal(gitlab['labels.default'].support, 'partial');
+  assert.equal(gitlab['labels.default'].whenUnsupported, 'degrade');
   assert.deepEqual(gitlab['labels.default'].unrepresentableFields, ['Label.default']);
 });
 
@@ -277,4 +277,24 @@ test('ItemRef names the canonical resource kinds', () => {
   const ref: ItemRef = { kind: 'issue', number: 1 };
   assert.equal(ref.kind, 'issue');
   assert.equal(ref.number, 1);
+});
+
+test('providerFor reports every host whose adapter is not registered yet', () => {
+  const unregistered = ['gitea', 'forgejo', 'bitbucket', 'gitee', 'gitcode', 'cnb'] as const;
+  for (const host of unregistered) {
+    assert.equal(ADAPTERS[host], undefined, `${host} must not have a stub adapter`);
+    assert.throws(
+      () =>
+        providerFor({
+          name: `${host}-main`,
+          host,
+          credential: { host, token: 'token', kind: 'pat' },
+          apiBaseUrl: `https://api.${host}.example`,
+          apiVersion: '',
+        }),
+      new RegExp(
+        `the ${host} adapter is not registered yet; register it with registerAdapter\\(\\)`,
+      ),
+    );
+  }
 });

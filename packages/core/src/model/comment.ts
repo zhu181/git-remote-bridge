@@ -15,8 +15,8 @@ export interface Comment {
   parent: {
     /** Which canonical resource the comment hangs off. */
     kind: 'issue' | 'pull_request';
-    /** The parent's sequence number within the repository. */
-    number: number;
+    /** The parent's sequence number within the repository (numeric or host-native string). */
+    number: number | string;
     /** The parent's uid, e.g. "zhu181/git-remote-bridge#12". */
     uid: string;
   };

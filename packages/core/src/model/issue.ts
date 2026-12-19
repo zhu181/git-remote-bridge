@@ -19,8 +19,12 @@ export interface Issue {
   host: HostId;
   /** Repository the issue belongs to. */
   repo: RepoRef;
-  /** Sequence number within the repository (GitHub `number`, GitLab `iid`). */
-  number: number;
+  /**
+   * Sequence number within the repository (GitHub `number`, GitLab `iid`).
+   * Numeric hosts use a number; hosts with host-native string numbers (e.g. Gitee) preserve
+   * the string (host-expansion §1.3).
+   */
+  number: number | string;
   /** Title. */
   title: string;
   /** Body / description text, or null. */

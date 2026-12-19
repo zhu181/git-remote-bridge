@@ -247,7 +247,7 @@ export interface IssueProvider {
    *
    * Operation id: `issues.get`.
    */
-  get(repo: string, number: number): Promise<Issue>;
+  get(repo: string, number: number | string): Promise<Issue>;
 
   /**
    * GET /repos/{owner}/{repo}/issues (PRs filtered out) · GET /projects/{id}/issues?scope=all
@@ -268,56 +268,60 @@ export interface IssueProvider {
    *
    * Operation id: `issues.update`.
    */
-  update(repo: string, number: number, input: UpdateIssueInput): Promise<Issue>;
+  update(repo: string, number: number | string, input: UpdateIssueInput): Promise<Issue>;
 
   /**
    * PATCH ... {state:'closed', state_reason} · PUT ... {state_event:'close'}
    *
    * Operation id: `issues.close`.
    */
-  close(repo: string, number: number, reason?: StateReason): Promise<Issue>;
+  close(repo: string, number: number | string, reason?: StateReason): Promise<Issue>;
 
   /**
    * PATCH ... {state:'open'} · PUT ... {state_event:'reopen'}
    *
    * Operation id: `issues.reopen`.
    */
-  reopen(repo: string, number: number): Promise<Issue>;
+  reopen(repo: string, number: number | string): Promise<Issue>;
 
   /**
    * PUT /repos/{owner}/{repo}/issues/{number}/lock (lock_reason) · DELETE to unlock — GitHub only.
    *
    * Operation id: `issues.lock`.
    */
-  lock(repo: string, number: number, locked: boolean): Promise<Issue>;
+  lock(repo: string, number: number | string, locked: boolean): Promise<Issue>;
 
   /**
    * POST /repos/{owner}/{repo}/issues/{number}/transfer — GitHub only.
    *
    * Operation id: `issues.transfer`.
    */
-  transfer(repo: string, number: number, toRepo: string): Promise<Issue>;
+  transfer(repo: string, number: number | string, toRepo: string): Promise<Issue>;
 
   /**
    * Set the labels of the issue.
    *
    * Operation id: `issues.setLabels`.
    */
-  setLabels(repo: string, number: number, labels: LabelSelector[]): Promise<Issue>;
+  setLabels(repo: string, number: number | string, labels: LabelSelector[]): Promise<Issue>;
 
   /**
    * Set the assignees of the issue. An empty array clears them.
    *
    * Operation id: `issues.setAssignees`.
    */
-  setAssignees(repo: string, number: number, assignees: ActorSelector[]): Promise<Issue>;
+  setAssignees(repo: string, number: number | string, assignees: ActorSelector[]): Promise<Issue>;
 
   /**
    * Set the milestone of the issue. `null` clears it.
    *
    * Operation id: `issues.setMilestone`.
    */
-  setMilestone(repo: string, number: number, milestone: MilestoneSelector | null): Promise<Issue>;
+  setMilestone(
+    repo: string,
+    number: number | string,
+    milestone: MilestoneSelector | null,
+  ): Promise<Issue>;
 }
 
 /**

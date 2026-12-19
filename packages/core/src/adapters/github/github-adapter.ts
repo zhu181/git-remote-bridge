@@ -73,6 +73,7 @@ import type {
   UpdatePullRequestInput,
   UpdateRepoInput,
 } from '../../provider/types.js';
+import { numericIssueNumber, type IssueNumber } from '../../provider/selectors.js';
 import type { HttpRequest, HttpTransport, HttpResponse } from '../../transport/index.js';
 import type { RawEnvelope } from '../../model/index.js';
 import {
@@ -1009,12 +1010,17 @@ class GitHubPullRequests implements PullRequestProvider {
 class GitHubIssues implements IssueProvider {
   constructor(private readonly adapter: GitHubAdapter) {}
 
+  private issueNumber(number: IssueNumber): number {
+    return numericIssueNumber('github', number);
+  }
+
   /** GET /repos/{owner}/{repo}/issues/{number} (`issues.get`). */
-  async get(repo: string, number: number): Promise<Issue> {
+  async get(repo: string, number: IssueNumber): Promise<Issue> {
+    const n = this.issueNumber(number);
     const ref = this.adapter.ref(repo);
     await this.requireIssuesEnabled(repo);
     const dto = await this.adapter.getJson<GithubIssueDto>(
-      { method: 'GET', path: `/repos/${ref.owner}/${ref.name}/issues/${number}` },
+      { method: 'GET', path: `/repos/${ref.owner}/${ref.name}/issues/${n}` },
       'issues.get',
     );
     return this.map(ref, dto, 'issues.get');
@@ -1118,7 +1124,8 @@ class GitHubIssues implements IssueProvider {
   }
 
   /** PATCH /repos/{owner}/{repo}/issues/{number}, then re-fetch (`issues.update`). */
-  async update(repo: string, number: number, input: UpdateIssueInput): Promise<Issue> {
+  async update(repo: string, number: IssueNumber, input: UpdateIssueInput): Promise<Issue> {
+    const n = this.issueNumber(number);
     const ref = this.adapter.ref(repo);
     await this.requireIssuesEnabled(repo);
     if (input.isInternal === true) {
@@ -1129,7 +1136,7 @@ class GitHubIssues implements IssueProvider {
     }
     await this.adapter.sendJson(
       'PATCH',
-      `/repos/${ref.owner}/${ref.name}/issues/${number}`,
+      `/repos/${ref.owner}/${ref.name}/issues/${n}`,
       {
         ...(input.title === undefined ? {} : { title: input.title }),
         ...(input.body === undefined ? {} : { body: input.body }),
@@ -1147,56 +1154,60 @@ class GitHubIssues implements IssueProvider {
       },
       'issues.update',
     );
-    return this.get(repo, number);
+    return this.get(repo, n);
   }
 
   /** PATCH … {state:'closed', state_reason}, then re-fetch (`issues.close`). */
-  async close(repo: string, number: number, reason?: StateReason): Promise<Issue> {
+  async close(repo: string, number: IssueNumber, reason?: StateReason): Promise<Issue> {
+    const n = this.issueNumber(number);
     const ref = this.adapter.ref(repo);
     await this.requireIssuesEnabled(repo);
     await this.adapter.sendJson(
       'PATCH',
-      `/repos/${ref.owner}/${ref.name}/issues/${number}`,
+      `/repos/${ref.owner}/${ref.name}/issues/${n}`,
       { state: 'closed', ...(reason === undefined ? {} : { state_reason: reason }) },
       'issues.close',
     );
-    return this.get(repo, number);
+    return this.get(repo, n);
   }
 
   /** PATCH … {state:'open'}, then re-fetch (`issues.reopen`). */
-  async reopen(repo: string, number: number): Promise<Issue> {
+  async reopen(repo: string, number: IssueNumber): Promise<Issue> {
+    const n = this.issueNumber(number);
     const ref = this.adapter.ref(repo);
     await this.requireIssuesEnabled(repo);
     await this.adapter.sendJson(
       'PATCH',
-      `/repos/${ref.owner}/${ref.name}/issues/${number}`,
+      `/repos/${ref.owner}/${ref.name}/issues/${n}`,
       { state: 'open' },
       'issues.reopen',
     );
-    return this.get(repo, number);
+    return this.get(repo, n);
   }
 
   /** PUT /repos/{owner}/{repo}/issues/{number}/lock; DELETE unlocks (`issues.lock`). */
-  async lock(repo: string, number: number, locked: boolean): Promise<Issue> {
+  async lock(repo: string, number: IssueNumber, locked: boolean): Promise<Issue> {
+    const n = this.issueNumber(number);
     const ref = this.adapter.ref(repo);
     await this.requireIssuesEnabled(repo);
-    const path = `/repos/${ref.owner}/${ref.name}/issues/${number}/lock`;
+    const path = `/repos/${ref.owner}/${ref.name}/issues/${n}/lock`;
     if (locked) {
       await this.adapter.sendJson('PUT', path, {}, 'issues.lock');
     } else {
       await this.adapter.request({ method: 'DELETE', path }, 'issues.lock');
     }
-    return this.get(repo, number);
+    return this.get(repo, n);
   }
 
   /** POST /repos/{owner}/{repo}/issues/{number}/transfer (`issues.transfer`). */
-  async transfer(repo: string, number: number, toRepo: string): Promise<Issue> {
+  async transfer(repo: string, number: IssueNumber, toRepo: string): Promise<Issue> {
+    const n = this.issueNumber(number);
     const ref = this.adapter.ref(repo);
     await this.requireIssuesEnabled(repo);
     const to = this.adapter.ref(toRepo);
     const dto = await this.adapter.sendJson<GithubIssueDto>(
       'POST',
-      `/repos/${ref.owner}/${ref.name}/issues/${number}/transfer`,
+      `/repos/${ref.owner}/${ref.name}/issues/${n}/transfer`,
       { new_repository: to.name },
       'issues.transfer',
     );
@@ -1205,37 +1216,44 @@ class GitHubIssues implements IssueProvider {
   }
 
   /** PUT /repos/{owner}/{repo}/issues/{number}/labels, replace-all (`issues.setLabels`). */
-  async setLabels(repo: string, number: number, labels: LabelSelector[]): Promise<Issue> {
+  async setLabels(repo: string, number: IssueNumber, labels: LabelSelector[]): Promise<Issue> {
+    const n = this.issueNumber(number);
     const ref = this.adapter.ref(repo);
     await this.requireIssuesEnabled(repo);
     await this.adapter.sendJson(
       'PUT',
-      `/repos/${ref.owner}/${ref.name}/issues/${number}/labels`,
+      `/repos/${ref.owner}/${ref.name}/issues/${n}/labels`,
       { labels: labels.map(GitHubAdapter.labelName) },
       'issues.setLabels',
     );
-    return this.get(repo, number);
+    return this.get(repo, n);
   }
 
   /** PATCH /repos/{owner}/{repo}/issues/{number} {assignees} (`issues.setAssignees`). */
-  async setAssignees(repo: string, number: number, assignees: ActorSelector[]): Promise<Issue> {
+  async setAssignees(
+    repo: string,
+    number: IssueNumber,
+    assignees: ActorSelector[],
+  ): Promise<Issue> {
+    const n = this.issueNumber(number);
     const ref = this.adapter.ref(repo);
     await this.requireIssuesEnabled(repo);
     await this.adapter.sendJson(
       'PATCH',
-      `/repos/${ref.owner}/${ref.name}/issues/${number}`,
+      `/repos/${ref.owner}/${ref.name}/issues/${n}`,
       { assignees: await this.adapter.logins('issues.setAssignees', assignees) },
       'issues.setAssignees',
     );
-    return this.get(repo, number);
+    return this.get(repo, n);
   }
 
   /** PATCH /repos/{owner}/{repo}/issues/{number} {milestone} (`issues.setMilestone`). */
   async setMilestone(
     repo: string,
-    number: number,
+    number: IssueNumber,
     milestone: MilestoneSelector | null,
   ): Promise<Issue> {
+    const n = this.issueNumber(number);
     const ref = this.adapter.ref(repo);
     await this.requireIssuesEnabled(repo);
     const milestoneNumber = this.adapter.milestoneNumber(milestone);
@@ -1244,11 +1262,11 @@ class GitHubIssues implements IssueProvider {
     }
     await this.adapter.sendJson(
       'PATCH',
-      `/repos/${ref.owner}/${ref.name}/issues/${number}`,
+      `/repos/${ref.owner}/${ref.name}/issues/${n}`,
       { milestone: milestoneNumber },
       'issues.setMilestone',
     );
-    return this.get(repo, number);
+    return this.get(repo, n);
   }
 
   /** Map an issue payload, refusing the pull-request-shaped ones (`02` §5.3). */
@@ -1292,18 +1310,19 @@ class GitHubComments implements CommentProvider {
     parent: ItemRef,
     options: CommentListOptions = {},
   ): Promise<Page<Comment>> {
+    const parentNumber = numericIssueNumber('github', parent.number);
     const ref = this.adapter.ref(repo);
     const page = await this.adapter.listPage<GithubCommentDto>(
       (query) => ({
         method: 'GET',
-        path: `/repos/${ref.owner}/${ref.name}/issues/${parent.number}/comments`,
+        path: `/repos/${ref.owner}/${ref.name}/issues/${parentNumber}/comments`,
         query,
       }),
       options,
       'comments.list',
     );
     const items = page.items.map((dto) =>
-      mapComment(dto, { ...this.adapter.ctx(ref, dto), kind: parent.kind, number: parent.number }),
+      mapComment(dto, { ...this.adapter.ctx(ref, dto), kind: parent.kind, number: parentNumber }),
     );
     return { items, ...(page.cursor === undefined ? {} : { cursor: page.cursor }) };
   }
@@ -1320,6 +1339,7 @@ class GitHubComments implements CommentProvider {
 
   /** POST /repos/{owner}/{repo}/issues/{number}/comments (`comments.create`). */
   async create(repo: string, parent: ItemRef, input: CreateCommentInput): Promise<Comment> {
+    const parentNumber = numericIssueNumber('github', parent.number);
     const ref = this.adapter.ref(repo);
     if (input.isInternal === true) {
       this.adapter.rejectField('comments.internal', 'isInternal', 'comments.create');
@@ -1329,7 +1349,7 @@ class GitHubComments implements CommentProvider {
     }
     const dto = await this.adapter.sendJson<GithubCommentDto>(
       'POST',
-      `/repos/${ref.owner}/${ref.name}/issues/${parent.number}/comments`,
+      `/repos/${ref.owner}/${ref.name}/issues/${parentNumber}/comments`,
       { body: input.body },
       'comments.create',
     );
@@ -1337,7 +1357,7 @@ class GitHubComments implements CommentProvider {
     return mapComment(dto, {
       ...this.commentCtx(ref, dto),
       kind: parent.kind,
-      number: parent.number,
+      number: parentNumber,
     });
   }
 

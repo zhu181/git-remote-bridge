@@ -20,8 +20,8 @@ import type { Cursor, IsoDateTime, StateReason, Visibility } from '../model/inde
  */
 export interface ItemRef {
   kind: 'issue' | 'pull_request';
-  /** Per-repository sequence number (GitHub `number`, GitLab `iid`). */
-  number: number;
+  /** Per-repository sequence number (GitHub `number`, GitLab `iid`); host-native string on widened hosts. */
+  number: number | string;
 }
 
 /**

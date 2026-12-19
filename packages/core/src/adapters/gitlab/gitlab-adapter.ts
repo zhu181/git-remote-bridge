@@ -62,6 +62,7 @@ import type {
 } from '../../provider/provider.js';
 import { GITLAB_CAPABILITIES } from '../../provider/capabilities.js';
 import type { CapabilityId, RepositoryCapabilities } from '../../provider/capabilities.js';
+import { numericIssueNumber, type IssueNumber } from '../../provider/selectors.js';
 import type { ResolvedRemote } from '../../config/index.js';
 import type {
   HttpTransport,
@@ -332,20 +333,25 @@ export class GitLabAdapter implements Provider {
         this.setMergeRequestMilestone(repo, number, milestone),
     };
     this.issues = {
-      get: (repo, number) => this.getIssue(repo, number),
+      get: (repo, number) => this.getIssue(repo, numericIssueNumber('gitlab', number)),
       list: (repo, options) => this.listIssues(repo, options),
       create: (repo, input) => this.createIssue(repo, input),
-      update: (repo, number, input) => this.updateIssue(repo, number, input),
-      close: (repo, number, reason) => this.closeIssue(repo, number, reason),
-      reopen: (repo, number) => this.transitionIssue(repo, number, 'reopen'),
+      update: (repo, number, input) =>
+        this.updateIssue(repo, numericIssueNumber('gitlab', number), input),
+      close: (repo, number, reason) =>
+        this.closeIssue(repo, numericIssueNumber('gitlab', number), reason),
+      reopen: (repo, number) =>
+        this.transitionIssue(repo, numericIssueNumber('gitlab', number), 'reopen'),
       lock: () => Promise.reject(this.unsupported('issues.lock', 'unsupported', 'host')),
       transfer: () => Promise.reject(this.unsupported('issues.transfer', 'unsupported', 'host')),
-      setLabels: (repo, number, labels) => this.setIssueLabels(repo, number, labels),
+      setLabels: (repo, number, labels) =>
+        this.setIssueLabels(repo, numericIssueNumber('gitlab', number), labels),
       setAssignees: async (repo, number, assignees) =>
-        this.setIssueField(repo, number, {
+        this.setIssueField(repo, numericIssueNumber('gitlab', number), {
           assignee_ids: await this.actorIdsOf(assignees),
         }),
-      setMilestone: (repo, number, milestone) => this.setIssueMilestone(repo, number, milestone),
+      setMilestone: (repo, number, milestone) =>
+        this.setIssueMilestone(repo, numericIssueNumber('gitlab', number), milestone),
     };
     this.comments = {
       list: (repo, parent, options) => this.listNotes(repo, parent, options),
@@ -991,16 +997,18 @@ export class GitLabAdapter implements Provider {
   /* issues                                                              */
   /* ------------------------------------------------------------------ */
 
-  private issuePath(repo: string, number: number): string {
-    return `/projects/${projectRef(repo)}/issues/${number}`;
+  private issuePath(repo: string, number: IssueNumber): string {
+    const normalized = numericIssueNumber('gitlab', number);
+    return `/projects/${projectRef(repo)}/issues/${normalized}`;
   }
 
   /** Operation `issues.get` — `GET …/issues/{iid}` (spec 04 §6). */
-  private async getIssue(repo: string, number: number): Promise<Issue> {
+  private async getIssue(repo: string, number: IssueNumber): Promise<Issue> {
+    const path = this.issuePath(repo, number);
     const project = await this.projectFor(repo);
     const dto = await this.request<GitLabIssueDto>({
       method: 'GET',
-      path: this.issuePath(repo, number),
+      path,
       operation: 'issues.get',
     });
     const labels = await this.labelsFor(repo, project, dto.labels);
@@ -1083,7 +1091,12 @@ export class GitLabAdapter implements Provider {
   }
 
   /** Operation `issues.update` — `PUT …/issues/{iid}` (W12). */
-  private async updateIssue(repo: string, number: number, input: UpdateIssueInput): Promise<Issue> {
+  private async updateIssue(
+    repo: string,
+    number: IssueNumber,
+    input: UpdateIssueInput,
+  ): Promise<Issue> {
+    const path = this.issuePath(repo, number);
     const body: Record<string, unknown> = {};
     if (input.title !== undefined) body.title = input.title;
     if (input.body !== undefined) body.description = input.body ?? '';
@@ -1097,7 +1110,7 @@ export class GitLabAdapter implements Provider {
     // `stateReason` is dropped on GitLab — spec chapter 04 §6 (degrade).
     await this.request<GitLabIssueDto>({
       method: 'PUT',
-      path: this.issuePath(repo, number),
+      path,
       headers: { 'content-type': 'application/json' },
       body: jsonBody(body),
       operation: 'issues.update',
@@ -1106,7 +1119,11 @@ export class GitLabAdapter implements Provider {
   }
 
   /** Operation `issues.close` — `state_event: 'close'` (W8, W12). */
-  private async closeIssue(repo: string, number: number, reason?: StateReason): Promise<Issue> {
+  private async closeIssue(
+    repo: string,
+    number: IssueNumber,
+    reason?: StateReason,
+  ): Promise<Issue> {
     if (reason !== undefined) {
       throw this.unsupported('issues.closeReason', 'unsupported', 'host', 'Issue.stateReason');
     }
@@ -1116,12 +1133,13 @@ export class GitLabAdapter implements Provider {
   /** Operations `issues.close` / `issues.reopen` — spec 04 §6. */
   private async transitionIssue(
     repo: string,
-    number: number,
+    number: IssueNumber,
     stateEvent: 'close' | 'reopen',
   ): Promise<Issue> {
+    const path = this.issuePath(repo, number);
     await this.request<GitLabIssueDto>({
       method: 'PUT',
-      path: this.issuePath(repo, number),
+      path,
       headers: { 'content-type': 'application/json' },
       body: jsonBody({ state_event: stateEvent }),
       operation: stateEvent === 'close' ? 'issues.close' : 'issues.reopen',
@@ -1132,12 +1150,13 @@ export class GitLabAdapter implements Provider {
   /** A set* helper on an issue — writes, then re-fetches (W12). */
   private async setIssueField(
     repo: string,
-    number: number,
+    number: IssueNumber,
     body: Record<string, unknown>,
   ): Promise<Issue> {
+    const path = this.issuePath(repo, number);
     await this.request<GitLabIssueDto>({
       method: 'PUT',
-      path: this.issuePath(repo, number),
+      path,
       headers: { 'content-type': 'application/json' },
       body: jsonBody(body),
       operation: 'issues.update',
@@ -1148,7 +1167,7 @@ export class GitLabAdapter implements Provider {
   /** Operation `issues.setLabels` — `labels: "1,2"` (W6, W16). */
   private async setIssueLabels(
     repo: string,
-    number: number,
+    number: IssueNumber,
     labels: LabelSelector[],
   ): Promise<Issue> {
     return this.setIssueField(repo, number, { labels: await this.labelIdsFor(repo, labels) });
@@ -1157,7 +1176,7 @@ export class GitLabAdapter implements Provider {
   /** Operation `issues.setMilestone` — `milestone_id` (W6). */
   private async setIssueMilestone(
     repo: string,
-    number: number,
+    number: IssueNumber,
     milestone: MilestoneSelector | null,
   ): Promise<Issue> {
     return this.setIssueField(repo, number, {
@@ -1180,11 +1199,15 @@ export class GitLabAdapter implements Provider {
     parent: ItemRef,
     options?: CommentListOptions,
   ): Promise<Page<Comment>> {
+    const path = this.notesPath(repo, {
+      ...parent,
+      number: numericIssueNumber('gitlab', parent.number),
+    });
     const project = await this.projectFor(repo);
     const page = pageOf(options, DEFAULT_PAGE_SIZE);
     const req: HttpRequest = {
       method: 'GET',
-      path: this.notesPath(repo, parent),
+      path,
       query: { per_page: page.perPage, page: page.page, sort: 'asc', order_by: 'created_at' },
       operation: 'comments.list',
     };
@@ -1221,12 +1244,16 @@ export class GitLabAdapter implements Provider {
     parent: ItemRef,
     input: CreateCommentInput,
   ): Promise<Comment> {
+    const path = this.notesPath(repo, {
+      ...parent,
+      number: numericIssueNumber('gitlab', parent.number),
+    });
     if (input.inReplyToId !== undefined) {
       throw this.unsupported('comments.replies', 'unsupported', 'host', 'Comment.inReplyToId');
     }
     const dto = await this.request<GitLabNoteDto>({
       method: 'POST',
-      path: this.notesPath(repo, parent),
+      path,
       headers: { 'content-type': 'application/json' },
       body: jsonBody({ body: input.body, confidential: input.isInternal === true }),
       operation: 'comments.create',

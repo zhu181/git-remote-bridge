@@ -2,7 +2,11 @@
  * Helpers shared by the command handlers — spec chapter 07 §3.2 and §3.3.
  */
 
-import { ValidationError, type ResolvedRepoRef } from '@git-remote-bridge/core';
+import {
+  ValidationError,
+  normalizeIssueNumber,
+  type ResolvedRepoRef,
+} from '@git-remote-bridge/core';
 
 import { resolveRepoRef } from '@git-remote-bridge/sdk';
 
@@ -32,13 +36,13 @@ export function compact<T extends Record<string, unknown>>(input: T): Compact<T>
 }
 
 /** A resolved resource: the repository and the canonical number. */
-export interface ResourceTarget {
+export interface ResourceTarget<Number extends number | string = number | string> {
   /** The resolved repository. */
   readonly repo: ResolvedRepoRef;
   /** The repository as the provider wants it: `owner/name`. */
   readonly repoString: string;
-  /** The canonical number of the resource. */
-  readonly number: number;
+  /** The canonical number of the resource (issues may be alphanumeric strings). */
+  readonly number: Number;
 }
 
 /**
@@ -102,11 +106,34 @@ export function parseNumber(value: string, what: string): number {
 }
 
 /**
+ * Parse an issue selector — chapter 1 §1.3. Issues may carry alphanumeric host-native numbers;
+ * numeric hosts reject non-numeric values through `normalizeIssueNumber` before any request.
+ */
+export function parseIssueNumber(ctx: CliContext, value: string, what: string): number | string {
+  if (value.length === 0 || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(value)) {
+    throw new ValidationError(`${what} must be a positive integer or issue number`, {
+      details: { fields: { number: `${what} must be a positive integer or issue number` } },
+    });
+  }
+  const parsed = /^\d+$/.test(value) ? Number(value) : value;
+  if (typeof parsed === 'number' && (!Number.isSafeInteger(parsed) || parsed < 1)) {
+    throw new ValidationError(`${what} must be a positive integer`, {
+      details: { fields: { number: `${what} must be a positive integer` } },
+    });
+  }
+  return normalizeIssueNumber(ctx.remote().host, parsed);
+}
+
+/**
  * The number of a resource: the second positional argument or `--number`.
  *
  * `--number` and the positional argument exclude each other (chapter 07 §3.2 S2).
  */
-export function resourceNumber(ctx: CliContext, what: string): number {
+export function resourceNumber(
+  ctx: CliContext,
+  what: string,
+  kind: ParentKind = 'pull_request',
+): number | string {
   const flagValue = ctx.flag('number');
   const positional = ctx.positionals[1];
   if (flagValue !== undefined && positional !== undefined) {
@@ -118,8 +145,10 @@ export function resourceNumber(ctx: CliContext, what: string): number {
       },
     });
   }
-  if (flagValue !== undefined) return parseNumber(flagValue, what);
-  if (positional !== undefined) return parseNumber(positional, what);
+  const parse = (value: string): number | string =>
+    kind === 'issue' ? parseIssueNumber(ctx, value, what) : parseNumber(value, what);
+  if (flagValue !== undefined) return parse(flagValue);
+  if (positional !== undefined) return parse(positional);
   throw new ValidationError(`a ${what} is required`, {
     details: { fields: { number: `a ${what} is required` } },
   });
@@ -128,15 +157,28 @@ export function resourceNumber(ctx: CliContext, what: string): number {
 /**
  * Resolve the repository and the number of a resource.
  */
-export function resourceTarget(ctx: CliContext, what: string): ResourceTarget {
+export function resourceTarget(ctx: CliContext, what: string, kind: 'issue'): ResourceTarget;
+export function resourceTarget(
+  ctx: CliContext,
+  what: string,
+  kind?: 'pull_request',
+): ResourceTarget<number>;
+export function resourceTarget(
+  ctx: CliContext,
+  what: string,
+  kind: ParentKind = 'pull_request',
+): ResourceTarget<number | string> {
   const argument = repoArgument(ctx);
   const uid = splitUidSelector(argument);
   if (uid !== undefined) {
     const repo = resolveRepo(ctx, uid.ref);
-    return { repo, repoString: repoString(repo), number: parseNumber(uid.number, what) };
+    const number =
+      kind === 'issue' ? parseIssueNumber(ctx, uid.number, what) : parseNumber(uid.number, what);
+    return { repo, repoString: repoString(repo), number };
   }
   const repo = resolveRepo(ctx, argument);
-  return { repo, repoString: repoString(repo), number: resourceNumber(ctx, what) };
+  const number = resourceNumber(ctx, what, kind);
+  return { repo, repoString: repoString(repo), number };
 }
 
 /**
@@ -160,7 +202,11 @@ export function commentParent(ctx: CliContext): { parent: ResourceTarget; kind: 
 
   const repo = resolveRepo(ctx, uid !== undefined ? uid.ref : argument);
   const number =
-    uid !== undefined ? parseNumber(uid.number, 'number') : resourceNumber(ctx, 'number');
+    uid !== undefined
+      ? kind === 'issue'
+        ? parseIssueNumber(ctx, uid.number, 'number')
+        : parseNumber(uid.number, 'number')
+      : resourceNumber(ctx, 'number', kind);
   return { parent: { repo, repoString: repoString(repo), number }, kind };
 }
 

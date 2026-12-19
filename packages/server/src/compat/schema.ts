@@ -688,6 +688,20 @@ function numericIdOf(id: string | null | undefined): number | null {
   return Number.isSafeInteger(value) ? value : null;
 }
 
+/**
+ * GitHub's GraphQL `Issue.number` is an `Int!`; numeric-looking canonical strings (Gitee) are
+ * rendered as their decimal value. An alphanumeric issue number has no GraphQL representation.
+ */
+function graphqlIssueNumberOf(number: number | string): number {
+  const value = typeof number === 'number' ? number : Number(number);
+  if (!Number.isSafeInteger(value) || value < 1 || !/^\d+$/.test(String(number))) {
+    throw new NotFoundError(`could not resolve issue number '${number}' through the GraphQL API`, {
+      details: { uid: String(number) },
+    });
+  }
+  return value;
+}
+
 /** The upper-snake form of a canonical enum value (`not_planned` → `NOT_PLANNED`). */
 function upperEnum(value: string): string {
   return value.toUpperCase();
@@ -966,7 +980,7 @@ function issueOf(issue: Issue, context: CompatGraphqlContext): Record<string, un
   return {
     __typename: 'Issue',
     id: encodeNodeId(nodePayload),
-    number: issue.number,
+    number: graphqlIssueNumberOf(issue.number),
     title: issue.title,
     body: issue.body,
     state: upperEnum(issue.state),
@@ -1444,11 +1458,24 @@ async function searchOf(
 /** The node payload of a decoded id that must reference a numbered item. */
 function itemPayloadOf(
   payload: CompatNodeIdPayload,
+  expected: readonly ['pull_request'],
+): CompatNodeIdPayload & { readonly number: number };
+function itemPayloadOf(
+  payload: CompatNodeIdPayload,
   expected: readonly string[],
-): CompatNodeIdPayload & { readonly number: number } {
+): CompatNodeIdPayload & { readonly number: number | string };
+function itemPayloadOf(
+  payload: CompatNodeIdPayload,
+  expected: readonly string[],
+): CompatNodeIdPayload & { readonly number: number | string } {
   if (!expected.includes(payload.kind) || payload.number === undefined) {
     // A well-formed global id naming another kind is a lookup miss — chapter 11 §8: wrong-kind
     // node ids answer the host-native NOT_FOUND, not an unprocessable-entity error.
+    throw new NotFoundError('could not resolve to a node with the given global id', {
+      details: { uid: encodeNodeId(payload) },
+    });
+  }
+  if (expected[0] === 'pull_request' && typeof payload.number !== 'number') {
     throw new NotFoundError('could not resolve to a node with the given global id', {
       details: { uid: encodeNodeId(payload) },
     });

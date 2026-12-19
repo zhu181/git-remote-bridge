@@ -82,10 +82,75 @@ export type {
 } from './provider/capabilities.js';
 export {
   CAPABILITY_IDS,
+  BITBUCKET_CAPABILITIES,
+  CNB_CAPABILITIES,
+  FORGEJO_CAPABILITIES,
+  GITEA_CAPABILITIES,
+  GITCODE_CAPABILITIES,
+  GITEE_CAPABILITIES,
   capabilitiesFor,
   GITHUB_CAPABILITIES,
   GITLAB_CAPABILITIES,
 } from './provider/capabilities.js';
+
+export {
+  createRepositoryCapabilitiesCache,
+  REPOSITORY_FEATURE_SPECS,
+  resolveRepositoryCapabilities,
+  type HostRepositoryFeatureSpec,
+  type RepositoryCapabilitiesCache,
+  type RepositoryFeatureRule,
+} from './provider/repository-features.js';
+
+export {
+  hostRequiresNumericIssueNumber,
+  normalizeIssueNumber,
+  numericIssueNumber,
+  NUMERIC_ISSUE_NUMBER_HOSTS,
+  type IssueNumber,
+} from './provider/selectors.js';
+
+export {
+  buildNextPage,
+  buildNumericPage,
+  clampPageLimit,
+  CURSOR_PREFIX,
+  decodeNextCursor,
+  decodeOffsetCursor,
+  decodePageCursor,
+  decodePaginationCursor,
+  DEFAULT_PAGE_LIMIT,
+  detectNextPage,
+  encodeNextCursor,
+  encodeOffsetCursor,
+  encodePageCursor,
+  HOST_PAGINATION_SPECS,
+  linkHasNext,
+  localOffsetPaginationSpec,
+  MAX_PAGE_LIMIT,
+  numericPaginationSpec,
+  opaqueNextPaginationSpec,
+  resolveNextPageRequest,
+  resolveNumericPageRequest,
+  resolveOffsetPageRequest,
+  sliceLocalPage,
+  totalCountFromHeaders,
+  validateNextUri,
+  type DecodedPaginationCursor,
+  type LocalSlice,
+  type NextCursorData,
+  type NextPageDetection,
+  type NextPageRequest,
+  type NumericPageRequest,
+  type NumericPaginationSpecOptions,
+  type OffsetCursorData,
+  type OffsetPageRequest,
+  type PageCursorData,
+  type PageDetectionInput,
+  type PaginationMode,
+  type PaginationSpec,
+  type PaginationStrategy,
+} from './provider/pagination.js';
 
 export type {
   ActorSelector,

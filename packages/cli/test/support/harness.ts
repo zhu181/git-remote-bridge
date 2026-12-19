@@ -16,6 +16,7 @@ import type {
   Comment,
   HostId,
   Issue,
+  IssueNumber,
   Label,
   MilestoneRef,
   MilestoneSelector,
@@ -225,6 +226,8 @@ export interface FakeProviderOptions {
   log?: CallLog;
   /** The error one call of the host fails with. */
   failure?: { readonly call: string; readonly error: BridgeError };
+  /** The host-native issue number of the issue fixture. */
+  issueNumber?: IssueNumber;
 }
 
 /**
@@ -243,7 +246,8 @@ export function fakeProvider(options: FakeProviderOptions = {}): Provider {
   // back sees its own write — exactly like a real host.
   let currentRepo: Repo = repo;
   let currentPullRequest: PullRequest = pullRequest;
-  let currentIssue: Issue = issue;
+  let currentIssue: Issue =
+    options.issueNumber === undefined ? issue : { ...issue, number: options.issueNumber };
   let currentComment: Comment = comment;
   let currentLabel: Label = label;
 
@@ -351,7 +355,7 @@ export function fakeProvider(options: FakeProviderOptions = {}): Provider {
       },
     },
     pullRequests: {
-      async get(name: string, number: number) {
+      async get(name: string, number: IssueNumber) {
         record(`pullRequests.get:${name}:${number}`);
         return currentPullRequest;
       },
@@ -377,7 +381,7 @@ export function fakeProvider(options: FakeProviderOptions = {}): Provider {
         };
         return currentPullRequest;
       },
-      async update(name: string, number: number, input) {
+      async update(name: string, number: IssueNumber, input) {
         record(`pullRequests.update:${name}:${number}`);
         currentPullRequest = {
           ...currentPullRequest,
@@ -406,7 +410,7 @@ export function fakeProvider(options: FakeProviderOptions = {}): Provider {
         };
         return currentPullRequest;
       },
-      async close(name: string, number: number) {
+      async close(name: string, number: IssueNumber) {
         record(`pullRequests.close:${name}:${number}`);
         currentPullRequest = {
           ...currentPullRequest,
@@ -415,7 +419,7 @@ export function fakeProvider(options: FakeProviderOptions = {}): Provider {
         };
         return currentPullRequest;
       },
-      async reopen(name: string, number: number) {
+      async reopen(name: string, number: IssueNumber) {
         record(`pullRequests.reopen:${name}:${number}`);
         currentPullRequest = { ...currentPullRequest, state: 'open', closedAt: null };
         return currentPullRequest;
@@ -502,22 +506,22 @@ export function fakeProvider(options: FakeProviderOptions = {}): Provider {
         currentIssue = { ...currentIssue, state: 'open', closedAt: null };
         return currentIssue;
       },
-      async lock(name: string, number: number) {
+      async lock(name: string, number: IssueNumber) {
         record(`issues.lock:${name}:${number}`);
         currentIssue = { ...currentIssue, locked: true };
         return currentIssue;
       },
-      async transfer(name: string, number: number) {
+      async transfer(name: string, number: IssueNumber) {
         record(`issues.transfer:${name}:${number}`);
         currentIssue = { ...currentIssue, repo: { ...repoRef, fullName: 'zhu181/other-repo' } };
         return currentIssue;
       },
-      async setLabels(name: string, number: number, labels) {
+      async setLabels(name: string, number: IssueNumber, labels) {
         record(`issues.setLabels:${name}:${number}`);
         currentIssue = { ...currentIssue, labels: asLabels(labels) };
         return currentIssue;
       },
-      async setAssignees(name: string, number: number, assignees) {
+      async setAssignees(name: string, number: IssueNumber, assignees) {
         record(`issues.setAssignees:${name}:${number}`);
         currentIssue = {
           ...currentIssue,
@@ -525,7 +529,7 @@ export function fakeProvider(options: FakeProviderOptions = {}): Provider {
         };
         return currentIssue;
       },
-      async setMilestone(name: string, number: number, milestone) {
+      async setMilestone(name: string, number: IssueNumber, milestone) {
         record(`issues.setMilestone:${name}:${number}`);
         currentIssue = { ...currentIssue, milestone: asMilestone(milestone) };
         return currentIssue;

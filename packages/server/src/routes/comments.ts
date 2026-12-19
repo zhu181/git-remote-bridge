@@ -11,8 +11,8 @@ import {
   commentIdParam,
   cursorOf,
   enumOf,
+  issueNumberParam,
   limitOf,
-  numberParam,
   requireParam,
   stringMember,
 } from './params.js';
@@ -33,8 +33,20 @@ function parentOf(ctx: RequestContext): ItemRef {
     throw serverErrors.invalidJsonBody();
   }
   const raw = requireParam(ctx.query, 'number');
-  if (!/^\d+$/.test(raw)) throw serverErrors.invalidJsonBody();
-  return { kind, number: Number(raw) };
+  if (kind === 'pull_request') {
+    const number = Number(raw);
+    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(number) || number < 1) {
+      throw serverErrors.invalidJsonBody();
+    }
+    return { kind, number };
+  }
+  if (/^\d+$/.test(raw)) {
+    const number = Number(raw);
+    if (!Number.isSafeInteger(number) || number < 1) throw serverErrors.invalidJsonBody();
+    return { kind, number };
+  }
+  if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(raw)) throw serverErrors.invalidJsonBody();
+  return { kind, number: raw };
 }
 
 /**
@@ -82,10 +94,20 @@ export const createCommentRoute: RouteDefinition = {
     const kind = stringMember(body, 'kind');
     if (kind !== 'issue' && kind !== 'pull_request') throw serverErrors.invalidJsonBody();
     const rawNumber = body['number'];
-    if (typeof rawNumber !== 'number' || !Number.isInteger(rawNumber) || rawNumber < 1) {
+    let parentNumber: number | string;
+    if (typeof rawNumber === 'number') {
+      if (!Number.isSafeInteger(rawNumber) || rawNumber < 1) throw serverErrors.invalidJsonBody();
+      parentNumber = rawNumber;
+    } else if (
+      kind === 'issue' &&
+      typeof rawNumber === 'string' &&
+      /^[A-Za-z][A-Za-z0-9_-]*$/.test(rawNumber)
+    ) {
+      parentNumber = rawNumber;
+    } else {
       throw serverErrors.invalidJsonBody();
     }
-    const parent: ItemRef = { kind, number: rawNumber };
+    const parent: ItemRef = { kind, number: parentNumber };
     const input: CreateCommentInput = {
       body: stringMember(body, 'body', { required: true }) as string,
     };
@@ -152,7 +174,7 @@ export const listIssueCommentsRoute: RouteDefinition = {
   path: '/v1/repos/{owner}/{repo}/issues/{number}/comments',
   operation: 'comments.list',
   handler: async (ctx): Promise<RouteResult> => {
-    const parent: ItemRef = { kind: 'issue', number: numberParam(ctx.params) };
+    const parent: ItemRef = { kind: 'issue', number: issueNumberParam(ctx.params) };
     const options = listOptionsOf(ctx);
     const provider = providerOf(ctx);
     const page =
