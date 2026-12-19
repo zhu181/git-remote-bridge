@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "gitee",
+  "resource": "comment",
+  "scenario": "comment.create.ok",
+  "recordedAt": "2026-11-20T09:41:00Z",
+  "recordedBy": "docs/research/parity-gitee.md",
+  "source": {
+    "apiBaseUrl": "https://gitee.example.invalid/api/v5",
+    "account": "octo-org",
+    "product": "Gitee",
+    "productVersion": "OpenAPI v5"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitee.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "POST",
+      "path": "/repos/octo-org/demo-project/issues/42/comments",
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-gitee-comment-create-1"
+      },
+      "body": "{\"id\":9003,\"body\":\"Recorded comment creation\",\"user\":{\"id\":43001,\"login\":\"octo-user\",\"name\":\"Octo User\",\"avatar_url\":\"https://gitee.example.invalid/avatars/octo-user.png\",\"url\":\"https://gitee.example.invalid/octo-user\",\"html_url\":\"https://gitee.example.invalid/octo-user\",\"type\":\"User\"},\"source\":\"issue\",\"target\":{\"issue\":{\"id\":42042,\"number\":\"42\",\"title\":\"Fixture issue\",\"html_url\":\"https://gitee.example.invalid/octo-org/demo-project/issues/42\"}},\"created_at\":\"2026-11-03T09:00:00+08:00\",\"updated_at\":\"2026-11-03T09:00:00+08:00\"}",
+      "bodySha256": "e79bb398b64cfdbfd323c1201d73e5b0f2879431c2e1366186b1b5ca8c752268"
+    }
+  ]
+}

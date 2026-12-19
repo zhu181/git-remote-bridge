@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "host": "cnb",
+  "resource": "comment",
+  "scenario": "comment.create.ok",
+  "recordedAt": "2026-12-18T12:00:00Z",
+  "recordedBy": "fixture-transcription@0.1.0",
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "https://api.cnb.cool/swagger.json",
+      "git show research/cnb:docs/research/parity-cnb.md"
+    ]
+  },
+  "source": {
+    "apiBaseUrl": "https://api.cnb.cool",
+    "account": "octo-org",
+    "product": "CNB",
+    "productVersion": "1.0"
+  },
+  "substitutions": {},
+  "sanitized": [
+    "headers.authorization"
+  ],
+  "exchanges": [
+    {
+      "method": "POST",
+      "path": "/octo-org/demo-project/-/issues/42/comments",
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "{\"id\":\"7003\",\"body\":\"Created comment\",\"author\":{\"id\":\"user-1\",\"username\":\"octo-user\",\"nickname\":\"Octo User\",\"name\":\"Octo User\",\"type\":\"user\",\"avatar\":\"https://cnb.example.invalid/avatars/octo-user.png\"},\"created_at\":\"2026-11-02T08:00:00Z\",\"updated_at\":\"2026-11-02T08:00:00Z\"}",
+      "bodySha256": "0dfbd840ee10144aa999a13ef2c493f3eba90a427fce1d3dfc4478c091146182"
+    },
+    {
+      "method": "GET",
+      "path": "/users/octo-user",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "{\"id\":\"user-1\",\"username\":\"octo-user\",\"nickname\":\"Octo User\",\"name\":\"Octo User\",\"type\":\"user\",\"avatar\":\"https://cnb.example.invalid/avatars/octo-user.png\",\"web_url\":\"https://cnb.example.invalid/octo-user\"}",
+      "bodySha256": "2d9e4d2d0e343fe81aad125769642b9fd690ee72f2741452a37ba03a02ff9e89"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "gitee",
+  "resource": "label",
+  "scenario": "label.create.ok",
+  "recordedAt": "2026-11-20T09:41:00Z",
+  "recordedBy": "docs/research/parity-gitee.md",
+  "source": {
+    "apiBaseUrl": "https://gitee.example.invalid/api/v5",
+    "account": "octo-org",
+    "product": "Gitee",
+    "productVersion": "OpenAPI v5"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitee.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "POST",
+      "path": "/repos/octo-org/demo-project/labels",
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-gitee-label-create-1"
+      },
+      "body": "{\"id\":7003,\"name\":\"fixture-label\",\"color\":\"FF0000\"}",
+      "bodySha256": "79bf8410f0e2f7da0c8f943ce2ddd6e6047f9fddd3bf142dea7ec0d3ffb667de"
+    }
+  ]
+}

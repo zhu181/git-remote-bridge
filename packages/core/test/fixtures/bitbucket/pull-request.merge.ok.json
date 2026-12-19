@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "host": "bitbucket",
+  "resource": "pull-request",
+  "scenario": "pull-request.merge.ok",
+  "recordedAt": "2026-12-19T12:00:00Z",
+  "recordedBy": "docs/research/parity-bitbucket-cloud.md",
+  "source": {
+    "apiBaseUrl": "https://api.bitbucket.example.invalid/2.0",
+    "account": "octo-org",
+    "product": "Bitbucket Cloud",
+    "productVersion": "REST API 2.0 (swagger 2.0, x-revision 544fc980c261)"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-bitbucket-cloud.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "header.authorization",
+    "query.credential",
+    "body.email"
+  ],
+  "exchanges": [
+    {
+      "method": "POST",
+      "path": "/repositories/octo-org/demo-project/pullrequests/41/merge",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-bitbucket-pr-merge"
+      },
+      "body": "{\"type\":\"pullrequest\",\"id\":41,\"title\":\"Fixture pull request\",\"description\":\"Fixture PR body\",\"rendered\":{\"description\":{\"raw\":\"Fixture PR body\",\"markup\":\"markdown\",\"html\":\"<p>Fixture PR body</p>\"}},\"state\":\"MERGED\",\"draft\":false,\"comment_count\":2,\"author\":{\"type\":\"user\",\"uuid\":\"{a9c8e7d6-1111-2222-3333-444455556666}\",\"account_id\":\"557058:a9c8e7d6\",\"nickname\":\"octo-org\",\"display_name\":\"Octo Org\",\"links\":{\"html\":{\"href\":\"https://bitbucket.example.invalid/{a9c8e7d6-1111-2222-3333-444455556666}/\"},\"avatar\":{\"href\":\"https://bitbucket.example.invalid/account/octo-org/avatar/32/\"}}},\"reviewers\":[{\"type\":\"user\",\"uuid\":\"{b2f9e1a0-3333-4444-5555-666677778888}\",\"account_id\":\"557058:b2f9e1a0\",\"nickname\":\"octo-reviewer\",\"display_name\":\"{{PERSON_zd8nmbgb}}\",\"links\":{\"html\":{\"href\":\"https://bitbucket.example.invalid/{b2f9e1a0-3333-4444-5555-666677778888}/\"},\"avatar\":{\"href\":\"https://bitbucket.example.invalid/account/octo-reviewer/avatar/32/\"}}}],\"source\":{\"branch\":{\"name\":\"feature\"},\"commit\":{\"type\":\"commit\",\"hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},\"repository\":{\"uuid\":\"{1d3f0b2a-0f5c-4e6d-9a51-2c7e8b9a1234}\",\"full_name\":\"octo-org/demo-project\",\"links\":{\"html\":{\"href\":\"https://bitbucket.example.invalid/octo-org/demo-project\"}}}},\"destination\":{\"branch\":{\"name\":\"main\"},\"commit\":{\"type\":\"commit\",\"hash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"repository\":{\"uuid\":\"{1d3f0b2a-0f5c-4e6d-9a51-2c7e8b9a1234}\",\"full_name\":\"octo-org/demo-project\",\"links\":{\"html\":{\"href\":\"https://bitbucket.example.invalid/octo-org/demo-project\"}}}},\"created_on\":\"2026-11-17T18:00:00+00:00\",\"updated_on\":\"2026-11-18T16:12:00+00:00\",\"links\":{\"html\":{\"href\":\"https://bitbucket.example.invalid/octo-org/demo-project/pull-requests/41\"},\"self\":{\"href\":\"https://api.bitbucket.example.invalid/2.0/repositories/octo-org/demo-project/pullrequests/41\"}},\"closed_on\":\"2026-11-19T10:00:00+00:00\",\"merge_commit\":{\"type\":\"commit\",\"hash\":\"cccccccccccccccccccccccccccccccccccccccc\"}}",
+      "bodySha256": "99acc4b6d2c99f7c26ac0d9ca3b59f19c6310177f20719b149275311082d4956"
+    },
+    {
+      "method": "GET",
+      "path": "/repositories/octo-org/demo-project/pullrequests/41",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-bitbucket-pr-merged"
+      },
+      "body": "{\"type\":\"pullrequest\",\"id\":41,\"title\":\"Fixture pull request\",\"description\":\"Fixture PR body\",\"rendered\":{\"description\":{\"raw\":\"Fixture PR body\",\"markup\":\"markdown\",\"html\":\"<p>Fixture PR body</p>\"}},\"state\":\"MERGED\",\"draft\":false,\"comment_count\":2,\"author\":{\"type\":\"user\",\"uuid\":\"{a9c8e7d6-1111-2222-3333-444455556666}\",\"account_id\":\"557058:a9c8e7d6\",\"nickname\":\"octo-org\",\"display_name\":\"Octo Org\",\"links\":{\"html\":{\"href\":\"https://bitbucket.example.invalid/{a9c8e7d6-1111-2222-3333-444455556666}/\"},\"avatar\":{\"href\":\"https://bitbucket.example.invalid/account/octo-org/avatar/32/\"}}},\"reviewers\":[{\"type\":\"user\",\"uuid\":\"{b2f9e1a0-3333-4444-5555-666677778888}\",\"account_id\":\"557058:b2f9e1a0\",\"nickname\":\"octo-reviewer\",\"display_name\":\"{{PERSON_zd8nmbgb}}\",\"links\":{\"html\":{\"href\":\"https://bitbucket.example.invalid/{b2f9e1a0-3333-4444-5555-666677778888}/\"},\"avatar\":{\"href\":\"https://bitbucket.example.invalid/account/octo-reviewer/avatar/32/\"}}}],\"source\":{\"branch\":{\"name\":\"feature\"},\"commit\":{\"type\":\"commit\",\"hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},\"repository\":{\"uuid\":\"{1d3f0b2a-0f5c-4e6d-9a51-2c7e8b9a1234}\",\"full_name\":\"octo-org/demo-project\",\"links\":{\"html\":{\"href\":\"https://bitbucket.example.invalid/octo-org/demo-project\"}}}},\"destination\":{\"branch\":{\"name\":\"main\"},\"commit\":{\"type\":\"commit\",\"hash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"repository\":{\"uuid\":\"{1d3f0b2a-0f5c-4e6d-9a51-2c7e8b9a1234}\",\"full_name\":\"octo-org/demo-project\",\"links\":{\"html\":{\"href\":\"https://bitbucket.example.invalid/octo-org/demo-project\"}}}},\"created_on\":\"2026-11-17T18:00:00+00:00\",\"updated_on\":\"2026-11-18T16:12:00+00:00\",\"links\":{\"html\":{\"href\":\"https://bitbucket.example.invalid/octo-org/demo-project/pull-requests/41\"},\"self\":{\"href\":\"https://api.bitbucket.example.invalid/2.0/repositories/octo-org/demo-project/pullrequests/41\"}},\"closed_on\":\"2026-11-19T10:00:00+00:00\",\"merge_commit\":{\"type\":\"commit\",\"hash\":\"cccccccccccccccccccccccccccccccccccccccc\"}}",
+      "bodySha256": "99acc4b6d2c99f7c26ac0d9ca3b59f19c6310177f20719b149275311082d4956"
+    }
+  ]
+}

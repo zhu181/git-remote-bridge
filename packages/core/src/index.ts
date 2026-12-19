@@ -4,6 +4,34 @@
  * Slices are merged in dependency order: model (S1), errors (S2), config (S3),
  * transport (S4), provider (S5), adapters (S6/S7).
  */
+import {
+  BITBUCKET_RAW_SOURCE,
+  BitbucketAdapter,
+  bitbucketAdapterFactory,
+} from './adapters/bitbucket/index.js';
+import { CnbAdapter, cnbAdapterFactory } from './adapters/cnb/index.js';
+import {
+  GITCODE_RAW_SOURCE,
+  GitCodeAdapter,
+  gitcodeAdapterFactory,
+} from './adapters/gitcode/index.js';
+import {
+  FORGEJO_RAW_SOURCE,
+  GITEA_RAW_SOURCE,
+  GiteaAdapter,
+  forgejoAdapterFactory,
+  giteaAdapterFactory,
+} from './adapters/gitea/index.js';
+import { GITEE_RAW_SOURCE, GiteeAdapter, giteeAdapterFactory } from './adapters/gitee/index.js';
+import { registerAdapter } from './provider/registry.js';
+
+registerAdapter('gitea', giteaAdapterFactory);
+registerAdapter('forgejo', forgejoAdapterFactory);
+registerAdapter('bitbucket', bitbucketAdapterFactory);
+registerAdapter('gitee', giteeAdapterFactory);
+registerAdapter('gitcode', gitcodeAdapterFactory);
+registerAdapter('cnb', cnbAdapterFactory);
+
 export type {
   Actor,
   Comment,
@@ -201,6 +229,26 @@ export {
 export * from './mapping/github/index.js';
 
 export { GitLabAdapter, gitlabAdapterFactory } from './adapters/gitlab/index.js';
+
+export {
+  BITBUCKET_RAW_SOURCE,
+  BitbucketAdapter,
+  bitbucketAdapterFactory,
+  CnbAdapter,
+  cnbAdapterFactory,
+  FORGEJO_RAW_SOURCE,
+  GITCODE_RAW_SOURCE,
+  GITEA_RAW_SOURCE,
+  GITEE_RAW_SOURCE,
+  GitCodeAdapter,
+  GiteaAdapter,
+  GiteeAdapter,
+  forgejoAdapterFactory,
+  gitcodeAdapterFactory,
+  giteaAdapterFactory,
+  giteeAdapterFactory,
+};
+export type { CnbRequest } from './adapters/cnb/index.js';
 
 // `RateLimitState` and `TransportErrorKind` are declared in the error taxonomy and re-exported by
 // the transport; the explicit export wins over the two star exports.

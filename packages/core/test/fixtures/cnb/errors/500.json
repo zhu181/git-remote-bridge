@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "host": "cnb",
+  "resource": "error",
+  "scenario": "errors.500",
+  "recordedAt": "2026-12-18T12:00:00Z",
+  "recordedBy": "fixture-transcription@0.1.0",
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "https://api.cnb.cool/swagger.json",
+      "git show research/cnb:docs/research/parity-cnb.md"
+    ]
+  },
+  "source": {
+    "apiBaseUrl": "https://api.cnb.cool",
+    "account": "octo-org",
+    "product": "CNB",
+    "productVersion": "1.0"
+  },
+  "substitutions": {},
+  "sanitized": [
+    "headers.authorization"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/octo-org/demo-project*",
+      "status": 500,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "{\"errcode\":500,\"errmsg\":\"internal server error\"}",
+      "bodySha256": "87ccbaca1941e7567304566c1ce31544fb42b8e9abe972ff920b8af6dea7d4e2"
+    }
+  ]
+}

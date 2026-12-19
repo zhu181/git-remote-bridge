@@ -470,6 +470,7 @@ const GITEA_CELLS = {
   'repos.readme': 'U',
   'repos.internalVisibility': 'Pd',
   'pullRequests.draft': 'Pd',
+  'pullRequests.mergeQueue': 'U',
   'issues.transfer': 'U',
   'issues.closeReason': 'Pd',
   'issues.dueDate': 'Pd',
@@ -495,6 +496,9 @@ const GITEA_DETAILS = {
   },
   'pullRequests.draft': {
     note: 'draft is derived from the response; writes emulate WIP: title prefixes (custom prefixes unverified)',
+  },
+  'pullRequests.mergeQueue': {
+    note: 'Gitea has no canonical merge queue operation',
   },
   'issues.transfer': { note: 'canonical issue transfer is not supported on Gitea' },
   'issues.closeReason': {
@@ -546,6 +550,9 @@ const FORGEJO_DETAILS = {
   },
   'pullRequests.draft': {
     note: 'draft is derived from the response; writes emulate [WIP] title prefixes (custom prefixes unverified)',
+  },
+  'pullRequests.mergeQueue': {
+    note: 'Forgejo has no canonical merge queue operation',
   },
   'issues.closeReason': {
     note: 'the reason is dropped with a warning; Issue.stateReason is undefined',
@@ -720,6 +727,8 @@ const GITEE_CELLS = {
   'repos.internalVisibility': 'Pd',
   'pullRequests.update': 'Pd',
   'pullRequests.requestReviewers': 'Pd',
+  'pullRequests.setTargetBranch': 'U',
+  'pullRequests.mergeQueue': 'U',
   'issues.update': 'Pd',
   'issues.lock': 'U',
   'issues.transfer': 'U',
@@ -767,6 +776,13 @@ const GITEE_DETAILS = {
   'pullRequests.requestReviewers': {
     note: 'uses the host /pulls/{n}/assignees endpoint; create-time reviewers may be ignored and replace is admin-only',
     fields: ['PullRequest.reviewers'],
+  },
+  'pullRequests.setTargetBranch': {
+    note: 'Gitee has no base field on PATCH; changing the target branch is not supported',
+    fields: ['PullRequest.targetBranch'],
+  },
+  'pullRequests.mergeQueue': {
+    note: 'Gitee has no canonical merge queue operation',
   },
   'pullRequests.create': {
     note: 'host assignees are reviewers/testers; canonical PullRequest.assignees is unrepresentable and stays empty',

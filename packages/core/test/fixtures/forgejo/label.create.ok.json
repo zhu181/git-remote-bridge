@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "forgejo",
+  "resource": "label",
+  "scenario": "label.create.ok",
+  "recordedAt": "2026-11-21T10:40:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://codeberg.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Forgejo",
+    "productVersion": "9.0.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "POST",
+      "path": "/repos/octo-org/demo-project/labels",
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-forgejo-label-create"
+      },
+      "body": "{\"id\":103,\"name\":\"good first issue\",\"color\":\"#7057FF\",\"description\":\"Good for newcomers\",\"exclusive\":false,\"is_archived\":false,\"url\":\"https://codeberg.example.invalid/api/v1/repos/octo-org/demo-project/labels/103\"}",
+      "bodySha256": "0549d5a28c5603ab2e4a8c6530b48ef3e078be66fc2acabc3bb4a9dbc61a3a80"
+    }
+  ]
+}

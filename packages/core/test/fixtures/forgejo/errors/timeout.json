@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "forgejo",
+  "resource": "error",
+  "scenario": "errors.timeout",
+  "recordedAt": "2026-11-21T10:40:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://codeberg.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Forgejo",
+    "productVersion": "9.0.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 0,
+      "body": "",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "error": {
+        "code": "ETIMEDOUT",
+        "message": "the request timed out"
+      }
+    }
+  ]
+}

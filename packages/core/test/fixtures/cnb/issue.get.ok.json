@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "host": "cnb",
+  "resource": "issue",
+  "scenario": "issue.get.ok",
+  "recordedAt": "2026-12-18T12:00:00Z",
+  "recordedBy": "fixture-transcription@0.1.0",
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "https://api.cnb.cool/swagger.json",
+      "git show research/cnb:docs/research/parity-cnb.md"
+    ]
+  },
+  "source": {
+    "apiBaseUrl": "https://api.cnb.cool",
+    "account": "octo-org",
+    "product": "CNB",
+    "productVersion": "1.0"
+  },
+  "substitutions": {},
+  "sanitized": [
+    "headers.authorization"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/octo-org/demo-project/-/issues/42",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "{\"number\":\"42\",\"title\":\"Fixture issue created\",\"body\":\"Fixture issue 42.\",\"state\":\"open\",\"author\":{\"id\":\"user-1\",\"username\":\"octo-user\",\"nickname\":\"Octo User\",\"name\":\"Octo User\",\"type\":\"user\",\"avatar\":\"https://cnb.example.invalid/avatars/octo-user.png\"},\"assignees\":[{\"id\":\"user-1\",\"username\":\"octo-user\",\"nickname\":\"Octo User\",\"name\":\"Octo User\",\"type\":\"user\",\"avatar\":\"https://cnb.example.invalid/avatars/octo-user.png\"}],\"labels\":[{\"id\":\"label-1\",\"name\":\"fixture\",\"color\":\"c5def5\",\"description\":\"Fixture label\"}],\"created_at\":\"2026-11-01T12:00:00Z\",\"updated_at\":\"2026-11-15T12:00:00Z\",\"closed_at\":null,\"comment_count\":2,\"invisible\":false,\"ended_at\":\"2026-11-20T00:00:00Z\",\"priority\":0}",
+      "bodySha256": "2bcd3923439ae0ddb6518bf4ab20571d2d5d79c120f94e2eefa56949877ecc01"
+    },
+    {
+      "method": "GET",
+      "path": "/users/octo-user",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "{\"id\":\"user-1\",\"username\":\"octo-user\",\"nickname\":\"Octo User\",\"name\":\"Octo User\",\"type\":\"user\",\"avatar\":\"https://cnb.example.invalid/avatars/octo-user.png\",\"web_url\":\"https://cnb.example.invalid/octo-user\"}",
+      "bodySha256": "2d9e4d2d0e343fe81aad125769642b9fd690ee72f2741452a37ba03a02ff9e89"
+    }
+  ]
+}

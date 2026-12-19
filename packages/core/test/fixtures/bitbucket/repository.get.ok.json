@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "host": "bitbucket",
+  "resource": "repository",
+  "scenario": "repository.get.ok",
+  "recordedAt": "2026-12-19T12:00:00Z",
+  "recordedBy": "docs/research/parity-bitbucket-cloud.md",
+  "source": {
+    "apiBaseUrl": "https://api.bitbucket.example.invalid/2.0",
+    "account": "octo-org",
+    "product": "Bitbucket Cloud",
+    "productVersion": "REST API 2.0 (swagger 2.0, x-revision 544fc980c261)"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-bitbucket-cloud.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "header.authorization",
+    "query.credential",
+    "body.email"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repositories/octo-org/demo-project",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-bitbucket-repo-ok"
+      },
+      "body": "{\"type\":\"repository\",\"uuid\":\"{1d3f0b2a-0f5c-4e6d-9a51-2c7e8b9a1234}\",\"full_name\":\"octo-org/demo-project\",\"name\":\"demo-project\",\"slug\":\"demo-project\",\"scm\":\"git\",\"description\":\"Fixture repository\",\"is_private\":false,\"language\":\"typescript\",\"mainbranch\":{\"name\":\"main\",\"merge_strategies\":[\"merge_commit\",\"squash\",\"fast_forward\",\"rebase_fast_forward\"],\"default_merge_strategy\":\"merge_commit\"},\"has_issues\":true,\"has_wiki\":true,\"created_on\":\"2024-03-01T18:00:00+00:00\",\"updated_on\":\"2026-11-18T16:12:00+00:00\",\"owner\":{\"type\":\"user\",\"uuid\":\"{a9c8e7d6-1111-2222-3333-444455556666}\",\"account_id\":\"557058:a9c8e7d6\",\"nickname\":\"octo-org\",\"display_name\":\"Octo Org\",\"links\":{\"html\":{\"href\":\"https://bitbucket.example.invalid/{a9c8e7d6-1111-2222-3333-444455556666}/\"},\"avatar\":{\"href\":\"https://bitbucket.example.invalid/account/octo-org/avatar/32/\"}}},\"links\":{\"html\":{\"href\":\"https://bitbucket.example.invalid/octo-org/demo-project\"},\"self\":{\"href\":\"https://api.bitbucket.example.invalid/2.0/repositories/octo-org/demo-project\"},\"clone\":[{\"name\":\"https\",\"href\":\"https://bitbucket.example.invalid/octo-org/demo-project.git\"},{\"name\":\"ssh\",\"href\":\"git@bitbucket.example.invalid:octo-org/demo-project.git\"}]}}",
+      "bodySha256": "5261788e343af00e365342d5ac82ccbea4d6821202a376525f0b9d48db47f15f"
+    }
+  ]
+}

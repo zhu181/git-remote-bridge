@@ -279,22 +279,27 @@ test('ItemRef names the canonical resource kinds', () => {
   assert.equal(ref.number, 1);
 });
 
-test('providerFor reports every host whose adapter is not registered yet', () => {
-  const unregistered = ['gitea', 'forgejo', 'bitbucket', 'gitee', 'gitcode', 'cnb'] as const;
-  for (const host of unregistered) {
-    assert.equal(ADAPTERS[host], undefined, `${host} must not have a stub adapter`);
-    assert.throws(
-      () =>
-        providerFor({
-          name: `${host}-main`,
-          host,
-          credential: { host, token: 'token', kind: 'pat' },
-          apiBaseUrl: `https://api.${host}.example`,
-          apiVersion: '',
-        }),
-      new RegExp(
-        `the ${host} adapter is not registered yet; register it with registerAdapter\\(\\)`,
-      ),
-    );
+test('loading the core package registers an adapter for all eight hosts', () => {
+  const hosts = [
+    'github',
+    'gitlab',
+    'gitea',
+    'forgejo',
+    'bitbucket',
+    'gitee',
+    'gitcode',
+    'cnb',
+  ] as const;
+  for (const host of hosts) {
+    assert.equal(ADAPTERS[host]?.host, host, `${host} must have a registered adapter`);
+    const provider = providerFor({
+      name: `${host}-main`,
+      host,
+      credential: { host, token: 'token', kind: 'pat' },
+      apiBaseUrl: `https://api.${host}.example`,
+      apiVersion: '',
+    });
+    assert.equal(provider.host, host);
+    assert.equal(provider.capabilities().host, host);
   }
 });

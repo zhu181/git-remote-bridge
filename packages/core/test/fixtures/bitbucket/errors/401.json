@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "host": "bitbucket",
+  "resource": "error",
+  "scenario": "errors.401",
+  "recordedAt": "2026-12-19T12:00:00Z",
+  "recordedBy": "docs/research/parity-bitbucket-cloud.md",
+  "source": {
+    "apiBaseUrl": "https://api.bitbucket.example.invalid/2.0",
+    "account": "octo-org",
+    "product": "Bitbucket Cloud",
+    "productVersion": "REST API 2.0 (swagger 2.0, x-revision 544fc980c261)"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-bitbucket-cloud.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "header.authorization",
+    "query.credential",
+    "body.email"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repositories/octo-org/demo-project",
+      "status": 401,
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "x-request-id": "req-bitbucket-err-401"
+      },
+      "body": "<html><head><title>401 Unauthorized</title></head><body>Authentication required</body></html>",
+      "bodySha256": "13899d33ed334099f4dad47e2933b311df438963bbf8438f68f25d47a833ebed"
+    }
+  ]
+}

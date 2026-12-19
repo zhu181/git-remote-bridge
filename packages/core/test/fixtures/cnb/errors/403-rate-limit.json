@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "host": "cnb",
+  "resource": "error",
+  "scenario": "errors.403-rate-limit",
+  "recordedAt": "2026-12-18T12:00:00Z",
+  "recordedBy": "fixture-transcription@0.1.0",
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "https://api.cnb.cool/swagger.json",
+      "git show research/cnb:docs/research/parity-cnb.md"
+    ]
+  },
+  "source": {
+    "apiBaseUrl": "https://api.cnb.cool",
+    "account": "octo-org",
+    "product": "CNB",
+    "productVersion": "1.0"
+  },
+  "substitutions": {},
+  "sanitized": [
+    "headers.authorization"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/octo-org/demo-project*",
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request",
+        "retry-after": "60"
+      },
+      "body": "{\"errcode\":9,\"errmsg\":\"Too many requests\"}",
+      "bodySha256": "fdb62ca69539c38b9ccedea6d646b6deee80b209b3c452ba11d06149f515ce2f"
+    }
+  ]
+}

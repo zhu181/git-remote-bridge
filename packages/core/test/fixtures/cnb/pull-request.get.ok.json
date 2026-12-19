@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "host": "cnb",
+  "resource": "pull-request",
+  "scenario": "pull-request.get.ok",
+  "recordedAt": "2026-12-18T12:00:00Z",
+  "recordedBy": "fixture-transcription@0.1.0",
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "https://api.cnb.cool/swagger.json",
+      "git show research/cnb:docs/research/parity-cnb.md"
+    ]
+  },
+  "source": {
+    "apiBaseUrl": "https://api.cnb.cool",
+    "account": "octo-org",
+    "product": "CNB",
+    "productVersion": "1.0"
+  },
+  "substitutions": {},
+  "sanitized": [
+    "headers.authorization"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/octo-org/demo-project/-/pulls/41",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "{\"number\":\"41\",\"title\":\"Add retry policy\",\"body\":\"Fixture pull request 41.\",\"state\":\"open\",\"is_wip\":false,\"is_merged\":false,\"author\":{\"id\":\"user-1\",\"username\":\"octo-user\",\"nickname\":\"Octo User\",\"name\":\"Octo User\",\"type\":\"user\",\"avatar\":\"https://cnb.example.invalid/avatars/octo-user.png\"},\"head\":{\"ref\":\"refs/heads/feature/fixture-41\",\"sha\":\"4141414141414141414141414141414141414141\"},\"base\":{\"ref\":\"refs/heads/main\",\"sha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},\"labels\":[{\"id\":\"label-1\",\"name\":\"fixture\",\"color\":\"c5def5\",\"description\":\"Fixture label\"}],\"created_at\":\"2026-11-10T09:00:00Z\",\"updated_at\":\"2026-11-11T09:00:00Z\",\"closed_at\":null,\"reviewers\":[{\"review_state\":\"pending\",\"user\":{\"id\":\"user-1\",\"username\":\"octo-user\",\"nickname\":\"Octo User\",\"name\":\"Octo User\",\"type\":\"user\",\"avatar\":\"https://cnb.example.invalid/avatars/octo-user.png\"}}],\"assignees\":[{\"id\":\"user-1\",\"username\":\"octo-user\",\"nickname\":\"Octo User\",\"name\":\"Octo User\",\"type\":\"user\",\"avatar\":\"https://cnb.example.invalid/avatars/octo-user.png\"}]}",
+      "bodySha256": "beff150d9f9303c697d127a87a65fce538b3632244d884302c299c128d7c35ac"
+    },
+    {
+      "method": "GET",
+      "path": "/octo-org/demo-project/-/pull-in-batch",
+      "query": {
+        "n": "41"
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "[{\"number\":\"41\",\"state\":\"open\",\"created_at\":\"2026-11-10T09:00:00Z\",\"updated_at\":\"2026-11-11T09:00:00Z\",\"comment_count\":2,\"assignees\":[{\"id\":\"user-1\",\"username\":\"octo-user\",\"nickname\":\"Octo User\",\"name\":\"Octo User\",\"type\":\"user\",\"avatar\":\"https://cnb.example.invalid/avatars/octo-user.png\"}]}]",
+      "bodySha256": "1bab9bc508054e6d062c9119be6b3caf8ff672e665e81cf1ce90738843a611de"
+    },
+    {
+      "method": "GET",
+      "path": "/users/octo-user",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "{\"id\":\"user-1\",\"username\":\"octo-user\",\"nickname\":\"Octo User\",\"name\":\"Octo User\",\"type\":\"user\",\"avatar\":\"https://cnb.example.invalid/avatars/octo-user.png\",\"web_url\":\"https://cnb.example.invalid/octo-user\"}",
+      "bodySha256": "2d9e4d2d0e343fe81aad125769642b9fd690ee72f2741452a37ba03a02ff9e89"
+    }
+  ]
+}

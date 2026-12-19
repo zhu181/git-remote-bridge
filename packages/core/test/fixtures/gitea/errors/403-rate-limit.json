@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "gitea",
+  "resource": "error",
+  "scenario": "errors.403-rate-limit",
+  "recordedAt": "2026-11-21T10:15:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://gitea.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Gitea",
+    "productVersion": "1.22.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project*",
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-gitea-err-403-rate-limit"
+      },
+      "body": "{\"message\":\"Too many requests. Please try again later.\",\"url\":\"https://gitea.example.invalid/api/swagger\"}",
+      "bodySha256": "4337e731dec79b18deb783174274225b108ed1c73ffb5d563f6da567e766e3ec"
+    }
+  ]
+}

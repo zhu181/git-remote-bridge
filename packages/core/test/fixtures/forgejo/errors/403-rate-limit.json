@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "forgejo",
+  "resource": "error",
+  "scenario": "errors.403-rate-limit",
+  "recordedAt": "2026-11-21T10:40:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://codeberg.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Forgejo",
+    "productVersion": "9.0.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project*",
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-forgejo-err-403-rate-limit"
+      },
+      "body": "{\"message\":\"Too many requests. Please try again later.\",\"url\":\"https://codeberg.example.invalid/api/swagger\"}",
+      "bodySha256": "3d57f9f2b7603c9bdc8b5d6cc94d1fb83f43f09700812c99c05d6d879b2b5176"
+    }
+  ]
+}

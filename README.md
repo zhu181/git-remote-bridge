@@ -1,18 +1,20 @@
 # git-remote-bridge
 
 A bridge between git hosting services: one local client — SDK, CLI, or HTTP API — manages
-repositories, pull requests, and issues across **GitHub** and **GitLab** through a single
-normalized interface.
+repositories, pull requests, and issues across **GitHub**, **GitLab**, **Gitea**, **Forgejo**,
+**Bitbucket Cloud**, **Gitee**, **GitCode** and **CNB** through a single normalized interface.
 
-> **Status: v1 implemented.** The canonical model, both adapters, the SDK, the `grb` CLI and the
-> `/v1` HTTP server are in place, with a recorded fixture corpus and a CI pipeline behind them.
-> The specification they were built against is [docs/spec/v1.md](docs/spec/v1.md); the decisions
-> taken while building it are amendments 14–48 in §2.1 of that file.
+> **Status: v2 host expansion implemented.** The canonical model, all eight adapters, the SDK, the
+> `grb` CLI and the `/v1` HTTP server are in place, with a fixture corpus and a CI pipeline behind
+> them. The base specification is [docs/spec/v1.md](docs/spec/v1.md); the host-expansion rules,
+> capability matrix and per-host contract are in
+> [docs/spec/host-expansion.md](docs/spec/host-expansion.md).
 
 ## What it is
 
 - **Provider** — one host-neutral surface over repositories, pull requests, and issues.
-- **Adapter** — one host's implementation of that surface (GitHub, GitLab).
+- **Adapter** — one host's implementation of that surface (GitHub, GitLab, Gitea, Forgejo,
+  Bitbucket Cloud, Gitee, GitCode, CNB).
 - **Remote** — a named local binding of a host, its credentials, and an account scope; the unit you
   address resources through.
 - **Canonical model** — host-neutral resource shapes (`Repo`, `PullRequest`, `Issue`, `Comment`,
@@ -20,7 +22,7 @@ normalized interface.
 - **Capability** — a host-asymmetric operation or field (for example `issues.dueDate`, which only
   GitLab supports), reported instead of guessed.
 
-Explicitly **out of scope for v1**: cross-host mirroring or sync, local git transport
+Explicitly **out of scope**: cross-host mirroring or sync, local git transport
 (clone/fetch/push), and webhook ingestion.
 
 ## Requirements
@@ -54,9 +56,12 @@ Everything is driven by one config file, discovered in this order: `--config <pa
 }
 ```
 
-A credential is resolved `tokenEnv` → `$GRB_TOKEN` → host defaults (`GITHUB_TOKEN`/`GH_TOKEN`,
-`GITLAB_TOKEN`/`GL_TOKEN`) → `tokenFile` → inline `token`. A missing credential is an error, never
-an anonymous call.
+Supported `host` values are `github`, `gitlab`, `gitea`, `forgejo`, `bitbucket`, `gitee`,
+`gitcode` and `cnb`; each has host-specific defaults and overridable coordinates. A credential is
+resolved `tokenEnv` → `$GRB_TOKEN` → host defaults (`GITHUB_TOKEN`/`GH_TOKEN`,
+`GITLAB_TOKEN`/`GL_TOKEN`, `GITEA_TOKEN`, `FORGEJO_TOKEN`, `BITBUCKET_TOKEN`, `GITEE_TOKEN`,
+`GITCODE_TOKEN`, `CNB_TOKEN`) → `tokenFile` → inline `token`. A missing credential is an error,
+never an anonymous call.
 
 ## CLI
 
@@ -120,11 +125,12 @@ the release when it drifts from the workspace versions.
 
 | Path | What it holds |
 | --- | --- |
-| `packages/core` | Canonical model, config, transport, provider surface, both adapters |
+| `packages/core` | Canonical model, config, transport, provider surface, all eight adapters |
 | `packages/sdk` | `createBridge` — the in-process surface most callers want |
 | `packages/cli` | The `grb` binary |
 | `packages/server` | The `/v1` HTTP server |
 | `docs/spec/v1.md` | The assembled v1 specification, with the build-time amendments |
+| `docs/spec/host-expansion.md` | The v2 host-expansion specification, capability matrix and per-host contract |
 | `docs/adr/` | Accepted architecture decision records |
 | `GLOSSARY.md` | The domain vocabulary (single source of truth) |
 | `docs/research/` | Source-verified host API parity brief |
@@ -147,12 +153,13 @@ Recording or re-recording a fixture needs credentials and is always manual:
 GRB_GITHUB_TOKEN=… npm run fixtures:record -- --host=github --scenario=repository.get
 ```
 
-A scheduled `live-smoke` workflow replays the corpus against the real hosts when
-`GRB_GITHUB_TOKEN`/`GRB_GITLAB_TOKEN` are configured; it skips cleanly when they are not.
+A scheduled `live-smoke` workflow replays the corpus against the real hosts when the required
+per-host `GRB_<HOST>_TOKEN` and target variables are configured; it skips cleanly when they are not.
 
 ## Documentation
 
 - [docs/spec/v1.md](docs/spec/v1.md) — the specification (read the amendments in §2.1 first)
+- [docs/spec/host-expansion.md](docs/spec/host-expansion.md) — the v2 host-expansion specification
 - [GLOSSARY.md](GLOSSARY.md) — the vocabulary the spec and the code share
 - [docs/adr/](docs/adr/) — why the shape is what it is
 - [docs/agents/](docs/agents/) — how the engineering skills consume this repo's docs

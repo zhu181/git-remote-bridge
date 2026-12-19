@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "host": "cnb",
+  "resource": "pull-request",
+  "scenario": "pull-request.list.page2",
+  "recordedAt": "2026-12-18T12:00:00Z",
+  "recordedBy": "fixture-transcription@0.1.0",
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "https://api.cnb.cool/swagger.json",
+      "git show research/cnb:docs/research/parity-cnb.md"
+    ]
+  },
+  "source": {
+    "apiBaseUrl": "https://api.cnb.cool",
+    "account": "octo-org",
+    "product": "CNB",
+    "productVersion": "1.0"
+  },
+  "substitutions": {},
+  "sanitized": [
+    "headers.authorization"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/octo-org/demo-project/-/pulls",
+      "query": {
+        "page": "2",
+        "page_size": "2",
+        "state": "open"
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "[{\"number\":\"44\",\"title\":\"Document fixtures\",\"body\":\"Fixture pull request 44.\",\"state\":\"open\",\"is_wip\":false,\"is_merged\":false,\"author\":{\"id\":\"user-1\",\"username\":\"octo-user\",\"nickname\":\"Octo User\",\"name\":\"Octo User\",\"type\":\"user\",\"avatar\":\"https://cnb.example.invalid/avatars/octo-user.png\"},\"head\":{\"ref\":\"refs/heads/feature/fixture-44\",\"sha\":\"4444444444444444444444444444444444444444\"},\"base\":{\"ref\":\"refs/heads/main\",\"sha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},\"labels\":[{\"id\":\"label-1\",\"name\":\"fixture\",\"color\":\"c5def5\",\"description\":\"Fixture label\"}],\"created_at\":\"2026-11-10T09:00:00Z\",\"updated_at\":\"2026-11-11T09:00:00Z\",\"closed_at\":null,\"comment_count\":2}]",
+      "bodySha256": "3d401fed0f2e3377ef14b92db8b9e14820e70fedd0a288190cbd26e2bc5aa0e2"
+    }
+  ]
+}

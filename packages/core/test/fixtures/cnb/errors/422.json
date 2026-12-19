@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "host": "cnb",
+  "resource": "error",
+  "scenario": "errors.422",
+  "recordedAt": "2026-12-18T12:00:00Z",
+  "recordedBy": "fixture-transcription@0.1.0",
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "https://api.cnb.cool/swagger.json",
+      "git show research/cnb:docs/research/parity-cnb.md"
+    ]
+  },
+  "source": {
+    "apiBaseUrl": "https://api.cnb.cool",
+    "account": "octo-org",
+    "product": "CNB",
+    "productVersion": "1.0"
+  },
+  "substitutions": {},
+  "sanitized": [
+    "headers.authorization"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/octo-org/demo-project",
+      "status": 422,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "{\"errcode\":12,\"errmsg\":\"validation failed\",\"errparam\":{\"name\":\"is invalid\"}}",
+      "bodySha256": "9fb929c3b10b209039ee560b2802a3d8f55b54f3e321c907439ad9f91d0302f9"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "gitee",
+  "resource": "error",
+  "scenario": "errors.404",
+  "recordedAt": "2026-11-20T09:41:00Z",
+  "recordedBy": "docs/research/parity-gitee.md",
+  "source": {
+    "apiBaseUrl": "https://gitee.example.invalid/api/v5",
+    "account": "octo-org",
+    "product": "Gitee",
+    "productVersion": "OpenAPI v5"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitee.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-gitee-err-404"
+      },
+      "body": "{\"message\":\"Not Found\"}",
+      "bodySha256": "8fd54eee4277f1327015cc0bcaed8a878bf44d1804364cd5d93dfab9e2d1a5af"
+    }
+  ]
+}

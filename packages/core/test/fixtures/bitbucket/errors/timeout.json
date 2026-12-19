@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "host": "bitbucket",
+  "resource": "error",
+  "scenario": "errors.timeout",
+  "recordedAt": "2026-12-19T12:00:00Z",
+  "recordedBy": "docs/research/parity-bitbucket-cloud.md",
+  "source": {
+    "apiBaseUrl": "https://api.bitbucket.example.invalid/2.0",
+    "account": "octo-org",
+    "product": "Bitbucket Cloud",
+    "productVersion": "REST API 2.0 (swagger 2.0, x-revision 544fc980c261)"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-bitbucket-cloud.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "header.authorization",
+    "query.credential",
+    "body.email"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repositories/octo-org/demo-project",
+      "status": 0,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-bitbucket-err-tmo"
+      },
+      "body": "",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "error": {
+        "code": "ETIMEDOUT",
+        "message": "request timed out"
+      }
+    }
+  ]
+}

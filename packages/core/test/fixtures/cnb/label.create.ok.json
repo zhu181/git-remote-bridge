@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "host": "cnb",
+  "resource": "label",
+  "scenario": "label.create.ok",
+  "recordedAt": "2026-12-18T12:00:00Z",
+  "recordedBy": "fixture-transcription@0.1.0",
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "https://api.cnb.cool/swagger.json",
+      "git show research/cnb:docs/research/parity-cnb.md"
+    ]
+  },
+  "source": {
+    "apiBaseUrl": "https://api.cnb.cool",
+    "account": "octo-org",
+    "product": "CNB",
+    "productVersion": "1.0"
+  },
+  "substitutions": {},
+  "sanitized": [
+    "headers.authorization"
+  ],
+  "exchanges": [
+    {
+      "method": "POST",
+      "path": "/octo-org/demo-project/-/labels",
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "{\"id\":\"label-3\",\"name\":\"fixture-label\",\"color\":\"1d76db\",\"description\":\"Created from fixture\"}",
+      "bodySha256": "f0c9f26ec722c7d6ac948202fb91e9c45b5bf02ca3e196e80ea8c82c4175e4b5"
+    }
+  ]
+}

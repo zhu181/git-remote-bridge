@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "host": "bitbucket",
+  "resource": "error",
+  "scenario": "errors.409",
+  "recordedAt": "2026-12-19T12:00:00Z",
+  "recordedBy": "docs/research/parity-bitbucket-cloud.md",
+  "source": {
+    "apiBaseUrl": "https://api.bitbucket.example.invalid/2.0",
+    "account": "octo-org",
+    "product": "Bitbucket Cloud",
+    "productVersion": "REST API 2.0 (swagger 2.0, x-revision 544fc980c261)"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-bitbucket-cloud.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "header.authorization",
+    "query.credential",
+    "body.email"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repositories/octo-org/demo-project",
+      "status": 409,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-bitbucket-err-409"
+      },
+      "body": "{\"type\":\"error\",\"error\":{\"message\":\"The source and destination branches changed during the operation\"}}",
+      "bodySha256": "f57a2840400bb4621eaccbdc6ac175c59bf0588a1b524db08f70931f5fe785e5"
+    }
+  ]
+}

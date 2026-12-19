@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "host": "forgejo",
+  "resource": "repository",
+  "scenario": "repository.get.ok",
+  "recordedAt": "2026-11-21T10:40:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://codeberg.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Forgejo",
+    "productVersion": "9.0.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-forgejo-repo-1"
+      },
+      "body": "{\"id\":731,\"owner\":{\"id\":42,\"login\":\"octo-org\",\"login_name\":\"\",\"source_id\":0,\"full_name\":\"Octo Organization\",\"email\":\"octo-org@example.invalid\",\"avatar_url\":\"https://codeberg.example.invalid/avatars/42\",\"html_url\":\"https://codeberg.example.invalid/octo-org\",\"language\":\"en-US\",\"is_admin\":false,\"last_login\":\"2024-05-02T08:00:00Z\",\"created\":\"2023-01-05T08:00:00Z\",\"restricted\":false,\"active\":true,\"prohibit_login\":false,\"location\":\"\",\"website\":\"\",\"description\":\"\",\"visibility\":\"public\",\"followers_count\":0,\"following_count\":0,\"starred_repos_count\":0,\"user_counts\":{}},\"name\":\"demo-project\",\"full_name\":\"octo-org/demo-project\",\"description\":\"Demo project used by the bridge fixture corpus\",\"empty\":false,\"private\":false,\"fork\":false,\"template\":false,\"mirror\":false,\"size\":512,\"language\":\"TypeScript\",\"languages_url\":\"https://codeberg.example.invalid/api/v1/repos/octo-org/demo-project/languages\",\"html_url\":\"https://codeberg.example.invalid/octo-org/demo-project\",\"url\":\"https://codeberg.example.invalid/api/v1/repos/octo-org/demo-project\",\"link\":\"\",\"ssh_url\":\"git@codeberg.example.invalid:octo-org/demo-project.git\",\"clone_url\":\"https://codeberg.example.invalid/octo-org/demo-project.git\",\"original_url\":\"\",\"website\":\"\",\"stars_count\":12,\"forks_count\":3,\"watchers_count\":7,\"open_issues_count\":2,\"open_pr_counter\":1,\"release_counter\":0,\"default_branch\":\"main\",\"archived\":false,\"created_at\":\"2024-03-01T10:00:00Z\",\"updated_at\":\"2024-05-02T08:30:00Z\",\"permissions\":{\"admin\":true,\"push\":true,\"pull\":true},\"has_issues\":true,\"internal_tracker\":{\"enable_time_tracker\":true,\"allow_only_contributors_to_track_time\":true,\"enable_issue_dependencies\":true},\"has_wiki\":true,\"has_pull_requests\":true,\"has_projects\":true,\"has_releases\":true,\"has_packages\":false,\"has_actions\":false,\"ignore_whitespace_conflicts\":false,\"allow_merge_commits\":true,\"allow_rebase\":true,\"allow_rebase_explicit\":true,\"allow_squash_merge\":true,\"allow_fast_forward_only_merge\":true,\"allow_rebase_update\":true,\"default_merge_style\":\"merge\",\"avatar_url\":\"\",\"internal\":false,\"mirror_interval\":\"\",\"topics\":[\"git\",\"bridge\"]}",
+      "bodySha256": "4666a6030cfd984975914639304476a1d04a7f67bb52860f6f595d290a2136f4"
+    },
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project/branches/main",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-forgejo-branch-1"
+      },
+      "body": "{\"name\":\"main\",\"commit\":{\"id\":\"4c2f1d0e7a3b5c6d8e9f0a1b2c3d4e5f60718293\",\"message\":\"chore: bootstrap the demo project\\n\",\"url\":\"https://codeberg.example.invalid/api/v1/repos/octo-org/demo-project/commits/4c2f1d0e7a3b5c6d8e9f0a1b2c3d4e5f60718293\",\"author\":{\"name\":\"Octo User\",\"email\":\"octo-user@example.invalid\",\"username\":\"octo-user\"},\"committer\":{\"name\":\"Octo User\",\"email\":\"octo-user@example.invalid\",\"username\":\"octo-user\"},\"timestamp\":\"2024-05-02T08:30:00Z\"},\"protected\":true,\"effective_branch_protection_name\":\"main\",\"enable_status_check\":true,\"status_check_contexts\":[\"ci/test\"],\"user_can_push\":false,\"user_can_merge\":false}",
+      "bodySha256": "e6793796cf51e1019582f004d68e2cd43818da1b267d701a4bd22abae4ffa276"
+    }
+  ]
+}

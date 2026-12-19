@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "host": "gitee",
+  "resource": "error",
+  "scenario": "errors.403-rate-limit",
+  "recordedAt": "2026-11-20T09:41:00Z",
+  "recordedBy": "docs/research/parity-gitee.md",
+  "source": {
+    "apiBaseUrl": "https://gitee.example.invalid/api/v5",
+    "account": "octo-org",
+    "product": "Gitee",
+    "productVersion": "OpenAPI v5"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitee.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project*",
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-gitee-err-403-rl",
+        "x-ratelimit-limit": "5000",
+        "x-ratelimit-remaining": "0",
+        "retry-after": "60"
+      },
+      "body": "{\"message\":\"API rate limit exceeded\"}",
+      "bodySha256": "535bbd1c1f9da739dbaeabff049c820b8c0a2af8e7c8f4e11a5c79cf9fad1b75"
+    }
+  ]
+}

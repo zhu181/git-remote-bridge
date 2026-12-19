@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "host": "bitbucket",
+  "resource": "error",
+  "scenario": "errors.403",
+  "recordedAt": "2026-12-19T12:00:00Z",
+  "recordedBy": "docs/research/parity-bitbucket-cloud.md",
+  "source": {
+    "apiBaseUrl": "https://api.bitbucket.example.invalid/2.0",
+    "account": "octo-org",
+    "product": "Bitbucket Cloud",
+    "productVersion": "REST API 2.0 (swagger 2.0, x-revision 544fc980c261)"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-bitbucket-cloud.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "header.authorization",
+    "query.credential",
+    "body.email"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repositories/octo-org/demo-project",
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-bitbucket-err-403"
+      },
+      "body": "{\"type\":\"error\",\"error\":{\"message\":\"You are not permitted to access this resource\"}}",
+      "bodySha256": "9bdf3dd00fb24960203a86fc03322b3784a84f142d0d0b423771e17323a73733"
+    }
+  ]
+}
