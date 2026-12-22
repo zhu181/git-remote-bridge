@@ -115,7 +115,7 @@ Versions move independently; a `0.x` package pins its internal dependency exactl
 <!-- compatibility-matrix:begin -->
 | core | sdk | cli | server |
 | --- | --- | --- | --- |
-| `0.1.x` | `0.1.x` | `0.1.x` | `0.1.x` |
+| `0.2.x` | `0.2.x` | `0.2.x` | `0.2.x` |
 <!-- compatibility-matrix:end -->
 
 The block above is regenerated at release time by `npm run release:verify -- --write`, which fails

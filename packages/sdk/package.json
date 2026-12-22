@@ -1,6 +1,6 @@
 {
   "name": "@git-remote-bridge/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -28,6 +28,6 @@
     "test": "node --import vite-plus/register --test \"test/**/*.test.ts\""
   },
   "dependencies": {
-    "@git-remote-bridge/core": "0.1.0"
+    "@git-remote-bridge/core": "0.2.0"
   }
 }

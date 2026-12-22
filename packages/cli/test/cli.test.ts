@@ -7,7 +7,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -20,6 +20,11 @@ import { assertGolden, fakeProvider, run } from './support/harness.js';
 const workDir = mkdtempSync(join(tmpdir(), 'grb-cli-rules-'));
 const brokenConfigPath = join(workDir, 'broken.json');
 writeFileSync(brokenConfigPath, '{ not json', 'utf8');
+
+/** The version the CLI must report, read from its own manifest so a release bump cannot break it. */
+const cliVersion: string = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+).version;
 
 after(() => {
   rmSync(workDir, { recursive: true, force: true });
@@ -166,7 +171,7 @@ test('--help beats a broken config file', async () => {
 test('--version beats a broken config file', async () => {
   const result = await run(['--version'], brokenDeps);
   assert.equal(result.code, 0);
-  assert.equal(result.stdout, 'grb 0.1.0\n');
+  assert.equal(result.stdout, `grb ${cliVersion}\n`);
 });
 
 test('grb with no command prints the root help', async () => {
