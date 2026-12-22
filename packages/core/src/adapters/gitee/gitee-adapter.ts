@@ -93,17 +93,12 @@ import {
   mapLabel,
   normalizeGiteeColor,
 } from '../../mapping/gitee/map-label.js';
-import {
-  type GiteePullRequestDto,
-  giteeRepoUrlFromItemUrl,
-  mapPullRequest,
-} from '../../mapping/gitee/map-pull-request.js';
+import { type GiteePullRequestDto, mapPullRequest } from '../../mapping/gitee/map-pull-request.js';
 import { mapReadme, type GiteeReadmeDto } from '../../mapping/gitee/map-readme.js';
 import {
   type GiteeMilestoneDto,
   type GiteeRepoContext,
   type GiteeRepositoryDto,
-  giteeTimestamp,
   giteeWebUrl,
   mapRepository,
 } from '../../mapping/gitee/map-repository.js';
@@ -1742,7 +1737,3 @@ export const giteeAdapterFactory: AdapterFactory = {
 
 /** Re-export the raw envelope source used by this adapter. */
 export { SOURCE as GITEE_RAW_SOURCE };
-
-// Keep giteeTimestamp and giteeRepoUrlFromItemUrl referenced for consumers of this module.
-giteeTimestamp;
-giteeRepoUrlFromItemUrl;
