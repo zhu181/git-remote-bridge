@@ -211,6 +211,30 @@ describe('GitHubAdapter — repositories', () => {
     });
     assert.equal(transport.calls[0]?.method, 'GET');
     assert.equal(transport.calls[0]?.path, '/repos/zhu181/git-remote-bridge/readme');
+    assert.equal(transport.calls[0]?.query?.['ref'], undefined);
+    assert.equal(transport.calls.length, 1);
+  });
+
+  it('forwards a branch or tag as the README `ref` query (amendment 50)', async () => {
+    const { adapter, transport } = adapterFor([
+      {
+        method: 'GET',
+        path: '/repos/zhu181/git-remote-bridge/readme',
+        status: 200,
+        body: JSON.stringify({
+          name: 'README.md',
+          path: 'README.md',
+          sha: '8d3b6a0c1f4e5a7b9c2d3e4f5061728394a5b6c7',
+          html_url: 'https://github.com/zhu181/git-remote-bridge/blob/feature-x/README.md',
+          content: 'IyBkZW1vCg==',
+          encoding: 'base64',
+        }),
+      },
+    ]);
+    const readme = await adapter.repos.readme('zhu181/git-remote-bridge', { ref: 'feature-x' });
+    assert.equal(readme.name, 'README.md');
+    assert.equal(transport.calls[0]?.path, '/repos/zhu181/git-remote-bridge/readme');
+    assert.equal(transport.calls[0]?.query?.['ref'], 'feature-x');
     assert.equal(transport.calls.length, 1);
   });
 

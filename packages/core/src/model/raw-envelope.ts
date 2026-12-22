@@ -7,7 +7,27 @@
  */
 
 /** The hosting services supported in v1. */
-export type HostId = 'github' | 'gitlab';
+export type HostId =
+  | 'github'
+  | 'gitlab'
+  | 'gitea'
+  | 'forgejo'
+  | 'bitbucket'
+  | 'gitee'
+  | 'gitcode'
+  | 'cnb';
+
+/** The host API surfaces a raw payload can come from. */
+export type RawSource =
+  | 'github.rest'
+  | 'github.graphql'
+  | 'gitlab.rest'
+  | 'gitea.rest'
+  | 'forgejo.rest'
+  | 'bitbucket.rest'
+  | 'gitee.rest'
+  | 'gitcode.rest'
+  | 'cnb.rest';
 
 /** RFC 3339 / ISO 8601 timestamp in UTC, e.g. "2026-04-01T12:34:56.000Z". */
 export type IsoDateTime = string;
@@ -29,7 +49,7 @@ export type RawPayload = { [key: string]: unknown };
  */
 export interface RawEnvelope<T = RawPayload> {
   host: HostId;
-  source: 'github.rest' | 'github.graphql' | 'gitlab.rest';
+  source: RawSource;
   payload: T;
   fetchedAt: IsoDateTime;
 }

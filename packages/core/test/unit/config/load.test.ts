@@ -188,7 +188,7 @@ describe('loadConfig — strict schema (§2.3, §3)', () => {
   });
 
   it('rejects an unknown host', () => {
-    invalid({ version: 1, remotes: { gh: { host: 'bitbucket' } } });
+    invalid({ version: 1, remotes: { gh: { host: 'not-a-host' } } });
   });
 
   it('rejects a duplicate credential source', () => {

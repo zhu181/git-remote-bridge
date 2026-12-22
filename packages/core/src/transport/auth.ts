@@ -7,12 +7,12 @@
 
 import { AuthError } from '../errors/index.js';
 import type { HostId } from '../model/index.js';
-import type { HostProfile } from './profile.js';
+import type { AuthTokenKind, HostProfile } from './profile.js';
 
 /**
  * The token kinds the transport understands — spec chapter 05 §4.1.
  */
-export type TokenKind = 'pat' | 'fine-grained' | 'oauth' | 'job' | 'installation';
+export type TokenKind = AuthTokenKind;
 
 /**
  * A resolved credential — spec chapter 05 §4.1.
@@ -41,46 +41,19 @@ export function buildAuthHeaders(
   credential: Credential,
   profile: HostProfile,
 ): Record<string, string> {
-  if (profile.id === 'github') return githubAuthHeaders(credential);
-  return gitlabAuthHeaders(credential);
-}
-
-/** The GitHub column of the §4.2 table. */
-function githubAuthHeaders(credential: Credential): Record<string, string> {
-  switch (credential.kind) {
-    case 'pat':
-      return { Authorization: `token ${credential.token}` };
-    case 'fine-grained':
-    case 'oauth':
-    case 'installation':
-      return { Authorization: `Bearer ${credential.token}` };
-    case 'job':
-      throw new AuthError('a job token is not supported on github', { host: 'github' });
-    default:
-      throw unsupported(credential, 'github');
+  const placement = profile.auth[credential.kind];
+  if (placement === undefined) {
+    throw new AuthError(`a ${String(credential.kind)} token is not supported on ${profile.id}`, {
+      host: profile.id,
+    });
   }
-}
-
-/** The GitLab column of the §4.2 table. */
-function gitlabAuthHeaders(credential: Credential): Record<string, string> {
-  switch (credential.kind) {
-    case 'pat':
-      return { 'PRIVATE-TOKEN': credential.token };
-    case 'oauth':
-      return { Authorization: `Bearer ${credential.token}` };
-    case 'job':
-      return { 'job-token': credential.token };
-    case 'fine-grained':
-    case 'installation':
-      throw new AuthError(`a ${credential.kind} token is not supported on gitlab`, {
-        host: 'gitlab',
-      });
-    default:
-      throw unsupported(credential, 'gitlab');
+  if (placement.type === 'access-token') return {};
+  switch (placement.format) {
+    case 'token':
+      return { [placement.name]: `token ${credential.token}` };
+    case 'bearer':
+      return { [placement.name]: `Bearer ${credential.token}` };
+    case 'raw':
+      return { [placement.name]: credential.token };
   }
-}
-
-/** The error of an unknown token kind. */
-function unsupported(credential: Credential, host: HostId): AuthError {
-  return new AuthError(`a ${String(credential.kind)} token is not supported on ${host}`, { host });
 }

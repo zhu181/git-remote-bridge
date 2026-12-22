@@ -4,6 +4,15 @@ Scope: this section fixes the domain language of **git-remote-bridge** and lists
 deserve an ADR. It contains no implementation detail: no HTTP calls, no class layouts, no package
 internals. Field names appear only where a *name* is itself a vocabulary decision.
 
+> **v2 host-expansion cross-reference (2026-11-29 / assembled 2026-12-19).** This chapter remains
+> the v1 source of record for the GitHub/GitLab surface. The v2 expansion to Gitea, Forgejo,
+> Bitbucket Cloud, Gitee, GitCode, and CNB lives in
+> [`docs/spec/host-expansion.md`](../host-expansion.md): it amends the Host list, widens
+> `Issue.number`/`Comment.parent.number` to `number | string`, records `Issue.dueOn` and
+> `Issue.isInternal` as canonical, and adds the Transcribed fixture term. `GLOSSARY.md` carries the
+> merged vocabulary. Where this chapter and the v2 expansion differ, the v2 expansion wins for the
+> expanded surface only; v1 GitHub/GitLab semantics are unchanged.
+
 Status: proposed. The glossary terms below are binding for the rest of the spec unless a later ADR
 supersedes them. The ADRs in §2 are **candidates** for the coordinator to accept, amend, or reject.
 

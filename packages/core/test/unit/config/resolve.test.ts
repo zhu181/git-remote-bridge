@@ -71,7 +71,7 @@ describe('resolveRemote — selection order (§8.1)', () => {
 
   it('raises RemoteNotFoundError when no remote has the requested host', () => {
     assert.throws(
-      () => resolveRemote(config, { host: 'bitbucket' as 'github' }, env),
+      () => resolveRemote(config, { host: 'bitbucket' }, env),
       (error: unknown) => error instanceof RemoteNotFoundError,
     );
   });
@@ -287,18 +287,27 @@ describe('resolveRemote — API coordinates (§3.1, §7.1)', () => {
     assert.equal(resolved.apiVersion, 'v5');
   });
 
-  it('lets the environment override the API coordinates', () => {
+  it('lets the environment override the API coordinates on a versioned host', () => {
     const resolved = resolveRemote(
       config,
-      { remote: 'gh-main' },
+      { remote: 'gl-main' },
       {
         ...env,
-        GRB_API_BASE_URL: 'https://ghe.example.com',
+        GRB_API_BASE_URL: 'https://gitlab.example.com',
         GRB_API_VERSION: 'v9',
       },
     );
-    assert.equal(resolved.apiBaseUrl, 'https://ghe.example.com');
+    assert.equal(resolved.apiBaseUrl, 'https://gitlab.example.com');
     assert.equal(resolved.apiVersion, 'v9');
+  });
+
+  it('accepts but ignores apiVersion on hosts without a version path', () => {
+    const resolved = resolveRemote(
+      config,
+      { remote: 'gh-main' },
+      { ...env, GRB_API_VERSION: 'v9' },
+    );
+    assert.equal(resolved.apiVersion, '');
   });
 
   it('lets the environment override the account', () => {

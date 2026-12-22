@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "gitea",
+  "resource": "error",
+  "scenario": "errors.401",
+  "recordedAt": "2026-11-21T10:15:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://gitea.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Gitea",
+    "productVersion": "1.22.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 401,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-gitea-err-401"
+      },
+      "body": "{\"message\":\"token is required\",\"url\":\"https://gitea.example.invalid/api/swagger\"}",
+      "bodySha256": "32139ee5a3dee1b7201c0197bf3979e863d278ea0fad23704a6bde33010fcce0"
+    }
+  ]
+}

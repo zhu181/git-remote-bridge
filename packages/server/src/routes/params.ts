@@ -133,6 +133,26 @@ export function numberParam(params: Readonly<Record<string, string>>, name = 'nu
   return value;
 }
 
+/**
+ * The issue `{number}` path or query parameter — a positive integer or an alphanumeric
+ * host-native issue number (chapter 1 §1.3). Numeric hosts validate it in the adapter.
+ */
+export function issueNumberParam(
+  params: Readonly<Record<string, string>>,
+  name = 'number',
+): number | string {
+  const raw = params[name];
+  if (raw !== undefined && /^\d+$/.test(raw)) {
+    const value = Number(raw);
+    if (value >= 1) return value;
+  } else if (raw !== undefined && /^[A-Za-z][A-Za-z0-9_-]*$/.test(raw)) {
+    return raw;
+  }
+  throw new ValidationError(`invalid ${name}: ${raw ?? ''}`, {
+    details: { fields: { [name]: 'must be a positive integer or issue number' } },
+  });
+}
+
 /** The `{commentId}` path parameter — the canonical comment id (chapter 08 §7.5). */
 export function commentIdParam(params: Readonly<Record<string, string>>): string {
   const raw = params['commentId'];

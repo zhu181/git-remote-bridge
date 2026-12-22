@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "gitea",
+  "resource": "error",
+  "scenario": "errors.404",
+  "recordedAt": "2026-11-21T10:15:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://gitea.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Gitea",
+    "productVersion": "1.22.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-gitea-err-404"
+      },
+      "body": "{\"message\":\"repository does not exist\",\"url\":\"https://gitea.example.invalid/api/swagger\"}",
+      "bodySha256": "5e8ebdf2abff92ac97c320f9938064f3b448093b3affae25cd7737fa5720281f"
+    }
+  ]
+}

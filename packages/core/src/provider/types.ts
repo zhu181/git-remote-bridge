@@ -20,8 +20,8 @@ import type { Cursor, IsoDateTime, StateReason, Visibility } from '../model/inde
  */
 export interface ItemRef {
   kind: 'issue' | 'pull_request';
-  /** Per-repository sequence number (GitHub `number`, GitLab `iid`). */
-  number: number;
+  /** Per-repository sequence number (GitHub `number`, GitLab `iid`); host-native string on widened hosts. */
+  number: number | string;
 }
 
 /**
@@ -143,6 +143,12 @@ export interface UpdateRepoInput {
   defaultBranch?: string;
   homepage?: string | null;
   topics?: string[];
+}
+
+/** Options of `repos.readme` — spec chapter 04 §4.1. */
+export interface ReadmeOptions {
+  /** Branch or tag to read the README from. Defaults to the repository's default branch. */
+  ref?: string;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -319,4 +325,6 @@ export interface ProviderOptions {
   allowDestructive?: boolean;
   /** Per-request timeout override, ms. Default 30000 (chapter 05 §10.1). */
   timeoutMs?: number;
+  /** Polling budget for asynchronous merges (Bitbucket), ms. Default 60000. */
+  mergeWaitMs?: number;
 }

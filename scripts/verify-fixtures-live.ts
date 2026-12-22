@@ -16,6 +16,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { FIXTURES_DIR } from '../packages/core/test/support/fixture-loader.js';
+// oxlint-disable-next-line no-restricted-imports -- scripts may import core's public entry point
+import {
+  HOST_IDS,
+  HOST_PROFILES,
+  buildAuthHeaders,
+  type HostId,
+} from '../packages/core/src/index.js';
+// oxlint-disable-next-line no-restricted-imports -- scripts may import the fixture support helpers
+import {
+  liveApiBaseUrlEnvName,
+  selectedLiveHosts,
+} from '../packages/core/test/support/live-env.js';
 
 import { TOKEN_ENV, resolveToken } from './record-fixtures.js';
 
@@ -93,6 +105,7 @@ function diffPaths(recorded: Json, live: Json): Drift[] {
 interface FixtureDocument {
   host?: string;
   scenario?: string;
+  provenance?: { kind?: string };
   source?: { apiBaseUrl?: string };
   exchanges?: Array<{
     method?: string;
@@ -115,14 +128,28 @@ async function listFixtureFiles(dir: string): Promise<string[]> {
   return found.sort();
 }
 
-function replayHeaders(fixture: FixtureDocument, token: string): Record<string, string> {
+function replayRequest(host: HostId, url: URL, token: string): { headers: Record<string, string> } {
+  const profile = HOST_PROFILES[host];
   const headers: Record<string, string> = {
-    accept: fixture.host === 'github' ? 'application/vnd.github+json' : 'application/json',
+    accept: profile.acceptHeader,
     'user-agent': 'git-remote-bridge-fixture-verifier',
   };
-  if (fixture.host === 'gitlab') headers['private-token'] = token;
-  else headers.authorization = `Bearer ${token}`;
-  return headers;
+  const placement = profile.auth['pat'];
+  if (placement === undefined) {
+    throw new Error(`the ${host} profile declares no PAT auth placement`);
+  }
+  if (placement.type === 'header') {
+    Object.assign(headers, buildAuthHeaders({ host, token, kind: 'pat' }, profile));
+  } else {
+    url.searchParams.set('access_token', token);
+  }
+  return { headers };
+}
+
+function liveBaseUrl(host: HostId, recordedBase: string | undefined): string | undefined {
+  const override = process.env[liveApiBaseUrlEnvName(host)];
+  if (override !== undefined && override.trim() !== '') return override.trim().replace(/\/+$/, '');
+  return recordedBase?.replace(/\/+$/, '');
 }
 
 function parseBody(body: string | undefined): Json | undefined {
@@ -138,24 +165,38 @@ interface CheckResult {
   relative: string;
   drift: Drift[];
   error?: string;
+  transcribed?: boolean;
 }
 
 async function verifyFixture(file: string, token: string): Promise<CheckResult> {
   const relative = path.relative(FIXTURES_DIR, file).split(path.sep).join('/');
   const fixture = JSON.parse(await readFile(file, 'utf8')) as FixtureDocument;
+  const transcribed = fixture.provenance?.kind === 'transcribed';
   const exchange = fixture.exchanges?.[0];
-  if (exchange === undefined) return { relative, drift: [], error: 'no exchange recorded' };
-  if (exchange.method !== 'GET') return { relative, drift: [] };
-  if (exchange.error !== undefined) return { relative, drift: [] };
+  if (exchange === undefined) {
+    return { relative, drift: [], error: 'no exchange recorded', transcribed };
+  }
+  if (exchange.method !== 'GET') return { relative, drift: [], transcribed };
+  if (exchange.error !== undefined) return { relative, drift: [], transcribed };
 
-  const base = fixture.source?.apiBaseUrl;
+  const host = fixture.host;
+  if (host === undefined || !HOST_IDS.includes(host as HostId)) {
+    return {
+      relative,
+      drift: [],
+      error: `unknown fixture host ${String(host)}`,
+      transcribed,
+    };
+  }
+  const base = liveBaseUrl(host as HostId, fixture.source?.apiBaseUrl);
   if (base === undefined) return { relative, drift: [], error: 'no source.apiBaseUrl' };
   const url = new URL(`${base.replace(/\/$/, '')}${exchange.path ?? ''}`);
   for (const [key, value] of Object.entries(exchange.query ?? {})) {
     url.searchParams.set(key, value);
   }
 
-  const response = await fetch(url, { headers: replayHeaders(fixture, token) });
+  const { headers } = replayRequest(host as HostId, url, token);
+  const response = await fetch(url, { headers });
   const body = await response.text();
   const drift: Drift[] = [];
   if (exchange.status !== undefined && exchange.status !== response.status) {
@@ -169,7 +210,7 @@ async function verifyFixture(file: string, token: string): Promise<CheckResult> 
   const expected = parseBody(exchange.body);
   const live = parseBody(body);
   if (expected !== undefined && live !== undefined) drift.push(...diffPaths(expected, live));
-  return { relative, drift };
+  return { relative, drift, transcribed };
 }
 
 /** Print the report of chapter 06 §11.3 and return whether any fixture drifted. */
@@ -196,28 +237,31 @@ export function printReport(results: readonly CheckResult[]): boolean {
             : 'retyped by host';
       console.log(`  ${drift.marker} ${drift.path.padEnd(width)}  (${drift.detail})  ${reason}`);
     }
-    const scenario = result.relative.replace(/^[^/]+\//, '').replace(/\.json$/, '');
-    const host = result.relative.split('/')[0]?.replace(/s$/, '') ?? 'github';
+    const [hostDir, ...rest] = result.relative.split('/');
+    const scenarioPath = rest.join('/').replace(/\.json$/, '');
+    const scenario = scenarioPath.startsWith('errors/')
+      ? `errors.${scenarioPath.slice('errors/'.length)}`
+      : scenarioPath;
+    const host = hostDir ?? 'github';
     console.log(`Re-record with: npm run fixtures:record -- --host=${host} --scenario=${scenario}`);
+    if (result.transcribed === true) {
+      console.log('  (transcribed fixture: review its documented references before re-recording)');
+    }
   }
   return drifted > 0;
 }
 
 async function main(): Promise<void> {
-  const tokens = {
-    github: resolveToken('github'),
-    gitlab: resolveToken('gitlab'),
-  };
   const files = await listFixtureFiles(FIXTURES_DIR);
   const results: CheckResult[] = [];
   let skippedHosts = 0;
 
-  for (const host of ['github', 'gitlab'] as const) {
+  for (const host of selectedLiveHosts()) {
     const hostFiles = files.filter((file) => {
       const relative = path.relative(FIXTURES_DIR, file).split(path.sep).join('/');
       return relative.startsWith(`${host}/`);
     });
-    const token = tokens[host];
+    const token = resolveToken(host);
     if (token === undefined) {
       if (hostFiles.length > 0) {
         skippedHosts += 1;

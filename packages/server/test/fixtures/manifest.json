@@ -27,7 +27,7 @@
     },
     {
       "path": "github-pulls.json",
-      "sha256": "860e9ddf0e31741df0b70c1da334b4ef012f28e43b3e31b0d930baba20e2df4e",
+      "sha256": "75fc75c6d14f9c1ca487065556e223b4993389d0aed10ef4b2a5f5a031814a3c",
       "host": "github",
       "resource": "pull-request",
       "scenario": "pulls",

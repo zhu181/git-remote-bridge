@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "host": "cnb",
+  "resource": "error",
+  "scenario": "errors.403",
+  "recordedAt": "2026-12-18T12:00:00Z",
+  "recordedBy": "fixture-transcription@0.1.0",
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "https://api.cnb.cool/swagger.json",
+      "git show research/cnb:docs/research/parity-cnb.md"
+    ]
+  },
+  "source": {
+    "apiBaseUrl": "https://api.cnb.cool",
+    "account": "octo-org",
+    "product": "CNB",
+    "productVersion": "1.0"
+  },
+  "substitutions": {},
+  "sanitized": [
+    "headers.authorization"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/octo-org/demo-project",
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "{\"errcode\":4,\"errmsg\":\"permission denied\"}",
+      "bodySha256": "6e807219475fe3bcdd55489ef2f480f013b26a4601ee0e2500733c640e54dd91"
+    }
+  ]
+}

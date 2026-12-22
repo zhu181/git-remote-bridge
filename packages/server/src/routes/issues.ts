@@ -17,10 +17,10 @@ import {
   bodyOf,
   cursorOf,
   enumOf,
+  issueNumberParam,
   limitOf,
   listOf,
   milestoneMember,
-  numberParam,
   orderOf,
   stringArrayMember,
   stringMember,
@@ -96,7 +96,7 @@ export const getIssueRoute: RouteDefinition = {
   path: '/v1/repos/{owner}/{repo}/issues/{number}',
   operation: 'issues.get',
   handler: async (ctx): Promise<RouteResult> => {
-    const issue = await providerOf(ctx).issues.get(repoRef(ctx), numberParam(ctx.params));
+    const issue = await providerOf(ctx).issues.get(repoRef(ctx), issueNumberParam(ctx.params));
     return { status: 200, body: issue };
   },
 };
@@ -139,7 +139,11 @@ export const updateIssueRoute: RouteDefinition = {
     if (dueOn !== undefined) input.dueOn = dueOn;
     const isInternal = boolMember(body, 'isInternal');
     if (isInternal !== undefined) input.isInternal = isInternal;
-    const issue = await providerOf(ctx).issues.update(repoRef(ctx), numberParam(ctx.params), input);
+    const issue = await providerOf(ctx).issues.update(
+      repoRef(ctx),
+      issueNumberParam(ctx.params),
+      input,
+    );
     return { status: 200, body: issue };
   },
 };
@@ -160,7 +164,11 @@ export const closeIssueRoute: RouteDefinition = {
         reason = raw;
       }
     }
-    const issue = await providerOf(ctx).issues.close(repoRef(ctx), numberParam(ctx.params), reason);
+    const issue = await providerOf(ctx).issues.close(
+      repoRef(ctx),
+      issueNumberParam(ctx.params),
+      reason,
+    );
     return { status: 200, body: issue };
   },
 };
@@ -171,7 +179,7 @@ export const reopenIssueRoute: RouteDefinition = {
   path: '/v1/repos/{owner}/{repo}/issues/{number}/reopen',
   operation: 'issues.reopen',
   handler: async (ctx): Promise<RouteResult> => {
-    const issue = await providerOf(ctx).issues.reopen(repoRef(ctx), numberParam(ctx.params));
+    const issue = await providerOf(ctx).issues.reopen(repoRef(ctx), issueNumberParam(ctx.params));
     return { status: 200, body: issue };
   },
 };
@@ -185,7 +193,11 @@ export const lockIssueRoute: RouteDefinition = {
     const body = bodyOf(ctx);
     const locked = boolMember(body, 'locked');
     if (locked === undefined) throw serverErrors.invalidJsonBody();
-    const issue = await providerOf(ctx).issues.lock(repoRef(ctx), numberParam(ctx.params), locked);
+    const issue = await providerOf(ctx).issues.lock(
+      repoRef(ctx),
+      issueNumberParam(ctx.params),
+      locked,
+    );
     return { status: 200, body: issue };
   },
 };
@@ -201,7 +213,7 @@ export const transferIssueRoute: RouteDefinition = {
     if (toRepo === undefined) throw serverErrors.invalidJsonBody();
     const issue = await providerOf(ctx).issues.transfer(
       repoRef(ctx),
-      numberParam(ctx.params),
+      issueNumberParam(ctx.params),
       toRepo,
     );
     return { status: 200, body: issue };
@@ -218,7 +230,7 @@ export const setIssueLabelsRoute: RouteDefinition = {
     const labels = stringArrayMember(body, 'labels', { required: true }) ?? [];
     const issue = await providerOf(ctx).issues.setLabels(
       repoRef(ctx),
-      numberParam(ctx.params),
+      issueNumberParam(ctx.params),
       labels,
     );
     return { status: 200, body: issue };
@@ -235,7 +247,7 @@ export const setIssueAssigneesRoute: RouteDefinition = {
     const assignees = actorArrayMember(body, 'assignees', { required: true }) ?? [];
     const issue = await providerOf(ctx).issues.setAssignees(
       repoRef(ctx),
-      numberParam(ctx.params),
+      issueNumberParam(ctx.params),
       assignees,
     );
     return { status: 200, body: issue };
@@ -252,7 +264,7 @@ export const setIssueMilestoneRoute: RouteDefinition = {
     const milestone = milestoneMember(body, 'milestone');
     const issue = await providerOf(ctx).issues.setMilestone(
       repoRef(ctx),
-      numberParam(ctx.params),
+      issueNumberParam(ctx.params),
       milestone ?? null,
     );
     return { status: 200, body: issue };

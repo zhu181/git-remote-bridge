@@ -17,8 +17,7 @@ import type { HostId } from '../model/index.js';
 import type { ResolvedRemote } from '../config/index.js';
 import {
   createHttpTransport,
-  GITHUB_PROFILE,
-  GITLAB_PROFILE,
+  HOST_PROFILES,
   type HostProfile,
   type HttpTransport,
 } from '../transport/index.js';
@@ -33,13 +32,18 @@ import type { ProviderOptions } from './types.js';
  * API path prefix, which GitLab carries as `/api/{version}` and GitHub does not use.
  */
 export function profileFor(remote: ResolvedRemote): HostProfile {
-  const profile = remote.host === 'github' ? GITHUB_PROFILE : GITLAB_PROFILE;
-  const apiVersion = remote.apiVersion.trim();
-  if (remote.host !== 'gitlab' || apiVersion === '') {
-    return { ...profile, apiBaseUrl: remote.apiBaseUrl };
-  }
+  const profile = HOST_PROFILES[remote.host];
   const base = remote.apiBaseUrl.replace(/\/+$/, '');
-  return { ...profile, apiBaseUrl: `${base}/api/${apiVersion}` };
+  if (profile.apiPathTemplate === '') {
+    return { ...profile, apiBaseUrl: base };
+  }
+  const version = remote.apiVersion.trim() || profile.apiVersion;
+  const suffix = profile.apiPathTemplate.replace('{v}', version);
+  // Be lenient when a caller passes a fully-qualified API root rather than a deployment base.
+  const stripped = base.toLowerCase().endsWith(suffix.toLowerCase())
+    ? base.slice(0, base.length - suffix.length).replace(/\/+$/, '')
+    : base;
+  return { ...profile, apiVersion: version, apiBaseUrl: `${stripped}${suffix}` };
 }
 
 /**
@@ -81,7 +85,7 @@ export function placeholderFactory(host: HostId): AdapterFactory {
  * One entry per host. The entries are supplied by the adapter slices (S6/S7) with
  * {@link registerAdapter}.
  */
-export const ADAPTERS: Record<HostId, AdapterFactory> = {
+export const ADAPTERS: Partial<Record<HostId, AdapterFactory>> = {
   github: placeholderFactory('github'),
   gitlab: placeholderFactory('gitlab'),
 };
@@ -98,5 +102,10 @@ export function registerAdapter(host: HostId, factory: AdapterFactory): void {
  */
 export function providerFor(remote: ResolvedRemote, options: ProviderOptions = {}): Provider {
   const factory = ADAPTERS[remote.host];
+  if (factory === undefined) {
+    throw new InternalError(
+      `the ${remote.host} adapter is not registered yet; register it with registerAdapter()`,
+    );
+  }
   return factory.create(remote, transportFor(remote, options), options);
 }

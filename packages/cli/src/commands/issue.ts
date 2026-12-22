@@ -26,7 +26,7 @@ import {
 import { collectPages } from './repo.js';
 import type { CommandDef } from './types.js';
 
-function issueUid(repo: string, number: number): string {
+function issueUid(repo: string, number: number | string): string {
   return `${repo}#${number}`;
 }
 
@@ -159,7 +159,7 @@ export const ISSUE_COMMANDS: readonly CommandDef[] = [
     ],
     needsProvider: true,
     run: async (ctx) => {
-      const target = resourceTarget(ctx, 'number');
+      const target = resourceTarget(ctx, 'number', 'issue');
       const issue = await ctx.provider().issues.get(target.repoString, target.number);
       if (ctx.json) {
         ctx.printJson(issue);
@@ -315,7 +315,7 @@ export const ISSUE_COMMANDS: readonly CommandDef[] = [
     ],
     needsProvider: true,
     run: async (ctx) => {
-      const target = resourceTarget(ctx, 'number');
+      const target = resourceTarget(ctx, 'number', 'issue');
       const body = await readBody(ctx);
       const input: UpdateIssueInput = {};
       const title = ctx.flag('title');
@@ -378,7 +378,7 @@ export const ISSUE_COMMANDS: readonly CommandDef[] = [
     ],
     needsProvider: true,
     run: async (ctx) => {
-      const target = resourceTarget(ctx, 'number');
+      const target = resourceTarget(ctx, 'number', 'issue');
       const reason = stateReason(ctx);
       const issue = await ctx.provider().issues.close(target.repoString, target.number, reason);
       if (ctx.json) {
@@ -399,7 +399,7 @@ export const ISSUE_COMMANDS: readonly CommandDef[] = [
     ],
     needsProvider: true,
     run: async (ctx) => {
-      const target = resourceTarget(ctx, 'number');
+      const target = resourceTarget(ctx, 'number', 'issue');
       const issue = await ctx.provider().issues.reopen(target.repoString, target.number);
       if (ctx.json) {
         ctx.printJson(issue);
@@ -420,7 +420,7 @@ export const ISSUE_COMMANDS: readonly CommandDef[] = [
     flags: [{ name: 'unlock', kind: 'boolean', description: 'unlock the issue instead' }],
     needsProvider: true,
     run: async (ctx) => {
-      const target = resourceTarget(ctx, 'number');
+      const target = resourceTarget(ctx, 'number', 'issue');
       const locked = !ctx.bool('unlock');
       const issue = await ctx.provider().issues.lock(target.repoString, target.number, locked);
       if (ctx.json) {
@@ -451,7 +451,7 @@ export const ISSUE_COMMANDS: readonly CommandDef[] = [
     ],
     needsProvider: true,
     run: async (ctx) => {
-      const target = resourceTarget(ctx, 'number');
+      const target = resourceTarget(ctx, 'number', 'issue');
       const to = ctx.requireFlag('to', 'issue transfer');
       const toRepo = resolveRepo(ctx, to);
       const issue = await ctx

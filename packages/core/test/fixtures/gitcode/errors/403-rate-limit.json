@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "host": "gitcode",
+  "resource": "error",
+  "scenario": "errors.403-rate-limit",
+  "recordedAt": "2026-11-20T09:41:00Z",
+  "recordedBy": "docs/research/parity-gitcode.md",
+  "source": {
+    "apiBaseUrl": "https://gitcode.example.invalid/api/v5",
+    "account": "octo-org",
+    "product": "GitCode",
+    "productVersion": "OpenAPI v5"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitcode.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project*",
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-gitcode-err-403-rl",
+        "retry-after": "60"
+      },
+      "body": "{\"message\":\"Too many requests\"}",
+      "bodySha256": "39f6b9a088a51914f2f6a8fc631a3ef920638b684e88fc053a9d12c6b78d6cff"
+    }
+  ]
+}

@@ -13,9 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
-import type { HostId } from '../../src/index.js';
-// oxlint-disable-next-line no-restricted-imports -- core's own test may import core's own source
-import type { RecordedExchange } from '../../src/index.js';
+import { HOST_IDS, type HostId, type RecordedExchange } from '../../src/index.js';
 
 /** The resources a fixture may record — spec chapter 06 §4.1. */
 export type FixtureResource =
@@ -33,6 +31,12 @@ export interface FixtureExchange extends RecordedExchange {
   bodySha256?: string;
 }
 
+/** How a fixture was produced — spec chapter 07 §7.1. */
+export interface FixtureProvenance {
+  kind: 'recorded' | 'transcribed';
+  references: string[];
+}
+
 /** A readable envelope of a fixture file. */
 export interface FixtureFile {
   version: 1;
@@ -41,7 +45,14 @@ export interface FixtureFile {
   scenario: string;
   recordedAt: string;
   recordedBy: string;
-  source: { apiBaseUrl: string; account: string };
+  /** Missing provenance means `recorded` (spec chapter 07 §7.1). */
+  provenance?: FixtureProvenance;
+  source: {
+    apiBaseUrl: string;
+    account: string;
+    product?: string;
+    productVersion?: string;
+  };
   substitutions: Record<string, string>;
   sanitized: string[];
   exchanges: FixtureExchange[];
@@ -72,6 +83,57 @@ export function bodySha256(body: string): string {
   return createHash('sha256').update(body, 'utf8').digest('hex');
 }
 
+/** Resolve the provenance of a fixture; a missing provenance means `recorded`. */
+export function fixtureProvenance(fixture: Pick<FixtureFile, 'provenance'>): FixtureProvenance {
+  return fixture.provenance ?? { kind: 'recorded', references: [] };
+}
+
+function validateProvenance(filePath: string, value: unknown): void {
+  if (value === undefined) return;
+  if (value === null || typeof value !== 'object') {
+    throw new Error(`${filePath}: provenance must be an object`);
+  }
+  const provenance = value as { kind?: unknown; references?: unknown };
+  if (provenance.kind !== 'recorded' && provenance.kind !== 'transcribed') {
+    throw new Error(`${filePath}: provenance.kind must be recorded or transcribed`);
+  }
+  if (!Array.isArray(provenance.references)) {
+    throw new Error(`${filePath}: provenance.references must be a list of URLs`);
+  }
+  if (
+    provenance.references.some((reference) => typeof reference !== 'string' || reference === '')
+  ) {
+    throw new Error(`${filePath}: provenance.references entries must be non-empty strings`);
+  }
+  if (provenance.kind === 'transcribed' && provenance.references.length === 0) {
+    throw new Error(`${filePath}: a transcribed fixture must cite at least one reference`);
+  }
+}
+
+function validateSource(filePath: string, value: unknown): void {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${filePath}: the fixture must carry a source object`);
+  }
+  const source = value as {
+    apiBaseUrl?: unknown;
+    account?: unknown;
+    product?: unknown;
+    productVersion?: unknown;
+  };
+  if (typeof source.apiBaseUrl !== 'string' || source.apiBaseUrl === '') {
+    throw new Error(`${filePath}: source.apiBaseUrl must be a non-empty string`);
+  }
+  if (typeof source.account !== 'string') {
+    throw new Error(`${filePath}: source.account must be a string`);
+  }
+  if (source.product !== undefined && typeof source.product !== 'string') {
+    throw new Error(`${filePath}: source.product must be a string`);
+  }
+  if (source.productVersion !== undefined && typeof source.productVersion !== 'string') {
+    throw new Error(`${filePath}: source.productVersion must be a string`);
+  }
+}
+
 /**
  * Load and validate one fixture file — spec chapter 06 §4.1.
  *
@@ -84,9 +146,11 @@ export function loadFixtureFile(filePath: string): FixtureFile {
   if (parsed.version !== 1) {
     throw new Error(`${filePath}: the fixture version must be 1`);
   }
-  if (parsed.host !== 'github' && parsed.host !== 'gitlab') {
-    throw new Error(`${filePath}: the fixture host must be github or gitlab`);
+  if (typeof parsed.host !== 'string' || !HOST_IDS.includes(parsed.host as HostId)) {
+    throw new Error(`${filePath}: the fixture host must be one of ${HOST_IDS.join(', ')}`);
   }
+  validateProvenance(filePath, parsed.provenance);
+  validateSource(filePath, parsed.source);
   if (typeof parsed.scenario !== 'string' || parsed.scenario === '') {
     throw new Error(`${filePath}: the fixture must name its scenario`);
   }

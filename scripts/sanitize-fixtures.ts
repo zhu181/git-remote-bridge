@@ -30,8 +30,17 @@ import {
   NODE_ID,
   REDACTED,
   SECRET_KEYS,
+  SECRET_PATTERNS,
   SUBSTITUTIONS,
+  findFixtureCredentialViolations,
+  findSecretViolations,
+  isCredentialField,
+  isFormUrlEncodedBody,
+  redactTokenShapes,
 } from '../packages/core/test/support/sanitize.js';
+import type { FixtureFile } from '../packages/core/test/support/fixture-loader.js';
+
+export { SECRET_PATTERNS, findSecretViolations };
 
 /** Where a sanitized string came from — the prefix of its audit label. */
 export type SanitizeContext = 'body' | 'header' | 'path' | 'query';
@@ -49,20 +58,6 @@ export function createSanitizeState(): SanitizeState {
   return { emails: new Map(), fired: new Set() };
 }
 
-/**
- * A token-shaped string, a private key, or an e-mail outside `example.invalid` — the scan of
- * chapter 06 §7.3, used to assert that no recorded payload escapes the gate.
- */
-export const SECRET_PATTERNS: ReadonlyArray<{ pattern: RegExp; label: string }> = [
-  { pattern: /ghp_[A-Za-z0-9]{16,}/, label: 'ghp_ token' },
-  { pattern: /github_pat_/, label: 'github_pat_ token' },
-  { pattern: /gho_[A-Za-z0-9]{16,}/, label: 'gho_ token' },
-  { pattern: /ghu_[A-Za-z0-9]{16,}/, label: 'ghu_ token' },
-  { pattern: /glpat-[A-Za-z0-9_-]{16,}/, label: 'glpat- token' },
-  { pattern: /glsoat-[A-Za-z0-9_-]{16,}/, label: 'glsoat- token' },
-  { pattern: /-----BEGIN/, label: 'private key block' },
-];
-
 const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
 const SECRET_KEY_PATTERN = new RegExp(
@@ -71,25 +66,6 @@ const SECRET_KEY_PATTERN = new RegExp(
 );
 
 const NODE_ID_PATTERN = /"node_id"(\s*:\s*)"([^"]*)"/gi;
-
-/**
- * Every secret and every non-`example.invalid` address found in a text — empty when the text is
- * safe to commit.
- */
-export function findSecretViolations(text: string): string[] {
-  const violations: string[] = [];
-  for (const { pattern, label } of SECRET_PATTERNS) {
-    if (pattern.test(text)) violations.push(label);
-  }
-  for (const match of text.match(EMAIL_PATTERN) ?? []) {
-    const [local, domain] = match.split('@');
-    if (local === 'git') continue;
-    if (domain === undefined) continue;
-    if (!/^[A-Za-z]{2,}$/.test(domain.split('.').pop() ?? '')) continue;
-    if (!match.endsWith('@example.invalid')) violations.push(match);
-  }
-  return violations;
-}
 
 /** The canonical identity of one recorded e-mail — rule S3. */
 function emailIdentity(recorded: string, state: SanitizeState): string {
@@ -108,6 +84,12 @@ export function sanitizeString(
   state: SanitizeState,
 ): string {
   let result = text;
+
+  const tokenRedacted = redactTokenShapes(result);
+  if (tokenRedacted !== result) {
+    state.fired.add(`${context}.token`);
+    result = tokenRedacted;
+  }
 
   result = result.replace(EMAIL_PATTERN, (match: string, offset: number) => {
     // An SSH remote (`git@host:owner/repo.git`) is not an address.
@@ -166,7 +148,7 @@ export function sanitizeJson(
     const sanitized: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value)) {
       const normalized = key.toLowerCase();
-      if (SECRET_KEYS.includes(normalized)) {
+      if (isCredentialField(normalized) || SECRET_KEYS.includes(normalized)) {
         if (item !== REDACTED) state.fired.add(`${context}.token`);
         sanitized[key] = REDACTED;
         continue;
@@ -200,6 +182,37 @@ export function sanitizeHeaders(
   return sanitized;
 }
 
+function decodeFormComponent(value: string): string {
+  try {
+    return decodeURIComponent(value.replace(/\+/g, ' '));
+  } catch {
+    return value;
+  }
+}
+
+/** Strip credentials and token-shaped values from a form-urlencoded body. */
+function sanitizeFormBody(body: string, state: SanitizeState): string {
+  const kept: string[] = [];
+  for (const pair of body.split('&')) {
+    if (pair === '') continue;
+    const separator = pair.indexOf('=');
+    const rawKey = separator === -1 ? pair : pair.slice(0, separator);
+    const key = decodeFormComponent(rawKey);
+    if (isCredentialField(key)) {
+      state.fired.add('body.token');
+      continue;
+    }
+    if (separator === -1) {
+      kept.push(pair);
+      continue;
+    }
+    const decoded = decodeFormComponent(pair.slice(separator + 1));
+    const sanitized = sanitizeString(decoded, 'body', state);
+    kept.push(sanitized === decoded ? pair : `${rawKey}=${encodeURIComponent(sanitized)}`);
+  }
+  return kept.join('&');
+}
+
 /** A structure the sanitizer understands: a recorded exchange of chapter 06 §4.1. */
 export interface SanitizeableExchange {
   method?: string;
@@ -222,16 +235,31 @@ export function sanitizeExchange<T extends SanitizeableExchange>(
   }
   if (exchange.query !== undefined) {
     const query: Record<string, string> = {};
+    let removed = false;
     for (const [key, value] of Object.entries(exchange.query)) {
+      if (isCredentialField(key)) {
+        state.fired.add('query.token');
+        removed = true;
+        continue;
+      }
       query[key] = sanitizeString(value, 'query', state);
     }
-    sanitized.query = query;
+    if (removed && Object.keys(query).length === 0) {
+      delete sanitized.query;
+    } else {
+      sanitized.query = query;
+    }
   }
   if (exchange.headers !== undefined) {
     sanitized.headers = sanitizeHeaders(exchange.headers, state);
   }
   if (typeof exchange.body === 'string') {
-    sanitized.body = sanitizeString(exchange.body, 'body', state);
+    const contentType = Object.entries(exchange.headers ?? {}).find(
+      ([name]) => name.toLowerCase() === 'content-type',
+    )?.[1];
+    sanitized.body = isFormUrlEncodedBody(exchange.body, contentType)
+      ? sanitizeFormBody(exchange.body, state)
+      : sanitizeString(exchange.body, 'body', state);
   } else if (exchange.body !== undefined) {
     sanitized.body = sanitizeJson(exchange.body, 'body', state);
   }
@@ -335,7 +363,12 @@ export async function sanitizeFile(
   const { fixture, fired } = sanitizeFixtureDocument(parsed);
   const next = serializeFixture(fixture);
   const changed = next !== raw;
-  const violations = findSecretViolations(next);
+  const violations = [
+    ...new Set([
+      ...findSecretViolations(next),
+      ...findFixtureCredentialViolations(JSON.parse(next) as FixtureFile),
+    ]),
+  ];
   if (options.write && changed) await writeFile(file, next, 'utf8');
   return { file, changed, fired, violations };
 }

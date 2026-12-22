@@ -19,6 +19,7 @@ export const REDACTED_HEADER_NAMES: readonly string[] = [
   'job-token',
   'proxy-authorization',
   'x-api-key',
+  'x-auth-token',
   'api-key',
   'cookie',
   'set-cookie',
@@ -36,6 +37,9 @@ export const REDACTED_QUERY_PARAMS: readonly string[] = [
   'signature',
   'client_secret',
   'refresh_token',
+  'access-token',
+  'private-token',
+  'api-key',
 ];
 
 /**
@@ -82,7 +86,7 @@ export function isRedactedHeader(name: string): boolean {
  * Whether a query parameter is one of the sensitive ones — spec chapter 05 §9.3.
  */
 export function isRedactedQueryParam(name: string): boolean {
-  return REDACTED_QUERY_SET.has(name.toLowerCase());
+  return REDACTED_QUERY_SET.has(name.toLowerCase().replace(/-/g, '_'));
 }
 
 /**
@@ -136,11 +140,16 @@ export function redactUrl(url: string): string {
  */
 export function redactBody(body: unknown): unknown {
   if (body === null || typeof body !== 'object') {
-    if (typeof body === 'string') return truncate(body);
+    if (typeof body === 'string') return truncate(redactFormString(body));
     return body;
   }
   if (Array.isArray(body)) return body.map((element) => redactBodyElement(element));
   return redactBodyObject(body, true);
+}
+
+/** Redact sensitive form-encoded fields, e.g. Gitee's `access_token` — spec chapter 05 §9.3. */
+export function redactFormString(body: string): string {
+  return redactQueryString(body);
 }
 
 /**

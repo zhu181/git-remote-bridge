@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "host": "cnb",
+  "resource": "error",
+  "scenario": "errors.409",
+  "recordedAt": "2026-12-18T12:00:00Z",
+  "recordedBy": "fixture-transcription@0.1.0",
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "https://api.cnb.cool/swagger.json",
+      "git show research/cnb:docs/research/parity-cnb.md"
+    ]
+  },
+  "source": {
+    "apiBaseUrl": "https://api.cnb.cool",
+    "account": "octo-org",
+    "product": "CNB",
+    "productVersion": "1.0"
+  },
+  "substitutions": {},
+  "sanitized": [
+    "headers.authorization"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/octo-org/demo-project",
+      "status": 409,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "{\"errcode\":10,\"errmsg\":\"conflict\"}",
+      "bodySha256": "66cd03658191f942db2f82ebc6c9bf6e8a1f60090532354aed8b833e8564dccc"
+    }
+  ]
+}

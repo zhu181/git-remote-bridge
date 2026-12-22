@@ -67,17 +67,29 @@ export const DEFAULT_RETRY_POLICY: RetryPolicy = {
  * A method in `retryMethods` is eligible; `POST`/`PATCH` become eligible when the request
  * carries an idempotency key and the policy allows it.
  */
-export function isMethodEligible(request: HttpRequest, policy: RetryPolicy): boolean {
+export function isMethodEligible(
+  request: HttpRequest,
+  policy: RetryPolicy,
+  profile?: HostProfile,
+): boolean {
   if (policy.retryMethods.includes(request.method)) return true;
-  return policy.retryWithIdempotencyKey && request.idempotencyKey !== undefined;
+  if (!policy.retryWithIdempotencyKey || request.idempotencyKey === undefined) return false;
+  // Without a profile (legacy unit-level check), preserve the historical policy-only rule.
+  if (profile !== undefined && profile.idempotencyHeader === undefined) return false;
+  return true;
 }
 
 /**
  * Whether a status is retried — spec chapter 05 §7.1 and §7.3.
  */
 export function isRetriableStatus(status: number, policy: RetryPolicy): boolean {
+  // These statuses carry non-retryable semantics even if a caller widens the policy.
+  if (RETRY_BLOCKED_STATUSES.includes(status)) return false;
   return policy.retryStatusCodes.includes(status);
 }
+
+/** Statuses that are never automatically retried, even with a server-provided wait. */
+export const RETRY_BLOCKED_STATUSES: readonly number[] = [409, 410, 412, 413, 418, 423, 555];
 
 /**
  * Whether a socket failure is retried — spec chapter 05 §7.3.

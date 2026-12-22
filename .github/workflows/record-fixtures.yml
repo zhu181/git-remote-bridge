@@ -8,8 +8,8 @@ on:
       host:
         description: Host to record against
         type: choice
-        options: [github, gitlab]
-        default: github
+        options: [all, github, gitlab, gitea, forgejo, bitbucket, gitee, gitcode, cnb]
+        default: all
       scenario:
         description: Scenario id, or "all"
         type: string
@@ -25,6 +25,12 @@ jobs:
     env:
       GRB_GITHUB_TOKEN: ${{ secrets.GRB_GITHUB_TOKEN }}
       GRB_GITLAB_TOKEN: ${{ secrets.GRB_GITLAB_TOKEN }}
+      GRB_GITEA_TOKEN: ${{ secrets.GRB_GITEA_TOKEN }}
+      GRB_FORGEJO_TOKEN: ${{ secrets.GRB_FORGEJO_TOKEN }}
+      GRB_BITBUCKET_TOKEN: ${{ secrets.GRB_BITBUCKET_TOKEN }}
+      GRB_GITEE_TOKEN: ${{ secrets.GRB_GITEE_TOKEN }}
+      GRB_GITCODE_TOKEN: ${{ secrets.GRB_GITCODE_TOKEN }}
+      GRB_CNB_TOKEN: ${{ secrets.GRB_CNB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

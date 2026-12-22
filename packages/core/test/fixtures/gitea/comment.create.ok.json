@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "gitea",
+  "resource": "comment",
+  "scenario": "comment.create.ok",
+  "recordedAt": "2026-11-21T10:15:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://gitea.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Gitea",
+    "productVersion": "1.22.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "POST",
+      "path": "/repos/octo-org/demo-project/issues/42/comments",
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-gitea-comment-create"
+      },
+      "body": "{\"id\":9003,\"html_url\":\"https://gitea.example.invalid/octo-org/demo-project/issues/42#issuecomment-9003\",\"pull_request_url\":\"\",\"issue_url\":\"https://gitea.example.invalid/octo-org/demo-project/issues/42\",\"user\":{\"id\":7,\"login\":\"octo-user\",\"login_name\":\"octo-user\",\"source_id\":0,\"full_name\":\"Octo User\",\"email\":\"octo-user@example.invalid\",\"avatar_url\":\"https://gitea.example.invalid/avatars/7\",\"html_url\":\"https://gitea.example.invalid/octo-user\",\"language\":\"en-US\",\"is_admin\":false,\"last_login\":\"2024-05-03T06:20:00Z\",\"created\":\"2023-02-11T09:30:00Z\",\"restricted\":false,\"active\":true,\"prohibit_login\":false,\"location\":\"\",\"website\":\"\",\"description\":\"\",\"visibility\":\"public\",\"followers_count\":3,\"following_count\":5,\"starred_repos_count\":9,\"user_counts\":{}},\"original_author\":\"\",\"original_author_id\":0,\"body\":\"Reproduced on the current head of the branch.\",\"created_at\":\"2024-04-06T12:10:00Z\",\"updated_at\":\"2024-04-06T12:10:00Z\",\"assets\":[]}",
+      "bodySha256": "7036954fdb03a419a2f3c789fd88cb03678443633d091ea0ffb2b1d2b699047e"
+    }
+  ]
+}

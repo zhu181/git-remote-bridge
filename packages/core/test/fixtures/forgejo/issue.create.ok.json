@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "host": "forgejo",
+  "resource": "issue",
+  "scenario": "issue.create.ok",
+  "recordedAt": "2026-11-21T10:40:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://codeberg.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Forgejo",
+    "productVersion": "9.0.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-forgejo-repo-for-issue-create"
+      },
+      "body": "{\"id\":731,\"owner\":{\"id\":42,\"login\":\"octo-org\",\"login_name\":\"\",\"source_id\":0,\"full_name\":\"Octo Organization\",\"email\":\"octo-org@example.invalid\",\"avatar_url\":\"https://codeberg.example.invalid/avatars/42\",\"html_url\":\"https://codeberg.example.invalid/octo-org\",\"language\":\"en-US\",\"is_admin\":false,\"last_login\":\"2024-05-02T08:00:00Z\",\"created\":\"2023-01-05T08:00:00Z\",\"restricted\":false,\"active\":true,\"prohibit_login\":false,\"location\":\"\",\"website\":\"\",\"description\":\"\",\"visibility\":\"public\",\"followers_count\":0,\"following_count\":0,\"starred_repos_count\":0,\"user_counts\":{}},\"name\":\"demo-project\",\"full_name\":\"octo-org/demo-project\",\"description\":\"Demo project used by the bridge fixture corpus\",\"empty\":false,\"private\":false,\"fork\":false,\"template\":false,\"mirror\":false,\"size\":512,\"language\":\"TypeScript\",\"languages_url\":\"https://codeberg.example.invalid/api/v1/repos/octo-org/demo-project/languages\",\"html_url\":\"https://codeberg.example.invalid/octo-org/demo-project\",\"url\":\"https://codeberg.example.invalid/api/v1/repos/octo-org/demo-project\",\"link\":\"\",\"ssh_url\":\"git@codeberg.example.invalid:octo-org/demo-project.git\",\"clone_url\":\"https://codeberg.example.invalid/octo-org/demo-project.git\",\"original_url\":\"\",\"website\":\"\",\"stars_count\":12,\"forks_count\":3,\"watchers_count\":7,\"open_issues_count\":2,\"open_pr_counter\":1,\"release_counter\":0,\"default_branch\":\"main\",\"archived\":false,\"created_at\":\"2024-03-01T10:00:00Z\",\"updated_at\":\"2024-05-02T08:30:00Z\",\"permissions\":{\"admin\":true,\"push\":true,\"pull\":true},\"has_issues\":true,\"internal_tracker\":{\"enable_time_tracker\":true,\"allow_only_contributors_to_track_time\":true,\"enable_issue_dependencies\":true},\"has_wiki\":true,\"has_pull_requests\":true,\"has_projects\":true,\"has_releases\":true,\"has_packages\":false,\"has_actions\":false,\"ignore_whitespace_conflicts\":false,\"allow_merge_commits\":true,\"allow_rebase\":true,\"allow_rebase_explicit\":true,\"allow_squash_merge\":true,\"allow_fast_forward_only_merge\":true,\"allow_rebase_update\":true,\"default_merge_style\":\"merge\",\"avatar_url\":\"\",\"internal\":false,\"mirror_interval\":\"\",\"topics\":[\"git\",\"bridge\"]}",
+      "bodySha256": "4666a6030cfd984975914639304476a1d04a7f67bb52860f6f595d290a2136f4"
+    },
+    {
+      "method": "POST",
+      "path": "/repos/octo-org/demo-project/issues",
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-forgejo-issue-create"
+      },
+      "body": "{\"id\":1190,\"url\":\"https://codeberg.example.invalid/api/v1/repos/octo-org/demo-project/issues/45\",\"html_url\":\"https://codeberg.example.invalid/octo-org/demo-project/issues/45\",\"number\":45,\"user\":{\"id\":7,\"login\":\"octo-user\",\"login_name\":\"octo-user\",\"source_id\":0,\"full_name\":\"Octo User\",\"email\":\"octo-user@example.invalid\",\"avatar_url\":\"https://codeberg.example.invalid/avatars/7\",\"html_url\":\"https://codeberg.example.invalid/octo-user\",\"language\":\"en-US\",\"is_admin\":false,\"last_login\":\"2024-05-03T06:20:00Z\",\"created\":\"2023-02-11T09:30:00Z\",\"restricted\":false,\"active\":true,\"prohibit_login\":false,\"location\":\"\",\"website\":\"\",\"description\":\"\",\"visibility\":\"public\",\"followers_count\":3,\"following_count\":5,\"starred_repos_count\":9,\"user_counts\":{}},\"original_author\":\"\",\"original_author_id\":0,\"title\":\"Document the Forgejo draft prefix\",\"body\":\"The Forgejo draft emulation uses the [WIP] prefix.\",\"ref\":\"\",\"assets\":[],\"labels\":[{\"id\":103,\"name\":\"good first issue\",\"color\":\"#7057FF\",\"description\":\"Good for newcomers\",\"exclusive\":false,\"is_archived\":false,\"url\":\"https://codeberg.example.invalid/api/v1/repos/octo-org/demo-project/labels/103\"}],\"milestone\":null,\"assignee\":{\"id\":7,\"login\":\"octo-user\",\"login_name\":\"octo-user\",\"source_id\":0,\"full_name\":\"Octo User\",\"email\":\"octo-user@example.invalid\",\"avatar_url\":\"https://codeberg.example.invalid/avatars/7\",\"html_url\":\"https://codeberg.example.invalid/octo-user\",\"language\":\"en-US\",\"is_admin\":false,\"last_login\":\"2024-05-03T06:20:00Z\",\"created\":\"2023-02-11T09:30:00Z\",\"restricted\":false,\"active\":true,\"prohibit_login\":false,\"location\":\"\",\"website\":\"\",\"description\":\"\",\"visibility\":\"public\",\"followers_count\":3,\"following_count\":5,\"starred_repos_count\":9,\"user_counts\":{}},\"assignees\":[{\"id\":7,\"login\":\"octo-user\",\"login_name\":\"octo-user\",\"source_id\":0,\"full_name\":\"Octo User\",\"email\":\"octo-user@example.invalid\",\"avatar_url\":\"https://codeberg.example.invalid/avatars/7\",\"html_url\":\"https://codeberg.example.invalid/octo-user\",\"language\":\"en-US\",\"is_admin\":false,\"last_login\":\"2024-05-03T06:20:00Z\",\"created\":\"2023-02-11T09:30:00Z\",\"restricted\":false,\"active\":true,\"prohibit_login\":false,\"location\":\"\",\"website\":\"\",\"description\":\"\",\"visibility\":\"public\",\"followers_count\":3,\"following_count\":5,\"starred_repos_count\":9,\"user_counts\":{}}],\"state\":\"open\",\"is_locked\":false,\"comments\":2,\"created_at\":\"2024-04-06T11:25:00Z\",\"updated_at\":\"2024-04-06T11:25:00Z\",\"closed_at\":null,\"due_date\":null,\"pull_request\":null,\"repository\":{\"id\":731,\"name\":\"demo-project\",\"owner\":\"octo-org\",\"full_name\":\"octo-org/demo-project\"},\"pin_order\":0}",
+      "bodySha256": "a5daf5ccca99d20e3a3cf4b36d47aeabbf593429b2937a6f604c011603a22885"
+    }
+  ]
+}

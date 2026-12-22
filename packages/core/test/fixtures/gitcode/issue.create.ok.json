@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "gitcode",
+  "resource": "issue",
+  "scenario": "issue.create.ok",
+  "recordedAt": "2026-11-20T09:41:00Z",
+  "recordedBy": "docs/research/parity-gitcode.md",
+  "source": {
+    "apiBaseUrl": "https://gitcode.example.invalid/api/v5",
+    "account": "octo-org",
+    "product": "GitCode",
+    "productVersion": "OpenAPI v5"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitcode.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "POST",
+      "path": "/repos/octo-org/issues",
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-gitcode-issue-create-1"
+      },
+      "body": "{\"id\":43042,\"number\":71,\"title\":\"Fixture issue created\",\"body\":\"Created from the recorded fixture.\",\"state\":\"open\",\"html_url\":\"https://gitcode.example.invalid/octo-org/demo-project/issues/71\",\"user\":{\"id\":43001,\"login\":\"octo-user\",\"name\":\"Octo User\",\"avatar_url\":\"https://gitcode.example.invalid/avatars/octo-user.png\",\"url\":\"https://gitcode.example.invalid/octo-user\",\"html_url\":\"https://gitcode.example.invalid/octo-user\",\"type\":\"User\"},\"labels\":[],\"milestone\":null,\"security_hole\":false,\"repository\":{\"id\":1234567,\"full_name\":\"octo-org/demo-project\",\"html_url\":\"https://gitcode.example.invalid/octo-org/demo-project\"},\"created_at\":\"2026-11-03T09:00:00+08:00\",\"updated_at\":\"2026-11-03T09:00:00+08:00\",\"comments\":0}",
+      "bodySha256": "a3a3ead9647d0be1e14279a7bd580a228362729f5f60c492cd3f1efb4b68a7a5"
+    }
+  ]
+}

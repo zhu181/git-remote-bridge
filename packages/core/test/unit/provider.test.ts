@@ -175,8 +175,8 @@ test('amendments 41/42/44: the three new features carry the host asymmetry', () 
 
   assert.equal(gitlab['issues.dueDate'].support, 'supported');
   assert.equal(gitlab['issues.internal'].support, 'supported');
-  assert.equal(gitlab['labels.default'].support, 'unsupported');
-  assert.equal(gitlab['labels.default'].whenUnsupported, 'error');
+  assert.equal(gitlab['labels.default'].support, 'partial');
+  assert.equal(gitlab['labels.default'].whenUnsupported, 'degrade');
   assert.deepEqual(gitlab['labels.default'].unrepresentableFields, ['Label.default']);
 });
 
@@ -192,14 +192,15 @@ test('repos.readme: GitHub supported, GitLab unsupported with an error (spec 04 
 });
 
 test('the registry resolves a host to its adapter factory', () => {
-  assert.equal(ADAPTERS.github.host, 'github');
-  assert.equal(ADAPTERS.gitlab.host, 'gitlab');
-  assert.equal(ADAPTERS.github.capabilities().host, 'github');
-  assert.equal(ADAPTERS.gitlab.capabilities().host, 'gitlab');
+  assert.equal(ADAPTERS.github?.host, 'github');
+  assert.equal(ADAPTERS.gitlab?.host, 'gitlab');
+  assert.equal(ADAPTERS.github?.capabilities().host, 'github');
+  assert.equal(ADAPTERS.gitlab?.capabilities().host, 'gitlab');
 });
 
 test('providerFor builds the Provider from the registered factory', () => {
   const original = ADAPTERS.github;
+  assert.ok(original, 'the GitHub placeholder is registered');
   const sentinel = new Error('the registered factory was called');
   let seenRemote: string | undefined;
   let seenTransport: unknown;
@@ -276,4 +277,29 @@ test('ItemRef names the canonical resource kinds', () => {
   const ref: ItemRef = { kind: 'issue', number: 1 };
   assert.equal(ref.kind, 'issue');
   assert.equal(ref.number, 1);
+});
+
+test('loading the core package registers an adapter for all eight hosts', () => {
+  const hosts = [
+    'github',
+    'gitlab',
+    'gitea',
+    'forgejo',
+    'bitbucket',
+    'gitee',
+    'gitcode',
+    'cnb',
+  ] as const;
+  for (const host of hosts) {
+    assert.equal(ADAPTERS[host]?.host, host, `${host} must have a registered adapter`);
+    const provider = providerFor({
+      name: `${host}-main`,
+      host,
+      credential: { host, token: 'token', kind: 'pat' },
+      apiBaseUrl: `https://api.${host}.example`,
+      apiVersion: '',
+    });
+    assert.equal(provider.host, host);
+    assert.equal(provider.capabilities().host, host);
+  }
 });

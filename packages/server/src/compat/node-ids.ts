@@ -24,8 +24,8 @@ export interface CompatNodeIdPayload {
   readonly host: string;
   readonly owner: string;
   readonly repo: string;
-  /** The host-native number — issues, pull requests, milestones. */
-  readonly number?: number;
+  /** The host-native number — issues may be alphanumeric strings. */
+  readonly number?: number | string;
   /** The host-native id — repositories, comments, labels, users. */
   readonly id?: string;
 }
@@ -80,6 +80,12 @@ export function decodeNodeId(id: string): CompatNodeIdPayload {
   const repo = candidate['repo'];
   const number = candidate['number'];
   const idValue = candidate['id'];
+  const validNumber =
+    number === undefined ||
+    (kind === 'issue'
+      ? (typeof number === 'number' && Number.isInteger(number)) ||
+        (typeof number === 'string' && number.length > 0)
+      : typeof number === 'number' && Number.isInteger(number));
   const valid =
     typeof kind === 'string' &&
     knownKinds.includes(kind) &&
@@ -89,7 +95,7 @@ export function decodeNodeId(id: string): CompatNodeIdPayload {
     owner.length > 0 &&
     typeof repo === 'string' &&
     repo.length > 0 &&
-    (number === undefined || (typeof number === 'number' && Number.isInteger(number))) &&
+    validNumber &&
     (idValue === undefined || typeof idValue === 'string');
   if (!valid) {
     throw new NotFoundError(`could not resolve to a node with the global id of '${id}'`, {
@@ -101,7 +107,7 @@ export function decodeNodeId(id: string): CompatNodeIdPayload {
     host,
     owner,
     repo,
-    ...(typeof number === 'number' ? { number } : {}),
+    ...(typeof number === 'number' || typeof number === 'string' ? { number } : {}),
     ...(typeof idValue === 'string' ? { id: idValue } : {}),
   };
 }

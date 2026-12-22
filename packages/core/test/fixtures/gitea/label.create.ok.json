@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "gitea",
+  "resource": "label",
+  "scenario": "label.create.ok",
+  "recordedAt": "2026-11-21T10:15:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://gitea.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Gitea",
+    "productVersion": "1.22.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "POST",
+      "path": "/repos/octo-org/demo-project/labels",
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-gitea-label-create"
+      },
+      "body": "{\"id\":103,\"name\":\"good first issue\",\"color\":\"#7057FF\",\"description\":\"Good for newcomers\",\"exclusive\":false,\"is_archived\":false,\"url\":\"https://gitea.example.invalid/api/v1/repos/octo-org/demo-project/labels/103\"}",
+      "bodySha256": "642f16108b46d32d7aa535daad636912fdc86c946948f4ba1ce1de55f8e205f1"
+    }
+  ]
+}

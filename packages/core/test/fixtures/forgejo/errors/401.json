@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "forgejo",
+  "resource": "error",
+  "scenario": "errors.401",
+  "recordedAt": "2026-11-21T10:40:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://codeberg.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Forgejo",
+    "productVersion": "9.0.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project",
+      "status": 401,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-forgejo-err-401"
+      },
+      "body": "{\"message\":\"token is required\",\"url\":\"https://codeberg.example.invalid/api/swagger\"}",
+      "bodySha256": "4dfc9f6c304084824cec7d1ab5f2b83cece2a8e1bab00037c04c00118d4b494d"
+    }
+  ]
+}

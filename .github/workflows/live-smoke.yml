@@ -11,10 +11,14 @@ on:
       host:
         description: Which host to smoke
         type: choice
-        options: [all, github, gitlab]
+        options: [all, github, gitlab, gitea, forgejo, bitbucket, gitee, gitcode, cnb]
         default: all
       update_fixtures:
         description: Re-record the selected host's fixtures and upload them as an artifact
+        type: boolean
+        default: false
+      write_smoke:
+        description: Run the manual write smoke (creates and deletes a label on the target repository)
         type: boolean
         default: false
 
@@ -27,8 +31,23 @@ jobs:
     name: live-smoke
     runs-on: ubuntu-24.04
     env:
+      GRB_LIVE: '1'
       GRB_GITHUB_TOKEN: ${{ secrets.GRB_GITHUB_TOKEN }}
       GRB_GITLAB_TOKEN: ${{ secrets.GRB_GITLAB_TOKEN }}
+      GRB_GITEA_TOKEN: ${{ secrets.GRB_GITEA_TOKEN }}
+      GRB_FORGEJO_TOKEN: ${{ secrets.GRB_FORGEJO_TOKEN }}
+      GRB_BITBUCKET_TOKEN: ${{ secrets.GRB_BITBUCKET_TOKEN }}
+      GRB_GITEE_TOKEN: ${{ secrets.GRB_GITEE_TOKEN }}
+      GRB_GITCODE_TOKEN: ${{ secrets.GRB_GITCODE_TOKEN }}
+      GRB_CNB_TOKEN: ${{ secrets.GRB_CNB_TOKEN }}
+      GRB_GITHUB_TARGET: ${{ vars.GRB_GITHUB_TARGET }}
+      GRB_GITLAB_TARGET: ${{ vars.GRB_GITLAB_TARGET }}
+      GRB_GITEA_TARGET: ${{ vars.GRB_GITEA_TARGET }}
+      GRB_FORGEJO_TARGET: ${{ vars.GRB_FORGEJO_TARGET }}
+      GRB_BITBUCKET_TARGET: ${{ vars.GRB_BITBUCKET_TARGET }}
+      GRB_GITEE_TARGET: ${{ vars.GRB_GITEE_TARGET }}
+      GRB_GITCODE_TARGET: ${{ vars.GRB_GITCODE_TARGET }}
+      GRB_CNB_TARGET: ${{ vars.GRB_CNB_TARGET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,17 +56,26 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Live adapter tests
+        env:
+          GRB_LIVE_HOSTS: ${{ inputs.host == 'all' && '' || inputs.host }}
+        run: npm run test:live
+      - name: Manual write smoke
+        if: github.event_name == 'workflow_dispatch' && inputs.write_smoke
+        env:
+          GRB_LIVE_WRITES: '1'
+          GRB_LIVE_HOSTS: ${{ inputs.host == 'all' && '' || inputs.host }}
         run: npm run test:live
       - name: Recorded-fixture drift check
+        env:
+          GRB_LIVE_HOSTS: ${{ inputs.host == 'all' && '' || inputs.host }}
         run: npm run fixtures:verify-live | tee drift-report.txt
 
       # Only a manual run with update_fixtures set records; the workflow still never commits.
-      - name: Re-record github fixtures
-        if: inputs.update_fixtures && (inputs.host == 'all' || inputs.host == 'github')
-        run: npm run fixtures:record -- --host=github --all
-      - name: Re-record gitlab fixtures
-        if: inputs.update_fixtures && (inputs.host == 'all' || inputs.host == 'gitlab')
-        run: npm run fixtures:record -- --host=gitlab --all
+      - name: Re-record selected host fixtures
+        if: inputs.update_fixtures
+        env:
+          INPUT_HOST: ${{ inputs.host }}
+        run: npm run fixtures:record -- --host="$INPUT_HOST" --all
       - name: Upload re-recorded fixtures
         if: inputs.update_fixtures
         uses: actions/upload-artifact@v4
@@ -68,7 +96,12 @@ jobs:
               .split('\n')
               .map((line) => /^DRIFT (\S+)\/(.+)\.json$/.exec(line.trim()))
               .filter((match) => match !== null)
-              .map((match) => ({ host: match[1], scenario: match[2] }));
+              .map((match) => ({
+                host: match[1],
+                scenario: match[2].startsWith('errors/')
+                  ? `errors.${match[2].slice('errors/'.length)}`
+                  : match[2],
+              }));
             for (const { host, scenario } of drifted) {
               await github.rest.issues.create({
                 owner: context.repo.owner,

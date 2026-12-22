@@ -9,7 +9,11 @@
 import type { HostId } from '../model/index.js';
 import type { RateLimitState } from '../errors/index.js';
 import { createHttpResponse, TransportError } from './errors.js';
+import { redactUrl } from './redact.js';
 import type { HttpRequest, HttpResponse } from './types.js';
+
+const MAX_REDIRECTS = 3;
+const REDIRECT_STATUSES = new Set([301, 302, 307, 308]);
 
 /** The options of a {@link FetchTransport} — spec chapter 05 §11.2. */
 export interface FetchTransportOptions {
@@ -44,7 +48,10 @@ export class FetchTransport {
 
   /** Perform one HTTP request — spec chapter 05 §11.2. */
   async request(req: HttpRequest): Promise<HttpResponse> {
-    const url = this.buildUrl(req);
+    const initialUrl = this.buildUrl(req);
+    let currentUrl = initialUrl;
+    const initialOrigin = originOf(initialUrl);
+    let redirects = 0;
     const headers: Record<string, string> = { ...this.headers };
     for (const [name, value] of Object.entries(req.headers ?? {})) {
       headers[name] = value;
@@ -58,40 +65,95 @@ export class FetchTransport {
             controller.abort();
           }, timeoutMs);
     try {
-      const response = await this.fetchImpl(url, {
-        method: req.method,
-        headers,
-        ...(req.body === undefined ? {} : { body: req.body as NonNullable<RequestInit['body']> }),
-        signal: controller.signal,
-      });
-      const body = new Uint8Array(await response.arrayBuffer());
-      return createHttpResponse({
-        status: response.status,
-        headers: lowerCasedHeaders(response.headers),
-        body,
-        attempts: 1,
-        host: this.host,
-      });
+      for (;;) {
+        const response = await this.fetchImpl(currentUrl, {
+          method: req.method,
+          headers,
+          redirect: 'manual',
+          ...(req.body === undefined ? {} : { body: req.body as NonNullable<RequestInit['body']> }),
+          signal: controller.signal,
+        });
+        if (REDIRECT_STATUSES.has(response.status)) {
+          const location = response.headers.get('location');
+          if (location !== null && location !== '') {
+            if (redirects >= MAX_REDIRECTS) {
+              throw new TransportError({
+                kind: 'unknown',
+                host: this.host,
+                message: `too many redirects for ${redactUrl(currentUrl)}`,
+                status: response.status,
+                method: req.method,
+                url: redactUrl(currentUrl),
+              });
+            }
+            let nextUrl: URL;
+            try {
+              nextUrl = new URL(location, currentUrl);
+            } catch {
+              throw new TransportError({
+                kind: 'unknown',
+                host: this.host,
+                message: `invalid redirect location from ${redactUrl(currentUrl)}`,
+                status: response.status,
+                method: req.method,
+                url: redactUrl(currentUrl),
+              });
+            }
+            if (nextUrl.origin !== initialOrigin) {
+              throw new TransportError({
+                kind: 'unknown',
+                host: this.host,
+                message: `refusing to follow a cross-origin redirect to ${redactUrl(nextUrl.toString())}`,
+                status: response.status,
+                method: req.method,
+                url: redactUrl(currentUrl),
+              });
+            }
+            if (response.body !== null) {
+              try {
+                await response.body.cancel();
+              } catch {
+                // Ignore cancellation failures; the redirect response is discarded.
+              }
+            }
+            redirects += 1;
+            currentUrl = nextUrl.toString();
+            continue;
+          }
+        }
+        const body = new Uint8Array(await response.arrayBuffer());
+        return createHttpResponse({
+          status: response.status,
+          headers: lowerCasedHeaders(response.headers),
+          body,
+          attempts: 1,
+          host: this.host,
+        });
+      }
     } catch (err) {
+      if (err instanceof TransportError) throw err;
       if (isAbortError(err) || controller.signal.aborted) {
+        const safeUrl = redactUrl(currentUrl);
         throw new TransportError({
           kind: 'timeout',
           host: this.host,
-          message: `the request to ${url} timed out`,
+          message: `the request to ${safeUrl} timed out`,
           method: req.method,
-          url,
+          url: safeUrl,
           timeoutMs,
         });
       }
       const code = errorCode(err);
+      const safeUrl = redactUrl(currentUrl);
+      const rawMessage = err instanceof Error ? err.message : String(err);
       throw new TransportError({
         kind: 'network',
         host: this.host,
-        message: err instanceof Error ? err.message : String(err),
+        message: sanitizeErrorText(rawMessage, currentUrl, initialUrl, safeUrl),
         code,
         socketCode: code,
         method: req.method,
-        url,
+        url: safeUrl,
       });
     } finally {
       if (timer !== undefined) clearTimeout(timer);
@@ -119,6 +181,39 @@ export class FetchTransport {
     }
     return parts.length === 0 ? base : `${base}?${parts.join('&')}`;
   }
+}
+
+function originOf(url: string): string | undefined {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return undefined;
+  }
+}
+
+function sanitizeErrorText(
+  message: string,
+  currentUrl: string,
+  initialUrl: string,
+  safeUrl: string,
+): string {
+  return (
+    message
+      .split(currentUrl)
+      .join(safeUrl)
+      .split(initialUrl)
+      .join(redactUrl(initialUrl))
+      // Query/form tokens may appear outside the URL in a transport error message.
+      .replace(
+        /((?:^|[?&\s])(?:access_token|private_token|token|api_key|apikey|signature|client_secret|refresh_token)=)[^&\s]*/gi,
+        '$1<redacted>',
+      )
+      // JSON-shaped secrets may appear in a serialized request echoed back by the runtime.
+      .replace(
+        /("(?:access_token|private_token|token|api_key|apikey|signature|client_secret|refresh_token)"\s*:\s*")[^"]*/gi,
+        '$1<redacted>',
+      )
+  );
 }
 
 /** Lower-case the header names and join repeated values — spec chapter 05 §5. */

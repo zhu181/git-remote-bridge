@@ -2,6 +2,1094 @@
   "version": 1,
   "fixtures": [
     {
+      "path": "bitbucket/comment.create.ok.json",
+      "sha256": "c222aa3793bc96149fc3a90b6c96f9e318f9ec364b3005db4bb24679fc3c36b5",
+      "host": "bitbucket",
+      "resource": "comment",
+      "scenario": "comment.create.ok",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/comment.list.page1.json",
+      "sha256": "c1b8518ee7d58edbe932845156b0e23190774f1abf3922cf10f7301170399005",
+      "host": "bitbucket",
+      "resource": "comment",
+      "scenario": "comment.list.page1",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/errors/401.json",
+      "sha256": "7a5190a54f1bfaa41c5ef409568533319171528f83659b96b8dd721f7a227322",
+      "host": "bitbucket",
+      "resource": "error",
+      "scenario": "errors.401",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/errors/403-rate-limit.json",
+      "sha256": "108f69d3aad1aee0f4478641e1ec831c554674f22f6054185127df98843357f1",
+      "host": "bitbucket",
+      "resource": "error",
+      "scenario": "errors.403-rate-limit",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/errors/403.json",
+      "sha256": "34d301c928eb739055807abf63ef4ec3d9ad1335f8df70d94ee6f84922ed191e",
+      "host": "bitbucket",
+      "resource": "error",
+      "scenario": "errors.403",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/errors/404.json",
+      "sha256": "557a778bb02b24f01d478fad55c4c6aa4e6fa2fc6e67a168fc31085bb7c34318",
+      "host": "bitbucket",
+      "resource": "error",
+      "scenario": "errors.404",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/errors/409.json",
+      "sha256": "7a8937a877e4e048cc5c7191cc534b7441b33f3527b5eba4dae114d6938dd2c0",
+      "host": "bitbucket",
+      "resource": "error",
+      "scenario": "errors.409",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/errors/418.json",
+      "sha256": "2188f9ebede8f9ae3cb82c4f19f8391386dd516052ce77a8b4ee2116d9b22158",
+      "host": "bitbucket",
+      "resource": "error",
+      "scenario": "errors.418",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/errors/422.json",
+      "sha256": "aae5ee5264da202b911024fe34f259e402f2ea94ea5e552c61145d7ac3205757",
+      "host": "bitbucket",
+      "resource": "error",
+      "scenario": "errors.422",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/errors/500.json",
+      "sha256": "29253e678fcf553e8fb3f40cd822c52f2bd7acd001da1d813821d7918fd29661",
+      "host": "bitbucket",
+      "resource": "error",
+      "scenario": "errors.500",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/errors/network.json",
+      "sha256": "8ef29b125be996798c8f08b23fb1b51782e32fc7f8ff9af6f723209b2a2ac9b3",
+      "host": "bitbucket",
+      "resource": "error",
+      "scenario": "errors.network",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/errors/timeout.json",
+      "sha256": "e841dbe8bbf877ac01cbc4515aca0a25c308d55beeb01a21403ff832a1807be4",
+      "host": "bitbucket",
+      "resource": "error",
+      "scenario": "errors.timeout",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/pull-request.get.ok.json",
+      "sha256": "8daab427d230ea8952833fd4ce6d3c72d82136ec06276668516d8c6cc04e16cb",
+      "host": "bitbucket",
+      "resource": "pull-request",
+      "scenario": "pull-request.get.ok",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/pull-request.list.page1.json",
+      "sha256": "a8fbdba9f807edfbe1e743be183397f31bea646214bbcb9392e6918dd564fc51",
+      "host": "bitbucket",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page1",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/pull-request.list.page2.json",
+      "sha256": "f2fea7f1b39e894de048c4bf4315fe3a28861dc4d1c1432e6a108176c4d32f39",
+      "host": "bitbucket",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page2",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/pull-request.merge.ok.json",
+      "sha256": "93e29912cf38e3e72aeaba53832370ac33a6ee2ddb558bbaee4f6e7970e214cb",
+      "host": "bitbucket",
+      "resource": "pull-request",
+      "scenario": "pull-request.merge.ok",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/repository.get.not-found.json",
+      "sha256": "4e1f8eec6902d30eea45a05f61b0119e77b8928d6f3998febab397530837c8e7",
+      "host": "bitbucket",
+      "resource": "error",
+      "scenario": "repository.get.not-found",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "bitbucket/repository.get.ok.json",
+      "sha256": "656f045135d4d7b32a687690b4db6ce7dc5a614b6c24ec21798193206465882e",
+      "host": "bitbucket",
+      "resource": "repository",
+      "scenario": "repository.get.ok",
+      "recordedAt": "2026-12-19T12:00:00Z"
+    },
+    {
+      "path": "cnb/comment.create.ok.json",
+      "sha256": "a0f7cc2cea2869e67f7e0b03a184daec52f80836da9bde99a35f822e25e68815",
+      "host": "cnb",
+      "resource": "comment",
+      "scenario": "comment.create.ok",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/comment.list.page1.json",
+      "sha256": "a4646427b2d8b8fcc090ba06358b1b2eaef24e9e93496af1c5af083b22cfa7cf",
+      "host": "cnb",
+      "resource": "comment",
+      "scenario": "comment.list.page1",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/errors/401.json",
+      "sha256": "985cfae907636f3b5a58ab515c86ed22d45c8ac8a8d7fdda250e0e73b105221f",
+      "host": "cnb",
+      "resource": "error",
+      "scenario": "errors.401",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/errors/403-rate-limit.json",
+      "sha256": "bbf285881b8e70b5e1951269ce67d59ca9f86542edf0570ac96109097d902d2d",
+      "host": "cnb",
+      "resource": "error",
+      "scenario": "errors.403-rate-limit",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/errors/403.json",
+      "sha256": "a39a2632bbccbe1eb595331c85ad15a77c1ba8166d79047a04d2838ba70d8d27",
+      "host": "cnb",
+      "resource": "error",
+      "scenario": "errors.403",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/errors/404.json",
+      "sha256": "ec9467c1da7f4ba5399c255e62159323d486345dacab61216599e393d957cedb",
+      "host": "cnb",
+      "resource": "error",
+      "scenario": "errors.404",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/errors/409.json",
+      "sha256": "3340102cf16b8d2c75fc16f1af66f3d00f5c9315499879f672710fa2c0964696",
+      "host": "cnb",
+      "resource": "error",
+      "scenario": "errors.409",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/errors/418.json",
+      "sha256": "9a3b77bcb061c52a02fb3225cd538e78b8b0d450dce952618e32a142d0b6f619",
+      "host": "cnb",
+      "resource": "error",
+      "scenario": "errors.418",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/errors/422.json",
+      "sha256": "d92f7052d39520c46546c581dee80aae64b10432a5374f25b5a0c28c6e5fad26",
+      "host": "cnb",
+      "resource": "error",
+      "scenario": "errors.422",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/errors/500.json",
+      "sha256": "bd3239179dd043350c4af39eeb420a4cf823beb0aab19cef3a99dcb0185a122a",
+      "host": "cnb",
+      "resource": "error",
+      "scenario": "errors.500",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/errors/network.json",
+      "sha256": "08995d9dd4123e9d1299ff3450e11a903dd990b7d2fb6359340640b6f8a05b54",
+      "host": "cnb",
+      "resource": "error",
+      "scenario": "errors.network",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/errors/timeout.json",
+      "sha256": "8a56f30c87fb7debe6a1c1ce308e120b5413eb209bda5f14971682ba1af48df7",
+      "host": "cnb",
+      "resource": "error",
+      "scenario": "errors.timeout",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/issue.create.ok.json",
+      "sha256": "4e44092159c2bec6c916524f423e1d66668aeb861b0afc7ecefc6b2ff1dac889",
+      "host": "cnb",
+      "resource": "issue",
+      "scenario": "issue.create.ok",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/issue.get.ok.json",
+      "sha256": "2b0d998a04a8224b828d778921943e2f0a9051e98821546b4007757b9c9b03f5",
+      "host": "cnb",
+      "resource": "issue",
+      "scenario": "issue.get.ok",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/issue.list.page1.json",
+      "sha256": "f8af1a10129c7228e623a924d93425808d09baf030d188c796697506cb495461",
+      "host": "cnb",
+      "resource": "issue",
+      "scenario": "issue.list.page1",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/label.create.ok.json",
+      "sha256": "f22af6654a393e9272541a4937602afafd11e96a513c297d8de0363487b76aae",
+      "host": "cnb",
+      "resource": "label",
+      "scenario": "label.create.ok",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/label.list.ok.json",
+      "sha256": "6ff5b6785bf92f00ce7035cb28b4361fca7e4f5a47090b76d471e05e1190eade",
+      "host": "cnb",
+      "resource": "label",
+      "scenario": "label.list.ok",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/pull-request.get.ok.json",
+      "sha256": "04803a1dfa579962977fa414069eb9ea0030a10404b0e436900dc29d66973267",
+      "host": "cnb",
+      "resource": "pull-request",
+      "scenario": "pull-request.get.ok",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/pull-request.list.page1.json",
+      "sha256": "88e54d8bc026216e476cb43cb68d2d3e252c609f934fd6ac57c9eeca5970c19d",
+      "host": "cnb",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page1",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/pull-request.list.page2.json",
+      "sha256": "6d4d21eb726a8b7875adb023d5a41a7a658418009cc2ce874464356d8a1a1014",
+      "host": "cnb",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page2",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/pull-request.merge.ok.json",
+      "sha256": "6d4c4946f477b8f9add8cd79248b87ec3fe5c82140662c017f40d257cb62d3c7",
+      "host": "cnb",
+      "resource": "pull-request",
+      "scenario": "pull-request.merge.ok",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/repository.get.not-found.json",
+      "sha256": "d4cc38de9fda1be26ab71c7bdc7255d4050e444821a7b42c5fb1236c083ab8fa",
+      "host": "cnb",
+      "resource": "repository",
+      "scenario": "repository.get.not-found",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "cnb/repository.get.ok.json",
+      "sha256": "05ac40c2a432538fe03d478fd2a4840605c63b785745d55a18c6f3dd0abec456",
+      "host": "cnb",
+      "resource": "repository",
+      "scenario": "repository.get.ok",
+      "recordedAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "path": "forgejo/comment.create.ok.json",
+      "sha256": "88781859d24dc3fa259038499df1116375b4fe5232f1522f53321ed0752c751a",
+      "host": "forgejo",
+      "resource": "comment",
+      "scenario": "comment.create.ok",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/comment.list.page1.json",
+      "sha256": "06a93312e5fd87aa201b88ea1a50c4b28f904c3fe17d292666cb3fedff16d89b",
+      "host": "forgejo",
+      "resource": "comment",
+      "scenario": "comment.list.page1",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/errors/401.json",
+      "sha256": "2b5a1fb1b2c343cfdda84c2e41dc477c77c4e78bf78c02ba0db5d7a5760fdba8",
+      "host": "forgejo",
+      "resource": "error",
+      "scenario": "errors.401",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/errors/403-rate-limit.json",
+      "sha256": "999f2eb7d687727aa88ae8381c4a3b331133a44300272f133d3888521da340f5",
+      "host": "forgejo",
+      "resource": "error",
+      "scenario": "errors.403-rate-limit",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/errors/403.json",
+      "sha256": "d29f48711b5ab36838f5ac0cd223fb90e4af3af232512ea99be113e18eb5097a",
+      "host": "forgejo",
+      "resource": "error",
+      "scenario": "errors.403",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/errors/404.json",
+      "sha256": "26561e8a60e5d4a1b08cbc6bbbca6e332a3da1202251801766df75849d891ad7",
+      "host": "forgejo",
+      "resource": "error",
+      "scenario": "errors.404",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/errors/409.json",
+      "sha256": "d1a8722f2023f8ecd715b46b7871fd2c26cd564876ea836698c1f032fe022b91",
+      "host": "forgejo",
+      "resource": "error",
+      "scenario": "errors.409",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/errors/418.json",
+      "sha256": "ddf9c38d0058672e14e96e727253c6b50dd7b7fc57446c767c250f496feaa380",
+      "host": "forgejo",
+      "resource": "error",
+      "scenario": "errors.418",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/errors/422.json",
+      "sha256": "95664ede247ec5923586a87371e777e3e43aae23ca05dc50b081ca1801f6fdaa",
+      "host": "forgejo",
+      "resource": "error",
+      "scenario": "errors.422",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/errors/500.json",
+      "sha256": "177c3e4e7a0c132b9b5753a89a76199185dcce8e3175a65149e802a185d6f685",
+      "host": "forgejo",
+      "resource": "error",
+      "scenario": "errors.500",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/errors/network.json",
+      "sha256": "112e5be00fb13f34586e3cd4f40df3bddbe43c176696fa5112cd14f2119f7809",
+      "host": "forgejo",
+      "resource": "error",
+      "scenario": "errors.network",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/errors/timeout.json",
+      "sha256": "7a68c6f79cf0a5a5f4e0d3aeda5d600ea449a5dfeae475b77a567bb82ec24c80",
+      "host": "forgejo",
+      "resource": "error",
+      "scenario": "errors.timeout",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/issue.create.ok.json",
+      "sha256": "ff5d1272977be5828be0475e62fd8173c95e46d1258a9864da196487bc09c87a",
+      "host": "forgejo",
+      "resource": "issue",
+      "scenario": "issue.create.ok",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/issue.get.ok.json",
+      "sha256": "d15106161563484c23027c83fe43402aed7078936a2c76a578a0457898eb4177",
+      "host": "forgejo",
+      "resource": "issue",
+      "scenario": "issue.get.ok",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/issue.list.page1.json",
+      "sha256": "7794db1a21831fc8e144df4aa80da08a605b91e84a2d42136cd2f45f1da71f2e",
+      "host": "forgejo",
+      "resource": "issue",
+      "scenario": "issue.list.page1",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/label.create.ok.json",
+      "sha256": "b62f927aa1e8291e86ddb2a92f22449b3a83081cfe4645e0b826bee28dbfd62d",
+      "host": "forgejo",
+      "resource": "label",
+      "scenario": "label.create.ok",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/label.list.ok.json",
+      "sha256": "ded37b212afe569d2505baef82288840be1d4f48fbe86b3af37f01c52d4b6910",
+      "host": "forgejo",
+      "resource": "label",
+      "scenario": "label.list.ok",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/pull-request.get.ok.json",
+      "sha256": "761cd178883e4a0645c95fe177c09e89a57cae2b1cd841573a9cb36d5402ccd5",
+      "host": "forgejo",
+      "resource": "pull-request",
+      "scenario": "pull-request.get.ok",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/pull-request.list.page1.json",
+      "sha256": "5cadb6fa355e6160b18965b721587aa5c751a69df52c1a50dc052d676a5bb6e4",
+      "host": "forgejo",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page1",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/pull-request.list.page2.json",
+      "sha256": "a7e05415e7f0a1f4a7c7107f8437b7e67aa21e037455593f7d27433dd7f5d539",
+      "host": "forgejo",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page2",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/pull-request.merge.ok.json",
+      "sha256": "bed6e0c71e07d80682ec7ab1850dde522ffe42d929062713dadfeae50e227ec4",
+      "host": "forgejo",
+      "resource": "pull-request",
+      "scenario": "pull-request.merge.ok",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/repository.get.issues-disabled.json",
+      "sha256": "f32b096bdc3aab71df16ca3371301e892d922e88d34b503bdcb876fcd1703121",
+      "host": "forgejo",
+      "resource": "repository",
+      "scenario": "repository.get.issues-disabled",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/repository.get.not-found.json",
+      "sha256": "360fd220ce22b992ce3b7ef78528d152ad61f4c73c90b47322eb0667ed962700",
+      "host": "forgejo",
+      "resource": "repository",
+      "scenario": "repository.get.not-found",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "forgejo/repository.get.ok.json",
+      "sha256": "17d0c5d834302841a6e3768270dfdd298cf36b6fa948c96715bf237f76b4c61d",
+      "host": "forgejo",
+      "resource": "repository",
+      "scenario": "repository.get.ok",
+      "recordedAt": "2026-11-21T10:40:00Z"
+    },
+    {
+      "path": "gitcode/comment.create.ok.json",
+      "sha256": "679223003affe6f4bbaec8b1090c7425fbf61104e5548c2a2f752591511670fb",
+      "host": "gitcode",
+      "resource": "comment",
+      "scenario": "comment.create.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/comment.list.page1.json",
+      "sha256": "df4fdb08a2c1e65e411bb7ef34f80ea8568312e1a951f343b0bec00decec1abc",
+      "host": "gitcode",
+      "resource": "comment",
+      "scenario": "comment.list.page1",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/errors/401.json",
+      "sha256": "d9174314b2b440fb5f51e9d70d87e80d6bcbda015082d3bf99f2ec30c1f096f6",
+      "host": "gitcode",
+      "resource": "error",
+      "scenario": "errors.401",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/errors/403-rate-limit.json",
+      "sha256": "a60c5cabf7866d16f178a4ba14934c06055773fb7a3ee746ba70ba9ac131854e",
+      "host": "gitcode",
+      "resource": "error",
+      "scenario": "errors.403-rate-limit",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/errors/403.json",
+      "sha256": "6900c149c2ad4643d1898a4c97ab60f5af5e22672afffc0164c4ffeb80958957",
+      "host": "gitcode",
+      "resource": "error",
+      "scenario": "errors.403",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/errors/404.json",
+      "sha256": "52905c6cdcd3dac0d071643265881df29ac384265e29e775e8dc99dbc6cd10f4",
+      "host": "gitcode",
+      "resource": "error",
+      "scenario": "errors.404",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/errors/409.json",
+      "sha256": "aaa6bf991b02b2845a7002ecebcb34451ab9cf81240e8f4474cf5b72241e3987",
+      "host": "gitcode",
+      "resource": "error",
+      "scenario": "errors.409",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/errors/418.json",
+      "sha256": "b120a678e8873c66a068b602d0dad7b41cac52bd633f17cc648852b0b164ead8",
+      "host": "gitcode",
+      "resource": "error",
+      "scenario": "errors.418",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/errors/422.json",
+      "sha256": "397ca147a6f1d97fe900624fcf1fac72630832e9a6bfaa428ed742d907df866c",
+      "host": "gitcode",
+      "resource": "error",
+      "scenario": "errors.422",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/errors/500.json",
+      "sha256": "f07e036d3931d5c7d8978a167ae45be07a5e83d055e42ad61254635b1a000187",
+      "host": "gitcode",
+      "resource": "error",
+      "scenario": "errors.500",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/errors/network.json",
+      "sha256": "f3628a28624ab48127f1a82089bba0593a28be5981b482ef16201328ab48d239",
+      "host": "gitcode",
+      "resource": "error",
+      "scenario": "errors.network",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/errors/timeout.json",
+      "sha256": "441dc7aea00c9f2c396cb5fe3bbb1088afd6c4fba642d3c7a7d7ce56845bb611",
+      "host": "gitcode",
+      "resource": "error",
+      "scenario": "errors.timeout",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/issue.create.ok.json",
+      "sha256": "4a9b92da443afc942b6281bfa30e82970b9ab52286a0b349329f86a0bd4e1aa2",
+      "host": "gitcode",
+      "resource": "issue",
+      "scenario": "issue.create.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/issue.get.ok.json",
+      "sha256": "91a415083424141ef272b73d4bc53613caf04eac5d508a0b944b2b18b28d6eed",
+      "host": "gitcode",
+      "resource": "issue",
+      "scenario": "issue.get.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/issue.list.page1.json",
+      "sha256": "50adc67967bab74fd0e308e67ef765deabd422424fa4cb47fb10dc2be84eff27",
+      "host": "gitcode",
+      "resource": "issue",
+      "scenario": "issue.list.page1",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/label.create.ok.json",
+      "sha256": "cccddbca815529c7c59801d6b5137a0dc23183f8dc34086019e3174c37b2639e",
+      "host": "gitcode",
+      "resource": "label",
+      "scenario": "label.create.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/label.list.ok.json",
+      "sha256": "1c624a89f4ebc20a3bc85aa7f2b9c62e182d3e4939fddb5f99a14fa2114d5b7c",
+      "host": "gitcode",
+      "resource": "label",
+      "scenario": "label.list.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/pull-request.get.ok.json",
+      "sha256": "83462f773e3d03fff8f271d36823f3723eaa8655fcf265bcbf54e53c1b40871e",
+      "host": "gitcode",
+      "resource": "pull-request",
+      "scenario": "pull-request.get.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/pull-request.list.page1.json",
+      "sha256": "c7b07456bf6051e388d8e7668b8f8b8aee153446b52ed84db2043e8d8e3fcee3",
+      "host": "gitcode",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page1",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/pull-request.list.page2.json",
+      "sha256": "9ce6d37f6f5ec22a38ad207e09570b3bee0574e44a5eb78ee5f11f5f99208827",
+      "host": "gitcode",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page2",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/pull-request.merge.ok.json",
+      "sha256": "16e6c869db6e91d9146221d93538676b525613989da5cf8cc2e158970da972e3",
+      "host": "gitcode",
+      "resource": "pull-request",
+      "scenario": "pull-request.merge.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/repository.get.not-found.json",
+      "sha256": "44c86c98f7574f0ff06de8caaf7f2b2ba65e67d13855fcd75c60e4bcf2ab6c92",
+      "host": "gitcode",
+      "resource": "repository",
+      "scenario": "repository.get.not-found",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitcode/repository.get.ok.json",
+      "sha256": "9cb95861cfa556bd85f5977334b6488daa4b156419639450b43241b4abdfe389",
+      "host": "gitcode",
+      "resource": "repository",
+      "scenario": "repository.get.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitea/comment.create.ok.json",
+      "sha256": "a7e056f4a355c13e4e216378be331563721d5df472ef0d30e050e20d4adbc696",
+      "host": "gitea",
+      "resource": "comment",
+      "scenario": "comment.create.ok",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/comment.list.page1.json",
+      "sha256": "b9ddb51da12150668b3435ee450467cd411c948913c0f97e68d93e54a8ef2196",
+      "host": "gitea",
+      "resource": "comment",
+      "scenario": "comment.list.page1",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/errors/401.json",
+      "sha256": "46c2d89016846119f07b23e13e0943d1e96526eb9a121ffed812f5ea010a1c29",
+      "host": "gitea",
+      "resource": "error",
+      "scenario": "errors.401",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/errors/403-rate-limit.json",
+      "sha256": "f859e0b28143f6808d435938f9a7394551734300da52fbf24da5d5a66d3147bc",
+      "host": "gitea",
+      "resource": "error",
+      "scenario": "errors.403-rate-limit",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/errors/403.json",
+      "sha256": "57af10e0fb28e70f12049bd9c8e72a66008b00e5e229396a7b2e4f9030c537da",
+      "host": "gitea",
+      "resource": "error",
+      "scenario": "errors.403",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/errors/404.json",
+      "sha256": "50c5649a3b5d971f5851aca72c60847fd15b54a63c7ce3c12bea8386a9567223",
+      "host": "gitea",
+      "resource": "error",
+      "scenario": "errors.404",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/errors/409.json",
+      "sha256": "4c41f9a73694e603eb90d419933d6cbde0c42e0acf79b446667fc013d57b5c5b",
+      "host": "gitea",
+      "resource": "error",
+      "scenario": "errors.409",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/errors/418.json",
+      "sha256": "03d2f9d0d3cc21df2f5b5e059df1ace881705a9c4dd2a3250c52c3357136d14a",
+      "host": "gitea",
+      "resource": "error",
+      "scenario": "errors.418",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/errors/422.json",
+      "sha256": "71eee5a6f13ef3d11597c9575aade86731e801a13f3e3c20617d0b5ac7b06e18",
+      "host": "gitea",
+      "resource": "error",
+      "scenario": "errors.422",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/errors/500.json",
+      "sha256": "0d35577128b2ae1ca77fb2788ac4fcd770013eb021b7c0e48bb7306bc14e1a07",
+      "host": "gitea",
+      "resource": "error",
+      "scenario": "errors.500",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/errors/network.json",
+      "sha256": "d35ee3f806912e5c08a0ce7550cc4e6878a4051a5d6b35b9fb431485376a91db",
+      "host": "gitea",
+      "resource": "error",
+      "scenario": "errors.network",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/errors/timeout.json",
+      "sha256": "cfb2645a6a62341a9595aa4a36175f0a0ef7887eec73232b6df2526229d53f45",
+      "host": "gitea",
+      "resource": "error",
+      "scenario": "errors.timeout",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/issue.create.ok.json",
+      "sha256": "d5fb1985a557a360238c7a41ca140f7a7e380e45a21bff7ee1c6dbc72f60e1d8",
+      "host": "gitea",
+      "resource": "issue",
+      "scenario": "issue.create.ok",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/issue.get.ok.json",
+      "sha256": "6eb22152917e0dffaa6d40916f081d27120656ee6585f0d3b900cc0bb8b2856e",
+      "host": "gitea",
+      "resource": "issue",
+      "scenario": "issue.get.ok",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/issue.list.page1.json",
+      "sha256": "90c680097f7a5b2d2b33e058b49fd664d4fdb6685d27d945869807b2d739afb5",
+      "host": "gitea",
+      "resource": "issue",
+      "scenario": "issue.list.page1",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/label.create.ok.json",
+      "sha256": "e41854f9085b621ddbeadecf764d6c8233bc50f47566093ae76de827b6ee6fd0",
+      "host": "gitea",
+      "resource": "label",
+      "scenario": "label.create.ok",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/label.list.ok.json",
+      "sha256": "afb9fd7a436a3b45b463c799b5d9ee7f5f96085960cfc1865f5497644fcd2769",
+      "host": "gitea",
+      "resource": "label",
+      "scenario": "label.list.ok",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/pull-request.get.ok.json",
+      "sha256": "a9b67fb588f74c91265db2d1713ad6e95935b7d873bb9658fd633b932ae06c05",
+      "host": "gitea",
+      "resource": "pull-request",
+      "scenario": "pull-request.get.ok",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/pull-request.list.page1.json",
+      "sha256": "dc5134611183c8f6ebe9a84ef5b8e498340e3b8c6da2b2634ade470cbcdf9765",
+      "host": "gitea",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page1",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/pull-request.list.page2.json",
+      "sha256": "084a4490d0ead1022c6f7c97900881856f7f0398f890ec4a2bd8f348674e332b",
+      "host": "gitea",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page2",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/pull-request.merge.ok.json",
+      "sha256": "ab38308eb8c74aa87fed50a055aa69fd7da48b162505b4882ea8aa7c28ee7593",
+      "host": "gitea",
+      "resource": "pull-request",
+      "scenario": "pull-request.merge.ok",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/repository.get.issues-disabled.json",
+      "sha256": "5f810a343d3d40d5e4b9688a5c47d53bdb6dc0017911e97930589659259ed5a0",
+      "host": "gitea",
+      "resource": "repository",
+      "scenario": "repository.get.issues-disabled",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/repository.get.not-found.json",
+      "sha256": "ee9919d7bf16ed8e6144d713162ce80333ffb2d47b5264bf1d34d51f58e9d5ba",
+      "host": "gitea",
+      "resource": "repository",
+      "scenario": "repository.get.not-found",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitea/repository.get.ok.json",
+      "sha256": "228c814e0a850c5622f418fbc5511a0171b07eb190f53a2c912346a2513b0041",
+      "host": "gitea",
+      "resource": "repository",
+      "scenario": "repository.get.ok",
+      "recordedAt": "2026-11-21T10:15:00Z"
+    },
+    {
+      "path": "gitee/comment.create.ok.json",
+      "sha256": "09066f833f1c3b40e4a248d401a32f7e17ac966a1862f6d62f9715999d468fd4",
+      "host": "gitee",
+      "resource": "comment",
+      "scenario": "comment.create.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/comment.list.page1.json",
+      "sha256": "9ca814be11264d6757af359bbf59d5580aae110011d89395eff87670abb9c777",
+      "host": "gitee",
+      "resource": "comment",
+      "scenario": "comment.list.page1",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/errors/401.json",
+      "sha256": "d88e2e400815e36f72567d1e9f25f77ad2ed276e15507221e312fd34a7e42303",
+      "host": "gitee",
+      "resource": "error",
+      "scenario": "errors.401",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/errors/403-rate-limit.json",
+      "sha256": "d34ff84f411a1798d9c873e9a66cf6133a524480f275fd0ce9a750583c4ef5ab",
+      "host": "gitee",
+      "resource": "error",
+      "scenario": "errors.403-rate-limit",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/errors/403.json",
+      "sha256": "e16897e0a38dff54245acb2ef8c9d63c20bc07a049f7a55cbc92cf5a45d6d206",
+      "host": "gitee",
+      "resource": "error",
+      "scenario": "errors.403",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/errors/404.json",
+      "sha256": "2bf8eb14a7e63548bd718dca8101cca307d713c2ebb16edfab4b9e0f6ed03a25",
+      "host": "gitee",
+      "resource": "error",
+      "scenario": "errors.404",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/errors/409.json",
+      "sha256": "407431cf1009dce17e6ca9d10ab8220db9ad4f6ad6c3e3baed74540c75fdb142",
+      "host": "gitee",
+      "resource": "error",
+      "scenario": "errors.409",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/errors/418.json",
+      "sha256": "726ca659702ea742e15566cb9c7935f30300ab9274383b433660ed3e311bc49e",
+      "host": "gitee",
+      "resource": "error",
+      "scenario": "errors.418",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/errors/422.json",
+      "sha256": "552f1fc450a74c02b3b95a9449e76b8b10ba2b248c7be990ed26db07c8dc7843",
+      "host": "gitee",
+      "resource": "error",
+      "scenario": "errors.422",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/errors/500.json",
+      "sha256": "da120603c22b2e00d05906c887868587d3a6e2b67ac22070d7fba00331e7667e",
+      "host": "gitee",
+      "resource": "error",
+      "scenario": "errors.500",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/errors/network.json",
+      "sha256": "a02d0331b6c68dbf4718e22f21e1d4d9eb0d00ac7b15717cc63f387eaf716bfd",
+      "host": "gitee",
+      "resource": "error",
+      "scenario": "errors.network",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/errors/timeout.json",
+      "sha256": "4c2eaa795d1f20e5d9319df286af0de15ae9c83b83a31a684d02b06810560108",
+      "host": "gitee",
+      "resource": "error",
+      "scenario": "errors.timeout",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/issue.create.ok.json",
+      "sha256": "33e2d082ee97f3f659e6c6e44d8883f7d6539e2b7dd8965712acae58db2ca9df",
+      "host": "gitee",
+      "resource": "issue",
+      "scenario": "issue.create.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/issue.get.ok.json",
+      "sha256": "0fc7f5117f554559b377cf7fc4fb884cb9526f3e421bbaaa2a909443fa29a770",
+      "host": "gitee",
+      "resource": "issue",
+      "scenario": "issue.get.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/issue.list.page1.json",
+      "sha256": "dcd9f4f29bac0a850560c430a5af3e4c2fa53a46b9b98978895cb55c82ada563",
+      "host": "gitee",
+      "resource": "issue",
+      "scenario": "issue.list.page1",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/label.create.ok.json",
+      "sha256": "e7b1e79d283dc8137827d333c8019f1441f41de18387cc49a3c80eeec237cb68",
+      "host": "gitee",
+      "resource": "label",
+      "scenario": "label.create.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/label.list.ok.json",
+      "sha256": "04605214348c23c7e2acc27138858eda22d04fa8ffb9b00387a7918d46ad6d90",
+      "host": "gitee",
+      "resource": "label",
+      "scenario": "label.list.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/pull-request.get.ok.json",
+      "sha256": "9cfd62c0feb974f350f1f0833432210e3f2d2260aa0d294022ea2e23155c1af3",
+      "host": "gitee",
+      "resource": "pull-request",
+      "scenario": "pull-request.get.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/pull-request.list.page1.json",
+      "sha256": "04670925e032a47e6596edb1523c85bd4d15794938458ca03c45d6de6b4188ae",
+      "host": "gitee",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page1",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/pull-request.list.page2.json",
+      "sha256": "24a803099b944af1e2c4eb2516a58b7eb93244db9576b742bdcec9c695571ec8",
+      "host": "gitee",
+      "resource": "pull-request",
+      "scenario": "pull-request.list.page2",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/pull-request.merge.ok.json",
+      "sha256": "4b631ab837da569ad2c8bf6247f57020f95bc8dd4760c44b8d29a9b352f407af",
+      "host": "gitee",
+      "resource": "pull-request",
+      "scenario": "pull-request.merge.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/repository.get.issues-disabled.json",
+      "sha256": "d5f7942b6cb9f441f0c009cae15c1f55e4098d19ceaaa47b38a8d582e79d35e7",
+      "host": "gitee",
+      "resource": "repository",
+      "scenario": "repository.get.issues-disabled",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/repository.get.not-found.json",
+      "sha256": "3084a2144d09a9bda96b7d70392e3b88999f5b98ab79fbd2f5ec41e8c08957d4",
+      "host": "gitee",
+      "resource": "repository",
+      "scenario": "repository.get.not-found",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
+      "path": "gitee/repository.get.ok.json",
+      "sha256": "896897e9c646fbe6a25b9874e14d60219883b5b328ffc0f9d9b474baec0ad424",
+      "host": "gitee",
+      "resource": "repository",
+      "scenario": "repository.get.ok",
+      "recordedAt": "2026-11-20T09:41:00Z"
+    },
+    {
       "path": "github/comment.create.ok.json",
       "sha256": "0c4868986216f2a8a4662052ed06276fade5a61998b0d66fc9aaa34a628b0bc5",
       "host": "github",

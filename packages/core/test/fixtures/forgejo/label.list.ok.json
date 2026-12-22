@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "host": "forgejo",
+  "resource": "label",
+  "scenario": "label.list.ok",
+  "recordedAt": "2026-11-21T10:40:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://codeberg.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Forgejo",
+    "productVersion": "9.0.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project/labels",
+      "query": {
+        "page": "1",
+        "limit": "30"
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-forgejo-labels-p1"
+      },
+      "body": "[{\"id\":101,\"name\":\"bug\",\"color\":\"#D73A4A\",\"description\":\"Something is not working\",\"exclusive\":false,\"is_archived\":false,\"url\":\"https://codeberg.example.invalid/api/v1/repos/octo-org/demo-project/labels/101\"},{\"id\":102,\"name\":\"enhancement\",\"color\":\"#A2EEEF\",\"description\":\"New feature or request\",\"exclusive\":false,\"is_archived\":false,\"url\":\"https://codeberg.example.invalid/api/v1/repos/octo-org/demo-project/labels/102\"}]",
+      "bodySha256": "3d0170887cb7bfc0ce9e1ed248d28a0feaee6ed00e426e0f4f8c47f8c2cd93aa"
+    }
+  ]
+}

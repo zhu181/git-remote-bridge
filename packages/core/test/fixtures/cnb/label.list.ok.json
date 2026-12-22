@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "host": "cnb",
+  "resource": "label",
+  "scenario": "label.list.ok",
+  "recordedAt": "2026-12-18T12:00:00Z",
+  "recordedBy": "fixture-transcription@0.1.0",
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "https://api.cnb.cool/swagger.json",
+      "git show research/cnb:docs/research/parity-cnb.md"
+    ]
+  },
+  "source": {
+    "apiBaseUrl": "https://api.cnb.cool",
+    "account": "octo-org",
+    "product": "CNB",
+    "productVersion": "1.0"
+  },
+  "substitutions": {},
+  "sanitized": [
+    "headers.authorization"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/octo-org/demo-project/-/labels",
+      "query": {
+        "page": "1",
+        "page_size": "30"
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "cnb-fixture-request"
+      },
+      "body": "[{\"id\":\"label-1\",\"name\":\"fixture\",\"color\":\"c5def5\",\"description\":\"Fixture label\"},{\"id\":\"label-2\",\"name\":\"bug\",\"color\":\"d73a4a\",\"description\":\"Something is broken\"}]",
+      "bodySha256": "3b6878f1a0d7614a2dc0d4633ea966c9e6b9f5dfffdb228dcaa3c2a9f519fcd5"
+    }
+  ]
+}

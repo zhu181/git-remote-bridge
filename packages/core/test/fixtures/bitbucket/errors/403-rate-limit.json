@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "host": "bitbucket",
+  "resource": "error",
+  "scenario": "errors.403-rate-limit",
+  "recordedAt": "2026-12-19T12:00:00Z",
+  "recordedBy": "docs/research/parity-bitbucket-cloud.md",
+  "source": {
+    "apiBaseUrl": "https://api.bitbucket.example.invalid/2.0",
+    "account": "octo-org",
+    "product": "Bitbucket Cloud",
+    "productVersion": "REST API 2.0 (swagger 2.0, x-revision 544fc980c261)"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-bitbucket-cloud.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "header.authorization",
+    "query.credential",
+    "body.email"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repositories/octo-org/demo-project*",
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-ratelimit-limit": "1000",
+        "x-ratelimit-resource": "api",
+        "retry-after": "60",
+        "x-request-id": "req-bitbucket-err-403-rl"
+      },
+      "body": "{\"type\":\"error\",\"error\":{\"message\":\"Too many requests. The rate limit for this API resource has been reached\",\"detail\":\"The hourly quota for the api resource group is exhausted; wait before retrying.\"}}",
+      "bodySha256": "d1848f4547d4ba9cd5a75583898d8a61bc3000f656382acdf5d78571b66bd500"
+    }
+  ]
+}

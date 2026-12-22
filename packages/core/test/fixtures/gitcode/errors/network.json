@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "gitcode",
+  "resource": "error",
+  "scenario": "errors.network",
+  "recordedAt": "2026-11-20T09:41:00Z",
+  "recordedBy": "docs/research/parity-gitcode.md",
+  "source": {
+    "apiBaseUrl": "https://gitcode.example.invalid/api/v5",
+    "account": "octo-org",
+    "product": "GitCode",
+    "productVersion": "OpenAPI v5"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitcode.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project*",
+      "status": 0,
+      "error": {
+        "code": "ECONNRESET",
+        "message": "socket hang up"
+      },
+      "body": "",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

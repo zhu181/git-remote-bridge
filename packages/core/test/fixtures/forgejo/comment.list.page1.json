@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "host": "forgejo",
+  "resource": "comment",
+  "scenario": "comment.list.page1",
+  "recordedAt": "2026-11-21T10:40:00Z",
+  "recordedBy": "docs/research/parity-gitea-forgejo.md",
+  "source": {
+    "apiBaseUrl": "https://codeberg.example.invalid/api/v1",
+    "account": "octo-org",
+    "product": "Forgejo",
+    "productVersion": "9.0.0"
+  },
+  "provenance": {
+    "kind": "transcribed",
+    "references": [
+      "docs/research/parity-gitea-forgejo.md",
+      "docs/spec/host-expansion.md"
+    ]
+  },
+  "substitutions": {
+    "zhu181": "octo-org",
+    "git-remote-bridge": "demo-project"
+  },
+  "sanitized": [
+    "query.access_token",
+    "form.access_token",
+    "body.email",
+    "path.owner",
+    "path.repo"
+  ],
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/repos/octo-org/demo-project/issues/42/comments",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-request-id": "req-forgejo-comments-42"
+      },
+      "body": "[{\"id\":9001,\"html_url\":\"https://codeberg.example.invalid/octo-org/demo-project/issues/42#issuecomment-9001\",\"pull_request_url\":\"\",\"issue_url\":\"https://codeberg.example.invalid/octo-org/demo-project/issues/42\",\"user\":{\"id\":7,\"login\":\"octo-user\",\"login_name\":\"octo-user\",\"source_id\":0,\"full_name\":\"Octo User\",\"email\":\"octo-user@example.invalid\",\"avatar_url\":\"https://codeberg.example.invalid/avatars/7\",\"html_url\":\"https://codeberg.example.invalid/octo-user\",\"language\":\"en-US\",\"is_admin\":false,\"last_login\":\"2024-05-03T06:20:00Z\",\"created\":\"2023-02-11T09:30:00Z\",\"restricted\":false,\"active\":true,\"prohibit_login\":false,\"location\":\"\",\"website\":\"\",\"description\":\"\",\"visibility\":\"public\",\"followers_count\":3,\"following_count\":5,\"starred_repos_count\":9,\"user_counts\":{}},\"original_author\":\"\",\"original_author_id\":0,\"body\":\"I can reproduce this with a two-item page.\",\"created_at\":\"2024-04-02T10:05:00Z\",\"updated_at\":\"2024-04-02T10:05:00Z\",\"assets\":[]},{\"id\":9002,\"html_url\":\"https://codeberg.example.invalid/octo-org/demo-project/issues/42#issuecomment-9002\",\"pull_request_url\":\"\",\"issue_url\":\"https://codeberg.example.invalid/octo-org/demo-project/issues/42\",\"user\":{\"id\":7,\"login\":\"octo-user\",\"login_name\":\"octo-user\",\"source_id\":0,\"full_name\":\"Octo User\",\"email\":\"octo-user@example.invalid\",\"avatar_url\":\"https://codeberg.example.invalid/avatars/7\",\"html_url\":\"https://codeberg.example.invalid/octo-user\",\"language\":\"en-US\",\"is_admin\":false,\"last_login\":\"2024-05-03T06:20:00Z\",\"created\":\"2023-02-11T09:30:00Z\",\"restricted\":false,\"active\":true,\"prohibit_login\":false,\"location\":\"\",\"website\":\"\",\"description\":\"\",\"visibility\":\"public\",\"followers_count\":3,\"following_count\":5,\"starred_repos_count\":9,\"user_counts\":{}},\"original_author\":\"\",\"original_author_id\":0,\"body\":\"The cursor is bound to the host, so it decodes to nothing here.\",\"created_at\":\"2024-04-02T11:40:00Z\",\"updated_at\":\"2024-04-02T11:52:00Z\",\"assets\":[]}]",
+      "bodySha256": "4a91ac10496a58bdfdfbd4688e1ec094b3c4f07d0c6a929936f43dea901792ec"
+    }
+  ]
+}
