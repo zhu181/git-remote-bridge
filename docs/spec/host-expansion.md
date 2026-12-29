@@ -1027,8 +1027,6 @@ The following items were explicitly marked unverified in research. They are impl
 ### 9.1 Stale brief claims and spec/code drift for #29
 
 - Research briefs sometimes say “40 `CapabilityId`s”; the current union has **55** (verified in `packages/core/src/provider/capabilities.ts`). Use 55.
-- Briefs claiming canonical `Issue` lacks `dueOn`/`isInternal` are stale: current code `packages/core/src/model/issue.ts` defines both. `docs/spec/sections/02-canonical-model.md` §2.9 is stale; this expansion records both as canonical and reconciles the v1 text when v2 is adopted.
-- Spec 04 §6 drifts from current descriptors for GitLab: `issues.closeReason`, `comments.replies`, `labels.default` are `degrade` in the spec but `unsupported`/`error` in `packages/core/src/provider/capabilities.ts`. Under the Q1 policy, #29 reconciles spec and code deliberately (spec §5.3/§6 semantics) and documents the chosen descriptor values.
 - GitCode capability summaries differ between its brief's early table and §9; this resolution supersedes both where they differ (e.g. GitCode `issues.internal` U, `issues.closeReason` P·d, `comments.*` issue-only P·e, `mergeCommitSha` unrepresentable but merge rows S).
 - Bitbucket brief proposals marking native queue / workspace code search as supported canonical capabilities are overridden: `mergeQueue` is P·e raw-only, `hostSideSearch` U.
 - Gitee/GitCode/CNB briefs that call `Issue.number` always numeric or canonical-nullable-absent are superseded by Q3 Option A and the code-level `Issue.dueOn`/`isInternal` facts.
