@@ -1,7 +1,11 @@
 name: Release
 
-# Spec chapter 10 §9.4: manual publish with a dry-run, or a publish triggered by a Changesets
-# version tag. This is the only workflow that may publish, and the only one with `id-token: write`.
+# Spec chapter 10 §9.4: verify on every product tag (`v*`) and on manual dispatch; publish only
+# when a maintainer asks for it — `dry_run: false` on dispatch, or a `v*` tag push once the
+# repository variable `NPM_PUBLISH_ENABLED` is `'true'`. This is the only workflow that may
+# publish, and the only one with `id-token: write`.
+# `changeset publish` creates per-package tags (`@git-remote-bridge/<package>@<version>`); those
+# do not trigger this workflow, which is why the tag trigger is the product tag (issue #31).
 on:
   workflow_dispatch:
     inputs:
@@ -12,7 +16,7 @@ on:
         default: 'true'
   push:
     tags:
-      - '@git-remote-bridge/*@*'
+      - 'v*'
 
 permissions:
   contents: read
@@ -61,8 +65,14 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true'
         run: |
           echo 'release: dry run — nothing was published'
+      - name: Stop after the tag verification
+        if: github.event_name == 'push' && vars.NPM_PUBLISH_ENABLED != 'true'
+        run: |
+          echo 'release: verified — NPM_PUBLISH_ENABLED is not true, so nothing was published'
       - name: Publish to npm
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false')
+        if: >-
+          (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false') ||
+          (github.event_name == 'push' && vars.NPM_PUBLISH_ENABLED == 'true')
         run: npm run release:publish
         env:
           NPM_CONFIG_PROVENANCE: 'true'

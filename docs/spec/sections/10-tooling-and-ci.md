@@ -587,9 +587,11 @@ match the freshly published `core` version.
 1. `npm ci && npm run check` on `main` — green.
 2. `npm run release:plan` — review the version bumps.
 3. `npm run release:version` — commit the version PR (`chore(release): v0.2.0`).
-4. `npm run release:publish` — publish to npm; verify with `npm view @git-remote-bridge/core
-   version`.
-5. Tag the release commit; the `CHANGELOG.md` of each package is the release note.
+4. Tag the release commit with the product tag (`v0.2.0`); `verify` runs on the tag. The
+   `CHANGELOG.md` of each package is the release note.
+5. Publish: dispatch `release.yml` with `dry_run: false`, or push the product tag once the
+   repository variable `NPM_PUBLISH_ENABLED` is `'true'` (§9.4). Verify with
+   `npm view @git-remote-bridge/core version`.
 
 ### 8.6 Compatibility matrix
 
@@ -663,22 +665,33 @@ Fixed by §6 §13.3: `workflow_dispatch` with `host` and `scenario` (or `all`). 
 `npm run fixtures:record -- --host=<host> --scenario=<scenario>` → `npm run fixtures:lint` →
 upload the changed fixture files as an artifact. It never commits.
 
-### 9.4 `.github/workflows/release.yml` — manual publish
+### 9.4 `.github/workflows/release.yml` — verify on a tag, manual publish
 
-Triggers: `workflow_dispatch` (input `dry_run: true|false`) and `push` to tags of the form
-`@git-remote-bridge/<package>@<version>`.
+Triggers: `workflow_dispatch` (input `dry_run: true|false`) and `push` to product tags `v*`. The
+per-package tags `@git-remote-bridge/<package>@<version>` that `changeset publish` creates (§8.3)
+do **not** trigger the workflow — nothing can publish them before they exist (issue #31).
 
-Steps:
+Jobs:
+
+- `verify` (Node 22 and 24): `npm ci` → `npm run check` → `npm run release:verify`. It runs on
+  every `v*` tag push and on every dispatch.
+- `publish` (Node 22, `needs: verify`): runs after `verify` and stops before publishing unless a
+  publish is explicitly asked for. On a dispatch it publishes only with `dry_run: false`; on a
+  `v*` tag push it publishes only when the repository variable `NPM_PUBLISH_ENABLED` is `'true'`
+  (otherwise it stops after the plan and dependency-range check).
+
+Steps of `publish`:
 
 1. `actions/checkout@v4` with `fetch-depth: 0`.
 2. `actions/setup-node@v4` with `node-version: 22` and `registry-url: https://registry.npmjs.org`.
 3. `npm ci`.
 4. `npm run check`.
 5. `npm run release:plan` — print the plan.
-6. If `dry_run` is true: stop (exit 0).
-7. `npm run release:version` (when the workflow is asked to prepare a version) or
-   `npm run release:publish` (when publishing a tag).
-8. `npm publish --provenance --access public` is executed by `changeset publish` through npm
+6. `npm run release:verify` — check the dependency ranges and the README matrix.
+7. If a dispatch has `dry_run` true, or a tag push has `NPM_PUBLISH_ENABLED != 'true'`: stop
+   (exit 0).
+8. `npm run release:publish` — `changeset publish`, when publishing.
+9. `npm publish --provenance --access public` is executed by `changeset publish` through npm
    trusted publishing; the job has `id-token: write` and `contents: read`.
 
 The release workflow is the **only** workflow with publish permissions.
