@@ -152,9 +152,11 @@ recorded live observations rather than captured by the recorder. It is labelled
 secret, and integrity gates as a recorded fixture.
 *Not:* Recorded fixture, Mock, Stub.
 
-**Compatibility facade** — A host-native API surface (`/api/graphql`, GitHub REST shapes) served
-by the bridge's HTTP server over the same Provider, so a host's own CLI can talk to the bridge as
-if it were that host. Selected by the fake host's hostname, one per Remote.
+**Compatibility facade** — A host-native API surface served by the bridge's HTTP server over the
+same Provider, so a host's own CLI can talk to the bridge as if it were that host. Two facades
+exist: gh (`/api/graphql` plus GitHub REST shapes, `docs/spec/v1.md` chapter 11), selected by
+the fake host's hostname, and glab (`/api/v4` GitLab REST shapes, chapter 12), selected by
+project path on one loopback port; one facade per Remote.
 *Not:* Proxy (no traffic is forwarded to a real Host), Adapter (translation happens inside the
 server, not per outbound call), Mock (the facade serves real configured Remotes).
 

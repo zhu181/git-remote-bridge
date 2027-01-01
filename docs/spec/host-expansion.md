@@ -23,7 +23,7 @@
 | 9 | Verification gates and drift reconciliation | fixture-gated items, stale brief claims, no-invention policy |
 | 10 | Research references and provenance | brief permalinks and decision records |
 
-The canonical Provider surface keeps the v1 shape: five resource sub-providers (`repos`, `pullRequests`, `issues`, `comments`, `labels`), provider-level `capabilities()`, `repositoryCapabilities()`, and `rateLimit()`, and the existing 55 `CapabilityId`s. There are no new `CapabilityId`s and no host-native compatibility facades. Host-only data goes in `raw` (`RawEnvelope.source` gains per-host values listed in chapter 3).
+The canonical Provider surface keeps the v1 shape: five resource sub-providers (`repos`, `pullRequests`, `issues`, `comments`, `labels`), provider-level `capabilities()`, `repositoryCapabilities()`, and `rateLimit()`, and the existing 55 `CapabilityId`s. There are no new `CapabilityId`s; no host-native compatibility facade is added by this expansion — v1's two compatibility facades (gh chapter 11, glab chapter 12) continue unchanged, and the glab facade reuses existing `Provider` operations. Host-only data goes in `raw` (`RawEnvelope.source` gains per-host values listed in chapter 3).
 
 ---
 
@@ -976,7 +976,7 @@ For each new host adapter, definition of done includes:
 
 ## 8 Implementation slices and definition of done
 
-Implementation is orchestrated in waves. Slices S1–S4 are the foundation and touch shared files; they run in dependency order. Slices S5–S9 are per-host adapters and may run in parallel after their S1–S4 dependencies are complete if interfaces are frozen. Slice S10 completes surfaces and integration. Every slice carries its tests and fixtures — no slice is "code now, tests later". No slice rewrites GitHub/GitLab behavior, edits their existing fixtures, or introduces host-native facades.
+Implementation is orchestrated in waves. Slices S1–S4 are the foundation and touch shared files; they run in dependency order. Slices S5–S9 are per-host adapters and may run in parallel after their S1–S4 dependencies are complete if interfaces are frozen. Slice S10 completes surfaces and integration. Every slice carries its tests and fixtures — no slice is "code now, tests later". No slice rewrites GitHub/GitLab behavior, edits their existing fixtures, or introduces a host-native facade beyond v1's two compatibility facades (gh chapter 11, glab chapter 12).
 
 ### Slice S1 — Host catalog, config, addressing, and auth profiles
 - Extend `HostId` to the eight IDs; `HOST_DEFAULTS` and API-path templates for all eight (chapter 2); `apiBaseUrl` normalization/validation; display names; token env var fallback and precedence; repo-ref hostname map and targeted API-URL rejection.
@@ -1015,7 +1015,7 @@ Each slice implements one adapter family or Host using shared S2/S3 utilities, t
 - Update SDK/CLI/server surface tests and host enumerations for eight Hosts; update any host-ID switches, display strings, and health/rate-limit formatting.
 - Update `GLOSSARY.md`, `docs/adr/0013–0016`, and add the cross-reference note to `docs/spec/v1.md`; confirm chapter 10 provenance links.
 - Run the complete acceptance suite twice: hermetic check and skip-clean live smoke invocation without credentials.
-- **Final DoD:** `npm run check` green (lint, format, typecheck, build, unit, adapter, contract, surface, coverage, fixtures:lint); fixture integrity tests green; 8-host contract suite green; existing GitHub/GitLab snapshots unchanged; no secrets or real tokens in the repo; all chapter 9 gates covered by a fixture or explicit contract test; final diff reviewed for accidental scope creep (no webhooks, sync/mirroring, host-native facades, Bitbucket Server, enterprise v8, Docker live jobs).
+- **Final DoD:** `npm run check` green (lint, format, typecheck, build, unit, adapter, contract, surface, coverage, fixtures:lint); fixture integrity tests green; 8-host contract suite green; existing GitHub/GitLab snapshots unchanged; no secrets or real tokens in the repo; all chapter 9 gates covered by a fixture or explicit contract test; final diff reviewed for accidental scope creep (no webhooks, sync/mirroring, host-native facades beyond v1's gh/glab chapters, Bitbucket Server, enterprise v8, Docker live jobs).
 
 ---
 
